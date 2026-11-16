@@ -163,7 +163,7 @@ function render(){
   if(!deck.length){ $("#doneP").textContent = swapN>0 ? "可把已换的这批存成安装清单，去主界面一键装。" : "这一轮没有选择要换的。"; }
   const vis=deck.slice(0,3);
   for(let k=vis.length-1;k>=0;k--){
-    const depth=vis.length-1-k; const c=vis[k];
+    const depth=k; const c=vis[k];
     const el=document.createElement("div");
     el.className="card"+(depth===1?" c1":depth===2?" c2":" c0");
     el.innerHTML=`<div class="inner">${front(c)}${back(c)}</div>`;
