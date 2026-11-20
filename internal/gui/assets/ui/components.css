@@ -129,13 +129,18 @@ a:hover { text-decoration: underline; }
 /* ---------- 主区 ---------- */
 .main {
   grid-area: main;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   background: var(--surface);
+  transition: grid-template-columns var(--t-view) var(--ease-out);
 }
+.main.detail-open { grid-template-columns: minmax(0, 1fr) var(--detail-w); }
 
 .toolbar {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   align-items: center;
   gap: var(--s-3);
@@ -158,7 +163,24 @@ a:hover { text-decoration: underline; }
 .toolbar-spacer { flex: 1; }
 
 /* 视图容器 + 切换动效 */
-.stage { position: relative; flex: 1; min-height: 0; }
+/* 主区：左列表 + 右详情列并置（Raycast 的 isShowingDetail 模式） */
+.stage { position: relative; grid-column: 1; grid-row: 2; min-height: 0; }
+
+.detail {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+  animation: detail-in var(--t-2) var(--ease-out) both;
+}
+.detail[hidden] { display: none; }
+@keyframes detail-in {
+  from { opacity: 0; transform: translate3d(8px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
 .view {
   position: absolute;
   inset: 0;
@@ -180,15 +202,11 @@ a:hover { text-decoration: underline; }
   margin: 0 auto;
 }
 
-/* 进入/退出：方向感 */
-.view.enter-forward { animation: view-in-fwd var(--t-3) var(--ease-out) both; }
-.view.enter-back { animation: view-in-back var(--t-3) var(--ease-out) both; }
-@keyframes view-in-fwd {
-  from { opacity: 0; transform: translate3d(14px, 0, 0); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes view-in-back {
-  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+/* 同层视图切换：交叉淡入 + 4px 纵向位移（不做横向滑动，避免"翻书"感） */
+.view.enter-forward,
+.view.enter-back { animation: view-in var(--t-view) var(--ease-out) both; }
+@keyframes view-in {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
   to { opacity: 1; transform: none; }
 }
 
@@ -327,7 +345,7 @@ a:hover { text-decoration: underline; }
   grid-template-columns: 22px 26px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-3);
-  height: 42px;
+  height: 44px;
   padding: 0 var(--s-2);
   border-bottom: 1px solid var(--line);
   cursor: pointer;
@@ -735,6 +753,22 @@ kbd {
 .form .input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---------- 响应式 ---------- */
+@media (max-width: 1100px) {
+  /* 宽度不够时，详情列退化为浮层，避免把列表挤没 */
+  .main.detail-open { grid-template-columns: minmax(0, 1fr); }
+  .detail {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 61;
+    width: min(var(--detail-w), 92vw);
+    grid-column: auto;
+    grid-row: auto;
+    box-shadow: var(--shadow-layer);
+  }
+}
+
 @media (max-width: 860px) {
   :root { --rail-w: 64px; --drawer-w: 100vw; }
   .rail-item span:not(.kbd-hint) { display: none; }

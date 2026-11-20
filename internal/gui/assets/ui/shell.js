@@ -48,6 +48,7 @@
     view: "library",
     packages: [],
     installed: {},
+    stateLoaded: false,
     statusLoaded: false,
     selected: new Set(),
     catalogs: [],
@@ -62,6 +63,7 @@
     query: "",
     filter: "all",
     running: false,
+    detailId: "",
   };
 
   /* ---------------- toast ---------------- */
@@ -105,6 +107,7 @@
         newEl.classList.add(forward ? "enter-forward" : "enter-back");
       }
     }
+    if (view !== "library" && $("#detailCol") && !$("#detailCol").hidden) closeDetail();
     S.view = view;
     $$(".rail-item[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
     $("#viewTitle").textContent = META[view].t;
@@ -146,6 +149,7 @@
       S.packages = st.packages || [];
       $("#stBackend").textContent = st.backend || "—";
       $("#stSource").textContent = st.source || "";
+      S.stateLoaded = true;
       renderLibrary();
       updateSub();
     } catch (e) {
@@ -160,6 +164,7 @@
       S.statusLoaded = true;
       renderLibrary();
       updateSub();
+      if (S.detailId && $("#detailCol") && !$("#detailCol").hidden) openDetail(S.detailId);
     } catch (e) {
       toast("读取安装状态失败：" + e.message);
     }
@@ -203,6 +208,13 @@
   function renderLibrary() {
     const host = $("#libList");
     if (!host) return;
+    const skeleton = () => {
+      host.innerHTML = Array.from({ length: 6 }).map(() =>
+        `<div class="skeleton-row"><span class="skeleton"></span><span class="skeleton" style="width:38%"></span></div>`).join("");
+    };
+
+    // 优先级：加载中 → 真空态 → 无匹配（避免"先闪一下没结果"）
+    if (!S.stateLoaded) { skeleton(); return; }
     if (!S.packages.length) {
       host.innerHTML = `<div class="empty">
         <strong>清单还是空的</strong>
@@ -214,12 +226,9 @@
       updateSelBar();
       return;
     }
+    if (!S.statusLoaded) { skeleton(); return; }
 
     const list = visiblePackages();
-    if (!S.statusLoaded) {
-      host.innerHTML = Array.from({ length: 6 }).map(() => `<div class="skeleton-row"><span class="skeleton"></span><span class="skeleton" style="width:38%"></span></div>`).join("");
-      return;
-    }
     if (!list.length) {
       host.innerHTML = `<div class="empty"><strong>没有匹配的软件</strong><p>换个关键词，或把筛选切回「全部」。</p></div>`;
       updateSelBar();
@@ -238,7 +247,7 @@
       html += `<div class="group-head">${esc(cat)}<span class="count num">${items.length}</span></div><div class="rows stagger">`;
       items.forEach((p) => {
         const on = !!S.installed[p.id];
-        html += `<div class="row" data-id="${esc(p.id)}" role="button" tabindex="0">
+        html += `<div class="row" data-id="${esc(p.id)}" role="button" tabindex="0" aria-selected="${String(p.id === S.detailId)}">
           <input type="checkbox" ${S.selected.has(p.id) ? "checked" : ""} aria-label="选择 ${esc(p.id)}">
           ${icon(ICONS[p.id], p.id)}
           <span class="row-main">
@@ -289,56 +298,69 @@
     if (hint) hint.textContent = n ? `已选 ${n} 个` : "";
   }
 
-  /* ---------------- 详情抽屉 ---------------- */
+  /* ---------------- 详情（右侧并置列） ---------------- */
   let drawerEl = null;
   function closeDrawer() {
     if (drawerEl) { drawerEl.remove(); drawerEl = null; }
   }
+
+  function closeDetail() {
+    const col = $("#detailCol");
+    if (!col) return;
+    S.detailId = "";
+    col.hidden = true;
+    col.innerHTML = "";
+    const main = $(".main");
+    if (main) main.classList.remove("detail-open");
+    const sel = $('.row[aria-selected="true"]');
+    if (sel) sel.removeAttribute("aria-selected");
+    if (location.hash.indexOf("#/library/") === 0) history.replaceState(null, "", "#/library");
+  }
+
   async function openDetail(id) {
-    closeDrawer();
+    const col = $("#detailCol");
+    if (!col) return;
     const p = S.packages.find((x) => x.id === id) || { id };
     const on = !!S.installed[id];
-    drawerEl = document.createElement("div");
-    drawerEl.innerHTML = `
-      <div class="drawer-scrim" data-close></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(id)} 详情">
-        <div class="drawer-head">
-          ${icon(ICONS[id], id)}
-          <div style="flex:1;min-width:0">
-            <div class="drawer-title">${esc(id)}</div>
-            <div class="view-sub">${esc(p.category || "未分类")}</div>
-          </div>
-          <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-        <div class="drawer-body">
-          <dl class="kv">
-            <dt>安装方式</dt><dd>${esc(KIND[p.kind] || "自动")}</dd>
-            <dt>状态</dt><dd>${on ? "已安装" : "未安装"}</dd>
-          </dl>
-          <div id="detailInfo" class="view-sub">正在读取详情…</div>
-        </div>
-        <div class="drawer-foot">
-          <button class="btn" data-close>关闭</button>
-          <span class="toolbar-spacer"></span>
-          <button class="btn btn-primary" id="detailAct">${on ? "卸载" : "安装"}</button>
-        </div>
-      </aside>`;
 
-    document.body.appendChild(drawerEl);
-    const d = $(".drawer", drawerEl);
-    $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
-    const act = $("#detailAct", drawerEl);
-    act.onclick = () => { closeDrawer(); run(S.installed[id] ? "uninstall" : "install", [id]); };
+    S.detailId = id;
+    col.hidden = false;
+    col.setAttribute("aria-label", id + " 详情");
+    $(".main").classList.add("detail-open");
+    $$("#libList .row").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.id === id)));
 
-    // 焦点进入抽屉
-    const focusables = $$('button, [href], input', d);
-    if (focusables[0]) focusables[0].focus();
+    col.innerHTML = `
+      <div class="drawer-head">
+        ${icon(ICONS[id], id)}
+        <div style="flex:1;min-width:0">
+          <div class="drawer-title">${esc(id)}</div>
+          <div class="view-sub">${esc(p.category || "未分类")}</div>
+        </div>
+        <button class="btn btn-ghost btn-icon" data-close aria-label="关闭详情">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <dl class="kv">
+          <dt>安装方式</dt><dd>${esc(KIND[p.kind] || "自动")}</dd>
+          <dt>状态</dt><dd>${on ? "已安装" : "未安装"}</dd>
+        </dl>
+        <div id="detailInfo" class="view-sub">正在读取详情…</div>
+      </div>
+      <div class="drawer-foot">
+        <button class="btn" data-close>关闭</button>
+        <span class="toolbar-spacer"></span>
+        <button class="btn btn-primary" id="detailAct">${on ? "卸载" : "安装"}</button>
+      </div>`;
+
+    $$("[data-close]", col).forEach((b) => (b.onclick = closeDetail));
+    const act = $("#detailAct", col);
+    act.onclick = () => { closeDetail(); run(S.installed[id] ? "uninstall" : "install", [id]); };
+    if (location.hash !== "#/library/" + id) history.replaceState(null, "", "#/library/" + id);
 
     try {
       const info = await api("/api/info?name=" + encodeURIComponent(id));
-      const box = $("#detailInfo", drawerEl);
+      const box = $("#detailInfo");
       if (!box) return;
       const rows = [];
       if (info.desc) rows.push(`<p>${esc(info.desc)}</p>`);
@@ -346,7 +368,7 @@
       if (info.homepage) rows.push(`<a href="${esc(info.homepage)}" target="_blank" rel="noopener">项目主页</a>`);
       box.innerHTML = rows.join("") || `<span class="view-sub">这个包没有更多信息。</span>`;
     } catch (e) {
-      const box = $("#detailInfo", drawerEl);
+      const box = $("#detailInfo");
       if (box) box.innerHTML = `<span class="view-sub">详情暂时取不到（${esc(e.message)}）。不影响安装。</span>`;
     }
   }
@@ -1082,6 +1104,8 @@
 
     if (e.key === "Escape") {
       if (cmdOpen) { closeCmdk(); return; }
+      const col = $("#detailCol");
+      if (col && !col.hidden) { closeDetail(); return; }
       if (drawerEl) { closeDrawer(); return; }
     }
     if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
@@ -1163,7 +1187,7 @@
 
   window.addEventListener("resize", moveIndicator);
   window.addEventListener("hashchange", () => {
-    const v = (location.hash || "").replace(/^#\/?/, "");
+    const v = ((location.hash || "").replace(/^#\/?/, "").split("/")[0]) || "";
     if (ORDER.includes(v) && v !== S.view) go(v);
   });
 
@@ -1173,9 +1197,13 @@
     document.documentElement.classList.add("native");
   }
 
-  const initial = (location.hash || "").replace(/^#\/?/, "") || viewFromPath();
-  go(ORDER.includes(initial) ? initial : "library");
-  loadState();
+  const hashBody = (location.hash || "").replace(/^#\/?/, "");
+  const hashParts = hashBody.split("/");
+  const hashView = hashParts[0] || "";
+  const hashDetail = hashParts[1] ? decodeURIComponent(hashParts[1]) : "";
+  const initial = ORDER.includes(hashView) ? hashView : viewFromPath();
+  go(initial);
+  Promise.all([loadState(), loadStatus()]).then(() => { if (hashDetail) openDetail(hashDetail); });
   loadStatus();
   loadCatalogs();
   requestAnimationFrame(moveIndicator);

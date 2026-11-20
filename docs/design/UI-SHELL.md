@@ -46,11 +46,11 @@ Go 侧：`/`、`/audit`、`/toollists`、`/swap`、`/health`、`/share` 全部�
 
 | 位置 | 动效 | 时长 |
 |---|---|---|
-| 视图切换 | 位移 14px + 淡入，方向随前进/后退 | 300ms `--ease-out` |
+| 视图切换 | 交叉淡入 + 4px 纵向位移（同层，不做横向滑动） | 180ms `--ease-out` |
 | 侧栏指示条 | 共享元素滑动 | 300ms `--ease-spring` |
 | 列表进入 | 每行 22ms 错峰，上限 10 行 | 300ms |
 | 数字（统计） | 从 0 数到目标值 | 520ms |
-| 抽屉 | 从右滑入 | 300ms `--ease-spring` |
+| 详情列 | 从右浮入 8px | 200ms `--ease-out` |
 | 决策卡回弹 | 未过阈值时弹回 | 300ms `--ease-spring` |
 | 扫描进度 | 圆环 stroke-dashoffset | 200ms |
 | 选择条 | 出现/收起（max-height） | 200ms |
@@ -64,6 +64,11 @@ Go 侧：`/`、`/audit`、`/toollists`、`/swap`、`/health`、`/share` 全部�
 `rows/row` · `pill`（状态） · `chip`（标签） · `btn`（primary/ghost/danger/icon/sm/lg） ·
 `drawer`（详情/设置） · `skeleton` · `ring`/`bar`（进度） · `toast` · `empty` · `stats` ·
 `deck`（决策卡） · `poster`（分享） · `cmdk`（命令面板） · `progress-dock`（执行进度）
+
+## 五之一、空态与加载的优先序
+
+判定顺序固定为：**执行中 → 加载中（骨架）→ 清单真空 → 无匹配**。
+先判「无匹配」再判「加载中」会让人看到"没有结果"闪一下再变成列表（Raycast 明确规定的顺序）。
 
 ## 六、可访问性
 

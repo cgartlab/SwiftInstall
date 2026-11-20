@@ -49,17 +49,19 @@
   --r-pill: 999px;
 
   /* ---- 尺寸 ---- */
-  --rail-w: 216px;
+  --rail-w: 240px;
   --titlebar-h: 48px;
-  --toolbar-h: 56px;
-  --statusbar-h: 36px;
+  --toolbar-h: 52px;
+  --statusbar-h: 32px;
   --drawer-w: 336px;
+  --detail-w: 340px;
   --content-max: 960px;
 
   /* ---- 动效 ---- */
   --t-1: 120ms;
   --t-2: 200ms;
   --t-3: 300ms;
+  --t-view: 180ms; /* 同层视图切换：交叉淡入 + 4px 纵向，不做横向滑动 */
   --t-4: 420ms;
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   --ease-in-out: cubic-bezier(.65, 0, .35, 1);
