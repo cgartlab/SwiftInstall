@@ -395,10 +395,14 @@
       es.close();
       S.running = false;
       bar.style.transform = "scaleX(1)";
-      const ok = (d.succeeded != null ? d.succeeded : done) - (d.failed || 0);
-      $("#pdTitle", dock).textContent = action === "install" ? "安装完成" : "卸载完成";
-      if (failed || (d.failed || 0) > 0) {
-        $("#pdTitle", dock).textContent = `完成，${failed || d.failed} 个失败`;
+      if (d.error) {
+        $("#pdTitle", dock).textContent = "执行失败";
+        toast("执行失败：" + d.error);
+      } else {
+        const failN = d.failed != null ? d.failed : failed;
+        $("#pdTitle", dock).textContent = failN > 0
+          ? `完成，${failN} 个失败`
+          : (action === "install" ? "安装完成" : "卸载完成");
       }
       const close = document.createElement("button");
       close.className = "btn btn-sm";
