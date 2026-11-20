@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- **GUI 重做为单一外壳（UI Shell）**：6 个风格各异的独立页面（index/audit/toollists/swap/health/share）收进一个 `index.html` + `ui/tokens.css` + `ui/components.css` + `ui/shell.js`。侧栏 6 个视图（清单/发现/体检/决策/自检/分享），支持侧栏点击、数字键 1–6、工具栏 ‹ ›、←/→ 与 ⌘K 切换；视图切换带方向感动效、侧栏滑动指示条、列表 22ms 错峰、统计数字滚动、决策卡 spring 回弹、抽屉滑入。统一令牌（4 级字号、6 档间距、4 档圆角、单一青瓷绿强调色），`--faint` 对比度修正到 ≥4.5:1；去掉毛玻璃与装饰投影，阴影只给浮起层。删除两套分叉的 ⌘K 与 8 个旧资产文件；所有视图路由统一返回外壳。新增 `docs/design/UI-SHELL.md` 与 `UI-REDESIGN-PLAN.md`。
+
 暂无。
 
 ## [0.4.0] - 2026-11-16

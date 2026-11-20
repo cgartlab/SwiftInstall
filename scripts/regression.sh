@@ -51,7 +51,7 @@ G="http://127.0.0.1:$PORT"
 gchk() { local u=$1 want=$2 m=${3:-GET} code; if [ "$m" = POST ]; then code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$G$u"); else code=$(curl -s -o /dev/null -w '%{http_code}' "$G$u"); fi
   if [ "$code" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL(web) $u=$code want=$want"; fi; }
 for spec in "/:200" "/audit:200" "/toollists:200" "/health:200" "/swap?toollist=privacy:200" "/share?toollist=privacy:200" \
-            "/api/health:200" "/api/audit?toollist=privacy:200" "/api/toollist?toollist=bogus:404" "/cmdk.js:200"; do
+            "/api/health:200" "/api/audit?toollist=privacy:200" "/api/toollist?toollist=bogus:404" "/ui/shell.js:200" "/ui/tokens.css:200"; do
   gchk "${spec%:*}" "${spec##*:}"
 done
 gchk "/api/state" 405 POST

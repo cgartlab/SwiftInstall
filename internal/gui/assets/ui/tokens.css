@@ -1,0 +1,115 @@
+/* ============================================================
+   SwiftInstall · tokens
+   唯一事实源：颜色 / 字号 / 间距 / 圆角 / 动效
+   规则：组件里禁止出现裸十六进制与魔法数字
+   ============================================================ */
+
+:root {
+  /* ---- 颜色：暖中性基底 + 唯一青瓷绿强调 ---- */
+  --base: #f7f5f1;
+  --surface: #ffffff;
+  --sunken: #efebe4;
+  --ink: #1a1917;
+  --ink-2: #4a4741;
+  --muted: #6e6a62;
+  --faint: #8a857a;
+  --line: #e2ddd3;
+  --line-strong: #d2cbbe;
+  --accent: #2c6e57;
+  --accent-ink: #24594a;
+  --accent-soft: #e4efe9;
+  --on-accent: #ffffff;
+  --danger: #a03a2e;
+  --danger-soft: #f6e9e6;
+  --warn: #8a6a1f;
+  --warn-soft: #f5eddc;
+
+  /* ---- 字号：严格 4 级 ---- */
+  --fs-s: 12px;
+  --fs-m: 13px;
+  --fs-l: 15px;
+  --fs-xl: 22px;
+  --lh-tight: 1.2;
+  --lh-body: 1.55;
+
+  /* ---- 间距：4 的倍数 ---- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+
+  /* ---- 圆角：同心（内 = 外 − 间距） ---- */
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-pill: 999px;
+
+  /* ---- 尺寸 ---- */
+  --rail-w: 216px;
+  --titlebar-h: 48px;
+  --toolbar-h: 56px;
+  --statusbar-h: 36px;
+  --drawer-w: 336px;
+  --content-max: 960px;
+
+  /* ---- 动效 ---- */
+  --t-1: 120ms;
+  --t-2: 200ms;
+  --t-3: 300ms;
+  --t-4: 420ms;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+
+  /* ---- 字体 ---- */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* 唯一允许的投影：浮起层（抽屉 / 命令面板 / 弹层） */
+  --shadow-layer: 0 12px 32px -8px rgb(26 25 23 / 18%), 0 2px 8px -2px rgb(26 25 23 / 8%);
+  --shadow-pop: 0 20px 48px -12px rgb(26 25 23 / 24%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --base: #131211;
+    --surface: #1a1917;
+    --sunken: #100f0e;
+    --ink: #ede9e1;
+    --ink-2: #bdb6a9;
+    --muted: #9c968a;
+    --faint: #8a857a;
+    --line: #2a2825;
+    --line-strong: #3a3733;
+    --accent: #7fb79e;
+    --accent-ink: #a3cdb8;
+    --accent-soft: #1b2a24;
+    --on-accent: #0f1512;
+    --danger: #d97757;
+    --danger-soft: #2a1a16;
+    --warn: #d6a45e;
+    --warn-soft: #2a2118;
+    --shadow-layer: 0 12px 32px -8px rgb(0 0 0 / 55%), 0 2px 8px -2px rgb(0 0 0 / 40%);
+    --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 65%);
+  }
+}
+
+/* 降低透明度：浮层退回实底 */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --shadow-layer: none;
+    --shadow-pop: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-reduced-transparency: reduce) {
+  :root {
+    --shadow-layer: none;
+    --shadow-pop: none;
+  }
+}

@@ -39,17 +39,17 @@ func TestHandleAudit(t *testing.T) {
 	}
 }
 
-func TestAuditPageEmbedded(t *testing.T) {
+func TestShellHasScanView(t *testing.T) {
 	sub, err := fs.Sub(assetsFS, "assets")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := fs.ReadFile(sub, "audit.html")
+	b, err := fs.ReadFile(sub, "index.html")
 	if err != nil {
-		t.Fatalf("audit.html not embedded: %v", err)
+		t.Fatalf("index.html not embedded: %v", err)
 	}
-	if !bytes.Contains(b, []byte("环境体检")) {
-		t.Error("audit.html missing expected marker")
+	if !bytes.Contains(b, []byte(`data-view="scan"`)) {
+		t.Error("shell missing scan view")
 	}
 }
 
@@ -109,17 +109,17 @@ func TestHandleToollist(t *testing.T) {
 	}
 }
 
-func TestToollistsPageEmbedded(t *testing.T) {
+func TestShellHasDiscoverView(t *testing.T) {
 	sub, err := fs.Sub(assetsFS, "assets")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := fs.ReadFile(sub, "toollists.html")
+	b, err := fs.ReadFile(sub, "index.html")
 	if err != nil {
-		t.Fatalf("toollists.html not embedded: %v", err)
+		t.Fatalf("index.html not embedded: %v", err)
 	}
-	if !bytes.Contains(b, []byte("软件清单")) {
-		t.Error("toollists.html missing marker")
+	if !bytes.Contains(b, []byte(`data-view="discover"`)) {
+		t.Error("shell missing discover view")
 	}
 }
 

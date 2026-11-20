@@ -132,11 +132,12 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 			_, _ = w.Write(b)
 		}
 	}
-	mux.HandleFunc("/audit", serve("audit.html"))
-	mux.HandleFunc("/toollists", serve("toollists.html"))
-	mux.HandleFunc("/swap", serve("swap.html"))
-	mux.HandleFunc("/health", serve("health.html"))
-	mux.HandleFunc("/share", serve("share.html"))
+	// 单一外壳：所有视图路由都落到同一个 shell，由前端根据路径/hash 决定初始视图。
+	mux.HandleFunc("/audit", serve("index.html"))
+	mux.HandleFunc("/toollists", serve("index.html"))
+	mux.HandleFunc("/swap", serve("index.html"))
+	mux.HandleFunc("/health", serve("index.html"))
+	mux.HandleFunc("/share", serve("index.html"))
 	return mux
 }
 

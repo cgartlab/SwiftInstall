@@ -97,37 +97,37 @@ func TestSwapRoute(t *testing.T) {
 	}
 }
 
-func TestCommandPaletteAsset(t *testing.T) {
+func TestShellHasCommandPalette(t *testing.T) {
 	sub, err := fs.Sub(assetsFS, "assets")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := fs.ReadFile(sub, "index.html")
+	b, err := fs.ReadFile(sub, "ui/shell.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(b), "__cmdkOpen") {
-		t.Error("command palette not embedded in index.html")
+		t.Error("command palette not embedded in ui/shell.js")
 	}
 }
 
-func TestCommandPaletteScript(t *testing.T) {
+func TestShellScriptServed(t *testing.T) {
 	sub, err := fs.Sub(assetsFS, "assets")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := fs.ReadFile(sub, "cmdk.js"); err != nil {
-		t.Fatalf("cmdk.js not embedded: %v", err)
+	if _, err := fs.ReadFile(sub, "ui/shell.js"); err != nil {
+		t.Fatalf("ui/shell.js not embedded: %v", err)
 	}
 	ts := httptest.NewServer(testServer().routes(sub))
 	defer ts.Close()
-	resp, err := http.Get(ts.URL + "/cmdk.js")
+	resp, err := http.Get(ts.URL + "/ui/shell.js")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Errorf("/cmdk.js = %d, want 200", resp.StatusCode)
+		t.Errorf("/ui/shell.js = %d, want 200", resp.StatusCode)
 	}
 }
 
