@@ -141,17 +141,25 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	return mux
 }
 
+// NewHandler builds the GUI HTTP handler (embedded assets + JSON/SSE API)
+// without binding a network port. The desktop shell mounts it directly into
+// the native WebView, so the app has no localhost port and no CORS surface.
+func NewHandler(opts Options) (http.Handler, error) {
+	sub, err := fs.Sub(assetsFS, "assets")
+	if err != nil {
+		return nil, err
+	}
+	srv := &server{opts: opts, extra: backend.ExtraBackends()}
+	return srv.routes(sub), nil
+}
+
 // Run starts the GUI server on the configured address (loopback by default),
 // optionally opens the browser, and blocks until ctx is cancelled.
 func Run(ctx context.Context, opts Options) error {
-	srv := &server{opts: opts, extra: backend.ExtraBackends()}
-
-	sub, err := fs.Sub(assetsFS, "assets")
+	mux, err := NewHandler(opts)
 	if err != nil {
 		return err
 	}
-
-	mux := srv.routes(sub)
 
 	addr := opts.Addr
 	if addr == "" {

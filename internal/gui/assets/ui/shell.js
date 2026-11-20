@@ -1168,6 +1168,11 @@
   });
 
   /* ---------------- 启动 ---------------- */
+  // 原生窗口（Wails）里：让出红绿灯位置，并允许拖动标题栏。
+  if (typeof window.runtime !== "undefined" || location.protocol.indexOf("wails") === 0) {
+    document.documentElement.classList.add("native");
+  }
+
   const initial = (location.hash || "").replace(/^#\/?/, "") || viewFromPath();
   go(ORDER.includes(initial) ? initial : "library");
   loadState();

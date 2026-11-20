@@ -1,6 +1,6 @@
 # 原生 macOS 应用：技术选型决策
 
-> 状态：**待你决策**，不动手。
+> 状态：**已定稿并完成 M1**（`dist/SwiftInstall.app` 可双击运行）。
 > 输入：Magpie 反向解剖（本机 0.1.4240）+ 我们现有代码（Go CLI + 零依赖 web 外壳）+ `UI-REFERENCES.md`（HIG 精确值）。
 > 目标：把现在的「Go CLI + 浏览器 GUI」变成一个**双击就开的原生 macOS 应用**，同时保留 CLI 与可维护性。
 
@@ -152,29 +152,75 @@ WKWebView 跟随系统 Safari 版本，**不是** Chrome：
 
 ---
 
-## 九、待你决策（带我的建议）
+## 九、已定稿的决策（2026-11-21）
 
-| # | 决策 | 选项 | 我的建议 |
-|---|---|---|---|
-| D1 | **原生度** | A 外壳级（Wails 包现有 UI）／B 混合分阶段（先 A，再原生增强）／C SwiftUI 全重写 | **B** |
-| D2 | **平台范围** | 仅 macOS／macOS + Windows | **macOS 优先，Windows 跟随**（Wails 一套代码两端出） |
-| D3 | **最低系统** | 12 / 13 / 14 | **13**（免改 `color-mix`，覆盖 Safari 16.4+） |
-| D4 | **前端技术** | 继续零依赖 vanilla／引入 Vite + TS + 组件化 | **先 vanilla**（已成型、无构建链）；组件化留到 M5 后评估 |
-| D5 | **签名分发** | Developer ID + 公证 + dmg/cask／先未签名本地版 | 取决于你**是否已有 $99 开发者账号** |
-| D6 | **更新机制** | GitHub releases + 自建检查（同 magpie）／Sparkle | **自建**（少一个依赖，且能顺带做 SHA256 校验） |
-| D7 | **浏览器 GUI** | 保留 `sis gui --browser`／只留原生 | **保留**（调试、远程、无 GUI 环境都用得上） |
-| D8 | **菜单栏常驻** | 常驻（像 magpie）／仅 Dock 应用 | **仅 Dock**，菜单栏作为可选开关（M2 之后） |
-| D9 | **应用名/标识** | `sis`／`SwiftInstall`／新名 | 应用名 **SwiftInstall**，可执行名仍 `sis`（CLI 肌肉记忆不变） |
-| D10 | **App Store** | 上架／不上 | **不上**（沙箱会禁掉 brew，等于砍掉核心能力） |
+| # | 决策 | 结论 |
+|---|---|---|
+| D1 | 原生度 | **B 混合分阶段**：先 Wails 外壳跑通，再补原生增强；现有 UI 不重写 |
+| D2 | 平台 | **macOS 优先**，Windows 在 macOS 稳定后从同一基线开分支并行推进，最终合并为单一主分支，运行时自动识别系统 |
+| D3 | 最低系统 | **macOS 13 Ventura**（Safari 16.4+，`color-mix`/`dvh` 直接可用） |
+| D4 | 前端 | **继续零依赖 vanilla**（无 node、无构建链） |
+| D5 | 签名 | **先本地未签名（ad-hoc）**；对外分发前再补 Developer ID + 公证 |
+| D6 | 更新 | GitHub `releases/latest` + 自建检查（同 Magpie），顺带补 SHA256 |
+| D7 | 浏览器 GUI | **保留** `sis gui`（调试 / 远程 / 无窗口环境） |
+| D8 | 菜单栏 | 仅 Dock 应用；菜单栏常驻作为后续可选开关 |
+| D9 | 命名 | 应用名 **SwiftInstall**，可执行名 **sis**（CLI 不变） |
+| D10 | App Store | **不上**（沙箱禁 `brew`，等于砍掉核心能力） |
+
+**贯穿原则（本项目长期约束）**：第一性原理、最小步骤、轻量。安装包**上限 100 MB**（当前 13 MB），
+核心功能保持简单，把精力放在操作手感与 UI。
 
 ---
 
-## 十、需要你回答的（最影响架构的 5 个）
+## 十、分支与交付流程（已定）
 
-1. 原生度：A / **B** / C
-2. 平台：只 macOS / **macOS+Windows**
-3. 最低系统：12 / **13** / 14
-4. 开发者账号：**有** / 没有（决定是否现在做公证与自更新）
-5. 前端：**继续 vanilla** / 上 Vite+TS
+```
+main
+ └─ feat/ui-shell          ← 当前：单壳 UI + macOS 原生外壳（本文实现的阶段）
+      └─ feat/windows-native  ← macOS 稳定后，从这里开分支，在 Windows 机器上实测
+           └─ 合回 main：一个主分支，运行时按 GOOS 自动选择 brew / winget
+```
 
-其余（D6–D10）如果你不特别说，我按上表建议执行。
+- macOS 先做，`feat/ui-shell` 内完成 M1→M3。
+- Windows 分支**从 macOS 分支切出**（不是从 main），保证共享同一套外壳与协议。
+- 最终两者合回 `main`，发布产物仍是一套代码、按系统自动检测包管理器（现有 `backend.ForCurrentOS` 已是这个模型）。
+
+---
+
+## 十一、M1 已完成（可运行的原生应用）
+
+**产物**：`dist/SwiftInstall.app`（13 MB，ad-hoc 签名），双击即开原生窗口。
+
+**代码**（薄层，业务逻辑零改动）：
+
+| 文件 | 作用 |
+|---|---|
+| `internal/gui/gui.go` → `NewHandler()` | 把「资源 + API」抽成纯 `http.Handler`，不绑端口 |
+| `internal/desktop/desktop.go` | Wails 窗口（1280×840，最小 960×640）、菜单、隐藏标题栏留红绿灯 |
+| `internal/desktop/frameworks_darwin.go` | 补 `UniformTypeIdentifiers` 链接（Wails 缺声明） |
+| `internal/desktop/desktop_stub.go` | 无 `desktop` 标签时的桩，保证 Linux/Windows CI 不拉 GTK/WebKit |
+| `cmd/sis/main.go` | `.app` 内无参数 → `gui --native`；终端里仍是 CLI |
+| `packaging/macos/{Info.plist,appicon.icns}` | 包信息、图标、`sis://` 深链接、最低系统 13.0 |
+| `Makefile` | `make app` / `make cli` / `make clean` |
+
+**关键设计**：不监听端口。`gui.NewHandler()` 直接挂到 Wails 的 `AssetServer.Handler`，
+所以原生模式下**没有 localhost 端口、没有 CORS、局域网不可见**。
+
+**验证（真实证据）**：
+
+- `go build ./...`、`go vet ./...`、`go test ./...` 全绿；
+- `GOOS=linux` 与 `GOOS=windows` 交叉编译通过（无 GTK 依赖泄漏）；
+- `scripts/regression.sh` 27/27；
+- 启动后 `WindowServer` 报告窗口 `1280×840 @ (260,116) onscreen=1`；
+- `SIS_DEBUG_REQUESTS=1` 日志显示 WebView 真实请求：`GET /`、`/ui/tokens.css`、`/ui/components.css`、`/ui/shell.js`、`/api/state`、`/api/toollists`、`/api/status`、`/api/toollist` —— 界面与数据都已在原生窗口里跑通。
+
+> 未完成视觉截图：本机未授予「屏幕录制」权限，`screencapture` 只返回桌面壁纸（macOS 行为），
+> 因此原生窗口的画面需你本机肉眼确认，或授权录屏后再截。
+
+---
+
+## 十二、下一步（M2）
+
+1. 原生集成：拖拽 `.yaml` 到窗口、`sis://toollist/<id>` 深链接、安装完成系统通知、Finder 定位。
+2. 按 `UI-REFERENCES.md` 收口三处偏差（视图切换 180ms 交叉淡入、详情并置列、空态判定顺序）。
+3. 菜单：`设置 ⌘,`、`重新扫描 ⌘R`、视图快捷键 `⌘1–⌘6`。

@@ -8,12 +8,13 @@ import (
 	"syscall"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
+	"github.com/cgartlab/SwiftInstall/internal/desktop"
 	"github.com/cgartlab/SwiftInstall/internal/gui"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/spf13/cobra"
 )
 
-func newGUICmd() *cobra.Command {
+func newGUICmd(version string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "gui",
 		Short: "启动本地图形界面（浏览器窗口）",
@@ -23,12 +24,13 @@ func newGUICmd() *cobra.Command {
 界面默认只监听本机回环地址（127.0.0.1），不会暴露到网络。
 使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备预览；
 此时安装/卸载会真实修改本机软件，请仅在可信网络使用。按 Ctrl+C 关闭。`,
-		RunE: runGUI,
+		RunE: func(cmd *cobra.Command, args []string) error { return runGUI(cmd, args, version) },
 	}
 
 	cmd.Flags().Bool("no-open", false, "启动后不自动打开浏览器")
 	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备预览/访问")
 	cmd.Flags().Int("port", 0, "监听端口（默认 0 = 随机端口）")
+	cmd.Flags().Bool("native", false, "用原生窗口启动（macOS 应用内使用；不监听端口）")
 	cmd.Flags().String("proxy", "", "使用指定代理 (例: http://127.0.0.1:10809)")
 	cmd.Flags().Int("retry", 0, "失败重试次数")
 	cmd.Flags().Int("retry-delay", 3, "重试间隔秒数")
@@ -36,7 +38,7 @@ func newGUICmd() *cobra.Command {
 	return cmd
 }
 
-func runGUI(cmd *cobra.Command, args []string) error {
+func runGUI(cmd *cobra.Command, args []string, version string) error {
 	manifestPath, err := manifestPathFrom(cmd)
 	firstRun := false
 	var m *manifest.Manifest
@@ -102,7 +104,7 @@ func runGUI(cmd *cobra.Command, args []string) error {
 		source = "首次启动 · 环境体检"
 		openPath = "/audit"
 	}
-	return gui.Run(ctx, gui.Options{
+	opts := gui.Options{
 		Manifest:     m,
 		Source:       source,
 		Backend:      be,
@@ -113,5 +115,15 @@ func runGUI(cmd *cobra.Command, args []string) error {
 		Addr:         addr,
 		Open:         !open,
 		OpenPath:     openPath,
-	})
+	}
+
+	// 原生窗口：不监听端口，把同一个 handler 挂进 WebView。
+	if native, _ := cmd.Flags().GetBool("native"); native {
+		h, err := gui.NewHandler(opts)
+		if err != nil {
+			return err
+		}
+		return desktop.Run(desktop.Options{Title: "SwiftInstall", Version: version, Handler: h})
+	}
+	return gui.Run(ctx, opts)
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/cli"
 )
@@ -16,8 +17,22 @@ var (
 )
 
 func main() {
+	// 双身份：从 .app 里双击启动（无参数）走原生窗口；
+	// 终端里带子命令仍是 CLI。与 Magpie 的打包方式一致。
+	if inAppBundle() && len(os.Args) == 1 {
+		os.Args = append(os.Args, "gui", "--native", "--no-open")
+	}
 	if err := cli.Execute(Version, Commit, Date); err != nil {
 		os.Stderr.WriteString(err.Error() + "\n")
 		os.Exit(1)
 	}
+}
+
+// inAppBundle reports whether the executable lives inside a macOS .app bundle.
+func inAppBundle() bool {
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	return strings.Contains(exe, ".app/Contents/MacOS/")
 }

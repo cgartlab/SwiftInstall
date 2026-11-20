@@ -778,3 +778,12 @@ kbd {
 .pd-list { margin-top: var(--s-2); max-height: 168px; overflow-y: auto; display: grid; gap: 2px; }
 .pd-row { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-s); color: var(--ink-2); }
 .pd-ic { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: none; }
+
+/* ---------- 原生窗口（macOS .app）适配 ---------- */
+html.native .titlebar {
+  padding-left: 84px;              /* 让开红绿灯 */
+  --wails-draggable: drag;         /* 拖动窗口 */
+}
+html.native .titlebar button,
+html.native .titlebar a { --wails-draggable: no-drag; }
+html.native .statusbar { --wails-draggable: drag; }
