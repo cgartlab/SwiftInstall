@@ -1012,7 +1012,8 @@
     if (!cmdShown.length) { list.innerHTML = `<div class="cmdk-grp">没有匹配的命令</div>`; return; }
     list.innerHTML = cmdShown.map((c, i) =>
       `<button class="cmdk-item ${i === cmdSel ? "on" : ""}" data-i="${i}">
-        <span>${esc(c.t)}</span><span class="k">${esc(c.k || "")}</span></button>`).join("");
+        <span class="cmdk-main"><span>${esc(c.t)}</span><span class="cmdk-desc">${esc(c.d || "")}</span></span>
+        <span class="k">${esc(c.k || "")}</span></button>`).join("");
     $$(".cmdk-item", list).forEach((b) => (b.onclick = () => { cmdSel = Number(b.dataset.i); execCmd(); }));
   }
   function execCmd() {
@@ -1177,6 +1178,7 @@
   }
 
   // 暴露给调试 / 兼容
-  window.__si = { go, S, toast };
+  window.__si = { go, S, toast, openDetail, openCmdk, render };
   window.__cmdkOpen = openCmdk;
+
 })();

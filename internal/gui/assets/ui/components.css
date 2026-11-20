@@ -531,7 +531,7 @@ a:hover { text-decoration: underline; }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(0.99); } to { opacity: 1; transform: none; } }
 .cmdk input {
   width: 100%;
-  height: 44px;
+  height: 46px;
   padding: 0 var(--s-4);
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -539,6 +539,7 @@ a:hover { text-decoration: underline; }
   background: transparent;
   font-size: var(--fs-l);
   color: var(--ink);
+  box-sizing: border-box;
 }
 .cmdk-list { max-height: 46vh; overflow-y: auto; padding: var(--s-2); }
 .cmdk-grp { padding: var(--s-2) var(--s-2) var(--s-1); font-size: var(--fs-s); color: var(--faint); }
@@ -554,6 +555,8 @@ a:hover { text-decoration: underline; }
   color: var(--ink);
 }
 .cmdk-item.on { background: var(--accent-soft); }
+.cmdk-main { display: grid; gap: 1px; min-width: 0; text-align: left; }
+.cmdk-desc { font-size: var(--fs-s); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-item .k { margin-left: auto; font-size: var(--fs-s); color: var(--faint); }
 .cmdk-foot { padding: var(--s-2) var(--s-4); border-top: 1px solid var(--line); font-size: var(--fs-s); color: var(--faint); text-align: right; }
 
