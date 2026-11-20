@@ -33,25 +33,15 @@
 
 ## 3. 竞品格局（2026-11，必须正视）
 
-**结论先行：单点（策展软件清单 / 免费开源 / 一键装）都已是免费红海。赢面在"缝合"，不在单点。**
+**结论：安装层已被免费商品化，更新层正在消亡，唯一没被做透的是决策层。**
+完整的竞品矩阵与实测数据在 **[POSITIONING.md](POSITIONING.md)**，这里只留影响蓝图的三条：
 
-| 类型 | 代表产品 | 特点 / 价格 | 缺口 |
-|------|----------|-------------|------|
-| 一键装机 / 策展集合 | [Bundl.run](https://bundl.run/)、[Packd.dev](https://packd.dev/)、[CaskHub](https://caskhub.app/)、[Macnite](https://macnite.app/)、[Ninite](https://ninite.com/) | 策展套装 + 一条命令装好；Bundl 还有 AI Builder。**全免费** | 不懂"你已装什么、该换什么、版本是否最新" |
-| 平替目录 | [OpenSourceAlternative.to](https://opensourcealternative.to/)（3M+ 用户）、[AlternativeTo](https://alternativeto.site/)、[OpenAlternative](https://openalternative.co/)、[selfh.st/apps](https://selfh.st/)、AppBreakup、StackGrid、Alternaut | 免费、海量目录 | 只"推荐"，不装、不核验版本、无设计 |
-| 付费精选商店 | [Setapp](https://setapp.com/pricing)（$14.99/月，300+ 应用，MacPaw） | 商业成功，按使用分成 | 卖付费软件，与"免费开源"立场相反 |
-| 内容软件清单 | [awesome-mac](https://github.com/jaywcjlove/awesome-mac)（11.2 万 star）、[少数派软件清单](https://pwa.sspai.com/post/117307)、[holyshell/AppsForMac](https://github.com/holyshell/AppsForMac)、uses.tech、StackShare、[Share My Stack](https://sharemystack.com/) | 极受欢迎、免费 | 静态文本，不装机、不实时、不可执行 |
+1. **Applite**（7.1k★、MIT、自带 Homebrew、免费、7 语言）证明"装"这件事已经免费且成熟——我们不能靠装得快取胜。
+2. **MacUpdater 3.5 已停更、官方在找买家**，Ninite Updater 转为免费 → "帮你更新"不再值钱。
+3. **Setapp 仍以 $14.99/月 卖出几十万订阅** → 用户愿意为"**帮我挑**"付费。
 
-**差异化矩阵（我们要占的空位）**
-
-| 能力 | 一键装型 | 平替型 | 内容型 | **动态软件清单（我们）** |
-|---|---|---|---|---|
-| 感知本机已装 | ❌ | 部分 | ❌ | ✅ |
-| 该换什么 + 理由 | 弱 | ✅ | ❌ | ✅ |
-| **版本核验 + 免费版够用背书** | ❌ | ❌ | ❌ | ✅（核心） |
-| 一键落地 | ✅ | ❌ | ❌ | ✅ |
-| 设计/动效体验 | 一般 | 一般 | 文本 | ✅（护城河） |
-| 可分享且"加载即活" | 部分 | ❌ | ❌ | ✅ |
+因此蓝图的重心必须是：**编辑判断（为什么 / 免费版够不够 / 该换什么）+ 迁移手册 + 本机执行的闭环**，
+而不是包管理器的又一层壳。
 
 ---
 
@@ -214,18 +204,13 @@ playbook:
 
 ---
 
-## 12. 三阶段路线图
+## 12. 路线图
 
-**阶段 0 · 体验验证（先做）**
-- "浏览动态软件清单 → 看到本机状态 → 一键装 → 迁移指导"的**高保真动效交互原型**（可点）。
-- 目的：先让人"看到"这件事可以多好看、多省心，收集反馈。
+**唯一来源：[ROADMAP.md](ROADMAP.md)**。蓝图不复制阶段与门槛，避免两处不一致。
 
-**阶段 1 · 可行性 MVP**
-- 1 份真实"动态软件清单"（如设计师 Mac 套装）+ 一键装跑通 + 1 对迁移 Playbook。
-- 建立软件清单/Playbook 数据结构 + 半自动核验管线雏形。
-
-**阶段 2 · 产品化**
-- 多软件清单 + 社区贡献/纠错 + 环境管理（Pro）+ 云同步 + 内容飞轮（"XX 的免费平替软件清单"系列）。
+当前：P0 地基已完成（单壳 UI、三宿主、原生应用、六视图、决策能力），进入 **P1 内容可信化**。
+P1 的核心交付是清单字段升级（license / free_tier_sufficient / maintenance / privacy / alternatives / verified_at / sources）
+与半自动核验管线——也就是本文件 §5 数据模型与 §8 新鲜度管线的落地。
 
 ---
 

@@ -53,7 +53,11 @@ internal/
                   + registry.go (ForCurrentOS + ExtraBackends: darwin→homebrew, npm, github)
                   + homebrew.go (formula+cask, bulk InstalledSet, Info) | npm.go | github.go | winget.go
   mirror/         China mirror config (brew/npm/pip/ghproxy) — apply/show/restore, idempotent
-  gui/            Local web GUI: HTTP + SSE API (state/status/search/info/preset/run) + go:embed assets
+  gui/            GUI: HTTP + SSE API (state/status/search/info/preset/run) + go:embed assets
+                  assets/ = 单一外壳（index.html + ui/tokens.css + ui/components.css + ui/shell.js）
+                  Options.Host = native|web|cloud，服务端注入 window.__SIS_HOST__
+  desktop/        Native window (Wails v2 + system WebKit). Only window/menu glue;
+                  build tag `desktop`, stub elsewhere so Linux/Windows CI needs no GTK
   tui/            Interactive terminal UI (bubbletea/lipgloss)
   preset/         Named manifest presets (save/list/load/delete) — the only persistence sis keeps
   ui/             Renderer interface + terminal | json | silent implementations
@@ -79,11 +83,28 @@ persistence without a concrete need.
 | 5 | Polish (progress, colors, UI renderers, CI) | Done |
 | 6 | Homebrew backend for macOS (formula + cask) + 后端自动选择 | Done |
 | 7 | 交互式 TUI（`sis tui`）+ macOS 发布产物 / `install.sh`（v0.2.3） | Done |
+| 8 | 单一外壳 UI + 设计系统（6 视图，替代 6 个独立页面） | Done |
+| 9 | 原生 macOS 应用（Wails，单二进制双身份，13 MB） | Done (M1) |
+| 10 | 三宿主（桌面 / 本地网页 / 云端）+ 商业形态文档 | Done |
+| 11 | 内容可信化（12 份清单 / 250 项 / 核验管线） | Next — see docs/ROADMAP.md |
 
 ### Config precedence
 
 There is no config file. Flags beat manifest settings, which beat built-in
 defaults (`install.go` resolves this with `cmd.Flags().Changed`).
+
+## 文档地图（先看哪个）
+
+| 想看什么 | 文件 |
+|---|---|
+| **开发路线图（唯一来源）** | `docs/ROADMAP.md` |
+| 产品定位与竞品 | `docs/POSITIONING.md` |
+| 产品蓝图（数据模型、编辑标准） | `docs/PRODUCT_BLUEPRINT.md` |
+| 界面架构 / 令牌 / 动效 | `docs/design/UI-SHELL.md` |
+| 设计决策与对标研究 | `docs/design/UI-REDESIGN-PLAN.md`、`UI-REFERENCES.md` |
+| 原生选型 | `docs/design/NATIVE-APP-PLAN.md` |
+| 商业形态与接口契约 | `docs/design/COMMERCIAL-ARCH.md` |
+| 增长与获客 | `docs/GTM.md` |
 
 ## Gotchas
 
