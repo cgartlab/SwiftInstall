@@ -813,11 +813,46 @@ kbd {
 .pd-row { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-s); color: var(--ink-2); }
 .pd-ic { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; flex: none; }
 
-/* ---------- 原生窗口（macOS .app）适配 ---------- */
-html.native .titlebar {
+/* ---------- 宿主适配：同一份 UI，三种宿主 ---------- */
+html[data-host="native"] .titlebar {
   padding-left: 84px;              /* 让开红绿灯 */
   --wails-draggable: drag;         /* 拖动窗口 */
 }
-html.native .titlebar button,
-html.native .titlebar a { --wails-draggable: no-drag; }
-html.native .statusbar { --wails-draggable: drag; }
+html[data-host="native"] .titlebar button,
+html[data-host="native"] .titlebar a { --wails-draggable: no-drag; }
+html[data-host="native"] .statusbar { --wails-draggable: drag; }
+
+.host-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+.host-badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+html[data-host="cloud"] .host-badge::before { background: var(--warn); }
+
+.plan-item {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: var(--s-2) var(--s-3);
+  align-items: start;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-m);
+}
+.plan-item:last-of-type { border-bottom: 0; }
+.plan-ic { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.plan-ic.on { background: var(--accent); color: var(--on-accent); }
+.plan-ic.off { background: var(--sunken); color: var(--faint); }
+.plan-desc { font-size: var(--fs-s); color: var(--muted); }

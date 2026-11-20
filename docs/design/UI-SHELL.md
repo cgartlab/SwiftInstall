@@ -17,6 +17,20 @@ internal/gui/assets/
 Go 侧：`/`、`/audit`、`/toollists`、`/swap`、`/health`、`/share` 全部返回 `index.html`，
 由前端按路径或 `#/view` 决定初始视图。**新增视图不需要新增路由。**
 
+## 一之二、宿主：桌面 / 网页 / 云端（同一份 UI）
+
+服务端在返回 `index.html` 时替换 `<!--SIS_BOOT-->`，注入
+`window.__SIS_HOST__`（`native` / `web` / `cloud`）与 `window.__SIS_VERSION__`。
+
+| 宿主 | 触发 | 界面差异 |
+|---|---|---|
+| 桌面版 | `.app` 双击 → `gui --native` | `html[data-host="native"]`：标题栏左让 84px 避红绿灯、可拖动 |
+| 网页版 | `sis gui` | 状态栏徽标「网页版」 |
+| 云端 | `sis gui --host cloud`（服务端部署） | 侧栏显示「登录」，徽标「云端」 |
+
+**架构约定**：三种宿主共用同一套组件与令牌，不允许出现"桌面一套、网页一套"。
+差异只允许出现在：窗口装饰、账号/计划入口、状态栏徽标。
+
 ## 二、视图
 
 | id | 名称 | 职责 | 状态 |

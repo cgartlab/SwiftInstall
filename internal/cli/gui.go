@@ -31,6 +31,7 @@ func newGUICmd(version string) *cobra.Command {
 	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备预览/访问")
 	cmd.Flags().Int("port", 0, "监听端口（默认 0 = 随机端口）")
 	cmd.Flags().Bool("native", false, "用原生窗口启动（macOS 应用内使用；不监听端口）")
+	cmd.Flags().String("host", "web", "宿主模式：web（本地网页）或 cloud（云端服务）")
 	cmd.Flags().String("proxy", "", "使用指定代理 (例: http://127.0.0.1:10809)")
 	cmd.Flags().Int("retry", 0, "失败重试次数")
 	cmd.Flags().Int("retry-delay", 3, "重试间隔秒数")
@@ -104,6 +105,11 @@ func runGUI(cmd *cobra.Command, args []string, version string) error {
 		source = "首次启动 · 环境体检"
 		openPath = "/audit"
 	}
+	hostMode, _ := cmd.Flags().GetString("host")
+	if hostMode == "" {
+		hostMode = "web"
+	}
+
 	opts := gui.Options{
 		Manifest:     m,
 		Source:       source,
@@ -115,10 +121,14 @@ func runGUI(cmd *cobra.Command, args []string, version string) error {
 		Addr:         addr,
 		Open:         !open,
 		OpenPath:     openPath,
+		Host:         hostMode,
+		Version:      version,
 	}
 
 	// 原生窗口：不监听端口，把同一个 handler 挂进 WebView。
+	// UI 与网页端是同一份资源，只有宿主标记不同。
 	if native, _ := cmd.Flags().GetBool("native"); native {
+		opts.Host = "native"
 		h, err := gui.NewHandler(opts)
 		if err != nil {
 			return err

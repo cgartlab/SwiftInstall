@@ -1088,6 +1088,50 @@
     };
   }
 
+  // 计划 / 账号抽屉：本地免费，云端增强（尚未开放，界面先搭好）
+  function openPlan() {
+    closeDrawer();
+    const cloud = HOST === "cloud";
+    drawerEl = document.createElement("div");
+    drawerEl.innerHTML = `<div class="drawer-scrim" data-close></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="版本与云端服务">
+        <div class="drawer-head">
+          <div style="flex:1">
+            <div class="drawer-title">${cloud ? "云端账号" : "免费版"}</div>
+            <div class="view-sub">${cloud ? "登录后获得云端增强" : "本地功能全部可用，不联网"}</div>
+          </div>
+          <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body">
+          <div class="plan-item"><span class="plan-ic on">✓</span>
+            <div>本地核心功能
+              <div class="plan-desc">清单、发现、体检、决策、自检、分享；安装与卸载都在本机完成，数据不出机器。</div>
+            </div>
+          </div>
+          <div class="plan-item"><span class="plan-ic off">·</span>
+            <div>云端增强<span class="chip" style="margin-left:var(--s-2)">尚未开放</span>
+              <div class="plan-desc">更细的评估数据、按人推荐的软件清单、跨设备同步。需要登录账号。</div>
+            </div>
+          </div>
+          <div class="plan-item"><span class="plan-ic off">·</span>
+            <div>团队与共享
+              <div class="plan-desc">把一份清单发给同事，对方用自己的机器体检后再决定。</div>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <button class="btn" data-close>关闭</button>
+          <span class="toolbar-spacer"></span>
+          <button class="btn btn-primary" id="planCta" ${cloud ? "" : "disabled"}>${cloud ? "登录" : "云端服务准备中"}</button>
+        </div></aside>`;
+    document.body.appendChild(drawerEl);
+    $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
+    const cta = $("#planCta", drawerEl);
+    cta.onclick = () => toast("云端服务还在部署，当前版本以本地功能为准");
+  }
+
   async function checkOutdated() {
     try {
       const r = await api("/api/outdated");
@@ -1152,6 +1196,8 @@
   $("#nextView").onclick = () => { const i = ORDER.indexOf(S.view) + 1; if (i < ORDER.length) go(ORDER[i], 1); };
   $("#cmdkBtn").onclick = openCmdk;
   $("#settingsBtn").onclick = openSettings;
+  const planBtn = $("#planBtn");
+  if (planBtn) planBtn.onclick = openPlan;
   $("#themeBtn").onclick = () => toast("主题跟随系统设置");
 
   const libSearch = $("#libSearch");
@@ -1192,10 +1238,18 @@
   });
 
   /* ---------------- 启动 ---------------- */
-  // 原生窗口（Wails）里：让出红绿灯位置，并允许拖动标题栏。
-  if (typeof window.runtime !== "undefined" || location.protocol.indexOf("wails") === 0) {
-    document.documentElement.classList.add("native");
-  }
+  // 宿主：同一份 UI 跑在 桌面窗口 / 本地网页 / 云端网页。
+  // 服务端注入 __SIS_HOST__；Wails 里若没有则按 window.runtime 兜底。
+  const HOST = window.__SIS_HOST__ ||
+    (typeof window.runtime !== "undefined" || location.protocol.indexOf("wails") === 0 ? "native" : "web");
+  const VERSION = window.__SIS_VERSION__ || "";
+  document.documentElement.dataset.host = HOST;
+
+  const HOST_LABEL = { native: "桌面版", web: "网页版", cloud: "云端" };
+  const hostEl = $("#stHost"), verEl = $("#stVersion"), planEl = $("#planLabel");
+  if (hostEl) hostEl.textContent = HOST_LABEL[HOST] || "本地";
+  if (verEl) verEl.textContent = VERSION ? "v" + VERSION : "";
+  if (planEl) planEl.textContent = HOST === "cloud" ? "登录" : "免费版";
 
   const hashBody = (location.hash || "").replace(/^#\/?/, "");
   const hashParts = hashBody.split("/");
@@ -1217,5 +1271,7 @@
   // 暴露给调试 / 兼容
   window.__si = { go, S, toast, openDetail, openCmdk, render };
   window.__cmdkOpen = openCmdk;
+  if (new URLSearchParams(location.search).get("demo") === "plan") setTimeout(openPlan, 900);
+
 
 })();

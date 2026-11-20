@@ -7,6 +7,7 @@
 package gui
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
@@ -54,6 +55,12 @@ type Options struct {
 	Open bool
 	// OpenPath is the path opened in the browser (e.g. "/audit"). Default "/".
 	OpenPath string
+	// Host tells the shell where it is running: "web" (default), "native"
+	// (.app window) or "cloud" (remote service). The UI is identical; only
+	// account/plan affordances and window chrome differ.
+	Host string
+	// Version is shown in the status bar.
+	Version string
 }
 
 type server struct {
@@ -121,23 +128,16 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/presets", s.handlePresets)
 	mux.HandleFunc("/api/preset", s.handlePreset)
 	mux.HandleFunc("/api/run", s.handleRun)
-	serve := func(name string) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			b, err := fs.ReadFile(sub, name)
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write(b)
-		}
-	}
 	// 单一外壳：所有视图路由都落到同一个 shell，由前端根据路径/hash 决定初始视图。
-	mux.HandleFunc("/audit", serve("index.html"))
-	mux.HandleFunc("/toollists", serve("index.html"))
-	mux.HandleFunc("/swap", serve("index.html"))
-	mux.HandleFunc("/health", serve("index.html"))
-	mux.HandleFunc("/share", serve("index.html"))
+	// 服务端只在启动时注入「宿主 + 版本」，UI 本身三端共用一份。
+	index := s.indexHandler(sub)
+	mux.HandleFunc("/{$}", index)
+	mux.HandleFunc("/index.html", index)
+	mux.HandleFunc("/audit", index)
+	mux.HandleFunc("/toollists", index)
+	mux.HandleFunc("/swap", index)
+	mux.HandleFunc("/health", index)
+	mux.HandleFunc("/share", index)
 	return mux
 }
 
@@ -151,6 +151,28 @@ func NewHandler(opts Options) (http.Handler, error) {
 	}
 	srv := &server{opts: opts, extra: backend.ExtraBackends()}
 	return srv.routes(sub), nil
+}
+
+// indexHandler serves the single shell and injects the host/version boot
+// block. One HTML file serves native, local web and cloud.
+func (s *server) indexHandler(sub fs.FS) http.HandlerFunc {
+	raw, err := fs.ReadFile(sub, "index.html")
+	if err != nil {
+		return func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }
+	}
+	host := s.opts.Host
+	if host == "" {
+		host = "web"
+	}
+	boot := fmt.Sprintf(`<script>window.__SIS_HOST__=%q;window.__SIS_VERSION__=%q;</script>`,
+		host, s.opts.Version)
+	page := bytes.Replace(raw, []byte("<!--SIS_BOOT-->"), []byte(boot), 1)
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(page)
+	}
 }
 
 // Run starts the GUI server on the configured address (loopback by default),
@@ -282,8 +304,14 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 	for _, p := range m.Packages {
 		pkgs = append(pkgs, pkgView{ID: p.ID, Category: p.Category, Kind: p.Kind, Optional: p.Optional})
 	}
+	host := s.opts.Host
+	if host == "" {
+		host = "web"
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"backend":  s.opts.Backend.Name(),
+		"host":     host,
+		"version":  s.opts.Version,
 		"source":   s.currentSource(),
 		"packages": pkgs,
 		"settings": map[string]any{
