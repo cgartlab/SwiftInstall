@@ -59,6 +59,8 @@
 
 ### 修复
 
+- **最终一致性核对（Round 42）**：核对 STATUS / ROADMAP / RELEASE-NOTES 与 `docs-stats` 的每个数字；修正一处双括号；记录 `ROUND-15` 历史缺口（不重排）。`make rehearse` 三步通过。
+
 - **Playbook 内容审计（Round 40）**：抽样 10 组按官方文档核对，修正 8 处事实错误——Raycast 内置功能被说成 Store 扩展、Shottr 许可证与上传能力、Jitsi 本地录制可用与发起者需登录、Handbrake 旧 cask token、RawPedia 死链；并按证据删掉 Capso 的 4K/OCR 表述。QA 复验后补：Jitsi 公共实例 95 分钟上限、Handbrake 三份清单统一 `handbrake-app`、RawPedia 换用 pixls.us 新址、Capso 语义改写；并记录 tokens 校验不区分 formula/cask 的已知缺口。
 
 - **发布就绪汇总（Round 37）**：STATUS / ROADMAP 收口 Round 26–36 的证据；`make rehearse`、`make verify`、`make links` 全过；确认 0.5.0 只差推 tag。
