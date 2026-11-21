@@ -18,6 +18,15 @@
 5. 界面上**显示域名**（如「官网 · raycast.com」），让用户一眼能核对是不是官方站点。
 
 来源优先级：Homebrew `homepage` 字段 → winget manifest `PackageUrl` → 项目官方仓库。
+
+补充口径（来自真实误判）：
+
+- **路径含 `/auth`、`/download` 等不构成问题**：只要页面属于该软件本身即可
+  （例：Ente Auth 的官网就是 `ente.io/auth/`；官方站的下载页也是合法官网）；
+- **市场店铺页**（Gumroad、itch.io 等）仅在开发者没有自有域名时使用，
+  且必须是开发者本人的店铺（例：MacWhisper）；
+- 判断"是否正确"看**页面属于哪个产品**，不能只看域名或路径关键词；
+- 覆盖由 `TestBuiltinHomepageCoverage` 强制，可达性由 `make links` 与每周 CI 检查。
 内置清单由 `TestBuiltinHomepageCoverage` 强制覆盖，`make links` 与每周 CI 负责可达性。
 
 ## 1. 一句话定位

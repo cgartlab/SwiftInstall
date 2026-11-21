@@ -8,13 +8,18 @@ import (
 // 内置清单是我们自己的内容：每个条目、每个平替目标都必须有可核验的官网。
 // 用户导入的清单不受此约束（Validate 里 homepage 是可选字段）。
 func TestBuiltinHomepageCoverage(t *testing.T) {
-	for _, platform := range []string{PlatformMacOS, PlatformWindows} {
-		names, err := AvailableNamesFor(platform)
-		if err != nil {
-			t.Fatalf("列出 %s 清单失败: %v", platform, err)
+	entries, err := builtinFS.ReadDir("builtin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
+			continue
 		}
-		for _, name := range names {
-			c, err := LoadBuiltinNamedFor(name, platform)
+		fname := e.Name()
+		name := strings.TrimSuffix(fname, ".yaml")
+		{
+			c, err := LoadBuiltinNamed(name)
 			if err != nil {
 				t.Fatalf("加载 %s 失败: %v", name, err)
 			}

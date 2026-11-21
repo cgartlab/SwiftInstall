@@ -12,7 +12,7 @@
 
 ### 新增
 
-- **每条软件都有官网链接（Round 27）**：304 条条目 + 55 组平替补齐 `homepage`（Homebrew `homepage` / winget `PackageUrl`），校验器强制 https、禁止第三方下载站；GUI 详情与静态页显示「官网 · 域名」；新增 `make links` 与每周 `links.yml`（超时不算死链，只报 404 与可疑跳转）。顺带修英文模式两处中文残留（详情列 aria-label、底部「首次启动」状态）。
+- **每条软件都有官网链接（Round 27）**：304 条条目 + 55 组平替补齐 `homepage`（Homebrew `homepage` / winget `PackageUrl`），校验器强制 https、禁止第三方下载站；GUI 详情与静态页显示「官网 · 域名」；新增 `make links` 与每周 `links.yml`（超时不算死链，只报 404 与可疑跳转）。顺带修英文模式两处中文残留（详情列 aria-label、底部「首次启动」状态）。QA 复核定稿：Ente Auth 官网恢复为 `ente.io/auth/`（此前被我误判为登录页），覆盖测试改为枚举全部内嵌清单，补 GUI 的 homepage 断言。
 
 - **干净环境演练（Round 26）**：`make rehearse` 在全新 clone 里跑 `verify → simulate-release → preflight`，实测三步全过；`simulate-release` 的 `git rev-parse` 增加无 `.git` 回退（源码包也能构建）。QA 复核后补：演练打印 commit/分支与未提交改动警告、版本格式前置校验、preflight 支持 `SKIP_VERIFY=1`、dmg 增加 1 MB 下限。
 

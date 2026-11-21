@@ -190,7 +190,7 @@ items:
 
   - name: Ente Auth
     brew: ente-auth
-    homepage: https://ente.io/
+    homepage: https://ente.io/auth/
     role: 双因素验证
     category: 安全
     license: oss

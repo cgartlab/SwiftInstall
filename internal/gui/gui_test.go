@@ -10,6 +10,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"runtime"
+	"strings"
 )
 
 // fakeBackend implements backend.Backend plus backend.InstalledSetProvider so
@@ -172,6 +173,32 @@ func TestToollistJSONEquivalencesHaveInstallID(t *testing.T) {
 		}
 		if eq.To.InstallID != want {
 			t.Fatalf("to.install_id = %q，期望 %q", eq.To.InstallID, want)
+		}
+	}
+}
+
+// 清单 JSON 必须带 homepage，前端据此渲染「官网 · 域名」。
+func TestToollistJSONHasHomepage(t *testing.T) {
+	rec := httptest.NewRecorder()
+	testServer().handleToollist(rec, httptest.NewRequest(http.MethodGet, "/api/toollist?toollist=essentials", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	var cat struct {
+		Items []struct {
+			Name     string `json:"name"`
+			Homepage string `json:"homepage"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cat); err != nil {
+		t.Fatal(err)
+	}
+	if len(cat.Items) == 0 {
+		t.Fatal("清单为空")
+	}
+	for _, it := range cat.Items {
+		if !strings.HasPrefix(it.Homepage, "https://") {
+			t.Fatalf("%s 的 homepage 缺失或不是 https：%q", it.Name, it.Homepage)
 		}
 	}
 }
