@@ -39,6 +39,19 @@
 真实安装/卸载、dmg 端到端、Windows 运行时、迁移指导可执行性、部署、英文校对。
 这些不会因为版本号变了就变成已验证。
 
+## QA 第十六轮：又一个"假绿"
+
+QA 指出 `check-docs.sh` 的条目数校验是死代码：
+
+- `toollist list --format json` 返回的是**裸数组**，脚本却按 `{"toollists": [...]}` 解析；
+- python 抛错被 `2>/dev/null || true` 吞掉，`sums` 为空 → 走跳过分支；
+- 再加上 `toollist list` 按平台过滤（macOS 机器上 Windows 计数为 0），即使解析对也会要求写"0 条"。
+
+于是这个门禁从没真正比较过 252/52，却一直打印"条目数一致"。
+
+已改为**直接读 YAML**（不依赖 CLI 的平台过滤），并加反例验证：把 STATUS 的 252 改成 999 → `exit 1` 并点名
+`✗ STATUS.md 未写 252 条（macOS 实际 252）`。
+
 ## 下一步
 
 授权后：推 tag → 看 workflow 的 4 平台二进制与双架构 dmg → 跑 `verify-release.sh v0.5.0 --download`

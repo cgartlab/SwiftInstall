@@ -14,18 +14,37 @@ for stale in "5 份清单 / 100 项" "27/27" "33 组已达"; do
   fi
 done
 
-# 3) 状态文件里的条目数必须与命令输出一致（按平台拆开比对）。
-#    没有 python3 时跳过数字核对，不让检查本身变成阻塞。
+# 3) 状态文件里的条目数必须与内置清单一致（直接读 YAML，不依赖 CLI 的平台过滤）。
 if command -v python3 >/dev/null 2>&1; then
-  sums="$(go run ./cmd/sis toollist list --format json 2>/dev/null | python3 -c '
-import json, sys
-data = json.load(sys.stdin)["toollists"]
-mac = sum(c["items"] for c in data if c.get("platform", "") != "windows")
-win = sum(c["items"] for c in data if c.get("platform", "") == "windows")
+  counts="$(python3 - <<'PYEOF'
+import glob, re
+mac = win = 0
+for path in sorted(glob.glob("internal/toollist/builtin/*.yaml")):
+    platform = ""
+    items = 0
+    inside = False
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"^platform:\s*(\w+)", line)
+        if m:
+            platform = m.group(1)
+        if line.startswith("items:"):
+            inside = True
+            continue
+        if inside and line.startswith("equivalences:"):
+            inside = False
+        if inside and re.match(r"^  - name:", line):
+            items += 1
+    if platform == "windows":
+        win += items
+    else:
+        mac += items
 print(mac, win)
-' 2>/dev/null || true)"
-  if [ -n "$sums" ]; then
-    mac="${sums%% *}"; win="${sums##* }"
+PYEOF
+)"
+  mac="${counts%% *}"; win="${counts##* }"
+  if [ -z "$mac" ] || [ -z "$win" ]; then
+    bad "无法统计内置清单条目数（python3 解析失败）"
+  else
     grep -q "${mac} 条" docs/STATUS.md || bad "STATUS.md 未写 ${mac} 条（macOS 实际 ${mac}）"
     grep -q "${win} 条" docs/STATUS.md || bad "STATUS.md 未写 ${win} 条（Windows 实际 ${win}）"
   fi
