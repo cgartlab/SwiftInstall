@@ -100,7 +100,8 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 
 | 想看什么 | 文件 |
 |---|---|
-| **开发路线图（唯一来源）** | `docs/ROADMAP.md` |
+| **当前状态（唯一口径）** | `docs/STATUS.md` |
+| **开发路线图（编排）** | `docs/ROADMAP.md` |
 | 产品定位与竞品 | `docs/POSITIONING.md` |
 | 产品蓝图（数据模型、编辑标准） | `docs/PRODUCT_BLUEPRINT.md` |
 | 界面架构 / 令牌 / 动效 | `docs/design/UI-SHELL.md` |

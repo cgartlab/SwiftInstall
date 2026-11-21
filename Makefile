@@ -9,7 +9,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli dmg site site-og tokens verify-release clean
+.PHONY: app cli dmg site site-og tokens verify verify-release clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -47,6 +47,15 @@ site:
 site-og:
 	@if [ -z "$(CHROME)" ]; then echo '用法: make site-og CHROME=/path/to/chrome'; exit 2; fi
 	go run ./cmd/sis toollist site --out docs/catalog --base-url "$(BASE_URL)" --now "$(SITE_NOW)" --og-image --chrome "$(CHROME)"
+
+# 一次跑完本地能验证的所有门禁（不联网的那部分）。
+verify:
+	go build ./...
+	go vet ./...
+	go test -race -count=1 ./...
+	bash scripts/regression.sh
+	go run ./cmd/sis toollist verify --all --strict
+	go run ./cmd/sis toollist lint --all
 
 tokens:
 	go run ./cmd/sis toollist tokens

@@ -1,0 +1,53 @@
+# 项目状态（唯一口径）
+
+> 最后核对：2026-11-21 · 分支 `feat/p1-content`
+> 规则：**"完成"必须能指向证据；"未验证"必须写清缺什么条件。** 不把"代码写完"说成"功能可用"。
+
+## 一、总表
+
+| 线 | 状态 | 证据 | 缺什么 |
+|---|---|---|---|
+| P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 14 包全绿；`regression.sh` PASS=28 | — |
+| P1 内容可信化 | ✅ 完成 | 12 份清单 / 252 条 / 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0 | — |
+| P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出 5.7 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过 | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
+| P3 商业化（账号 / 云端 / 买断） | ⬜ 未开始 | — | 等 P2 收敛后排期 |
+| P4 Windows | ⚠️ 内容完成，**真机未验证** | 52 条 + 52 个唯一 winget id；8 组迁移指导；`GOOS=windows` 编译通过 | **需要一台 Windows 机器/虚拟机**跑安装、卸载、GUI |
+| P5 增长（公开清单页） | ⚠️ 产物完成，**未部署** | 32 个文件（13 页 + 索引 + 404 + sitemap + feed + robots + 14 张分享图）；`make site-og` 可复现 | **需要决定部署方式**（Pages / Cloudflare） |
+| 体验：i18n | ✅ 完成 | zh/en 各 270 键、键集一致；`?lang=en` 下无残留中文界面串 | 语言切换进设置项未做 |
+| 体验：设计统一 | ✅ 完成 | 单一外壳 + 设计令牌；`web-*.png` 截图 | — |
+
+## 二、明确"未验证"的清单
+
+这些不是 bug，是**没有被证据覆盖**的部分，不要当成已完成：
+
+1. **macOS 真实安装/卸载**：本仓库测试全部是只读或 dry-run；最近几轮没有在干净机器上跑过安装。
+2. **dmg 下载→校验→落盘**：`sis update --download` 只在本地假 release 上验证过；真实 GitHub release 还没有 dmg。
+3. **发布流水线的 dmg 任务**：`release.yml` 的 `macos-app` 与 `verify` job 未在 GitHub 上真实跑过。
+4. **Windows 一切运行时行为**：`winget install`、已装扫描、GUI、WebView2、原生窗口。
+5. **迁移指导的可执行性**：47 + 8 组 playbook 全部按官方文档写，没有一组在真机上按步骤走通过。
+6. **`cgartlab.com/catalog` 部署**：产物在仓库里，线上还没有。
+7. **英文界面**：键表齐全，但没有母语者校对，也没有在英文系统上实际使用过。
+
+## 三、怎么复现验证
+
+```bash
+# 结构 + 内容质量 + 安装标识
+go run ./cmd/sis toollist verify --all --strict
+go run ./cmd/sis toollist lint --all
+GITHUB_TOKEN=$(gh auth token) go run ./cmd/sis toollist tokens
+
+# 工程门禁
+go build ./... && go vet ./... && go test -race ./...
+bash scripts/regression.sh
+
+# 产物
+make dmg                        # .app + dmg
+./scripts/verify-release.sh v0.4.0   # 会明确报"缺 dmg"，这是当前真实状态
+make site-og CHROME=/path/to/chrome  # 静态站 + 分享图
+```
+
+## 四、更新规则
+
+- 每轮结束前更新本文件；状态变化必须同时更新证据命令。
+- 新增"完成"项时，必须在 `docs/rounds/` 有对应记录。
+- 阻塞项必须写清"缺什么条件"，不写"待定"。
