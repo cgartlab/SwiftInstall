@@ -102,7 +102,6 @@ func runGUI(cmd *cobra.Command, args []string, version string) error {
 	source := manifestPath
 	openPath := ""
 	if firstRun {
-		source = "首次启动 · 环境体检"
 		openPath = "/audit"
 	}
 	hostMode, _ := cmd.Flags().GetString("host")
@@ -123,6 +122,7 @@ func runGUI(cmd *cobra.Command, args []string, version string) error {
 		OpenPath:     openPath,
 		Host:         hostMode,
 		Version:      version,
+		FirstRun:     firstRun,
 	}
 
 	// 原生窗口：不监听端口，把同一个 handler 挂进 WebView。

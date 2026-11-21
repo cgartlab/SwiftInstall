@@ -31,6 +31,16 @@
   官网来自清单本身，离线可用；`/api/info` 也会优先返回清单值，而不是包管理器的 homepage。
 - **静态清单页**：每条软件与每个平替下都有「官网 · 域名」链接。
 
+## 顺手修的 i18n 泄漏
+
+英文模式截图发现两处中文残留：
+
+- 详情列的 `aria-label` 写死「详情」，英文读屏会念中文 → 加 `detail.label` 键；
+- 底部状态栏的「首次启动 · 环境体检」由服务端下发中文串 → 改为 `first_run: true`，
+  前端用 `status.firstRun` 渲染（zh「首次启动 · 环境体检」/ en "First run · checkup"）。
+
+实测 `?lang=en` 下 DOM 中已无该中文串。
+
 ## 链接健康度
 
 新增 `scripts/check-homepages.py`（`make links`）：

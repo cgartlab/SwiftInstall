@@ -174,7 +174,7 @@
       const st = await api("/api/state");
       S.packages = st.packages || [];
       $("#stBackend").textContent = st.backend || "—";
-      $("#stSource").textContent = st.source || "";
+      $("#stSource").textContent = st.first_run ? t("status.firstRun") : (st.source || "");
       S.stateLoaded = true;
       renderLibrary();
       updateSub();

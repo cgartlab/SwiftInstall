@@ -65,6 +65,8 @@ type Options struct {
 	// UpdateAPIBase overrides the GitHub API base used by /api/update
 	// (empty = https://api.github.com). Tests point it at an httptest server.
 	UpdateAPIBase string
+	// FirstRun 表示没有找到用户清单，界面按首次启动引导。
+	FirstRun bool
 }
 
 type server struct {
@@ -314,11 +316,12 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 		host = "web"
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"backend":  s.opts.Backend.Name(),
-		"host":     host,
-		"version":  s.opts.Version,
-		"source":   s.currentSource(),
-		"packages": pkgs,
+		"backend":   s.opts.Backend.Name(),
+		"host":      host,
+		"version":   s.opts.Version,
+		"source":    s.currentSource(),
+		"first_run": s.opts.FirstRun,
+		"packages":  pkgs,
 		"settings": map[string]any{
 			"skip_existing": s.opts.SkipExisting,
 		},
