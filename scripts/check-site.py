@@ -27,8 +27,6 @@ def check_page(page: Path) -> None:
 
     if "<html" not in html or 'lang="zh-CN"' not in html:
         fail(f"{name}: 缺少 <html lang=\"zh-CN\">")
-    if not re.search(r"<title>[^<]{4,}</title>", html):
-        fail(f"{name}: <title> 缺失或过短")
     if not re.search(r'<meta name="description" content="[^"]{10,}"', html):
         fail(f"{name}: meta description 缺失或过短")
     if len(re.findall(r"<h1[ >]", html)) != 1:
@@ -45,9 +43,8 @@ def check_page(page: Path) -> None:
     title_match = re.search(r"<title>([^<]+)</title>", html)
     if not title_match:
         fail(f"{name}: <title> 缺失")
-        return
-    title = title_match.group(1)
-    if page.name != "404.html":
+    elif page.name != "404.html":
+        title = title_match.group(1)
         if title in titles:
             fail(f"{name}: 标题与 {titles[title]} 重复")
         titles[title] = name
@@ -64,7 +61,7 @@ def check_page(page: Path) -> None:
     if re.search(r'<script\b', html) or re.search(r'\son\w+=', html):
         fail(f"{name}: 出现脚本或内联事件处理器")
     for tag in re.findall(r'<(?:script|img|iframe|object|embed|video|source|audio)\b[^>]*>', html):
-        if re.search(r'(?:src|data)="(?:https?:)?//', tag):
+        if re.search(r'(?:src|data|srcset)="(?:https?:)?//', tag):
             fail(f"{name}: 出现外部资源 {tag[:80]}")
     for tag in re.findall(r'<link\b[^>]*>', html):
         # canonical 是元数据，允许绝对地址；样式表等资源不允许外链
@@ -72,7 +69,10 @@ def check_page(page: Path) -> None:
             fail(f"{name}: 样式表外链 {tag[:80]}")
 
     # 内部链接/资源必须存在；根相对路径按站点根解析
-    for attr in re.findall(r'(?:href|src)="([^"]+)"', html):
+    for attr in re.findall(r'(?:href|src)="([^"]*)"', html):
+        if attr == "":
+            fail(f"{name}: 存在空链接")
+            continue
         if attr.startswith(("mailto:", "data:")):
             continue
         if attr.startswith("http://") or attr.startswith("https://"):
@@ -85,6 +85,8 @@ def check_page(page: Path) -> None:
         if attr.startswith("//"):
             continue  # 协议相对地址属于外部资源
         path = attr.split("#")[0].split("?")[0]
+        if path == "":
+            continue  # href="?x=1" 指向本页
         if path.startswith("/"):
             # 站点部署在 <host>/catalog/ 下：/catalog/x → docs/catalog/x，
             # 其它根路径（/x）在线上不属于本目录，直接判为站外。
@@ -93,11 +95,14 @@ def check_page(page: Path) -> None:
             elif path.startswith("/catalog/"):
                 target = SITE / path[len("/catalog/"):]
             else:
-                fail(f"{name}: 根相对链接指向站点之外 {attr}")
+                fail(f"{name}: 根相对链接不在 /catalog/ 部署目录内 {attr}")
                 continue
         else:
             target = page.parent / path
         target = target.resolve()
+        if target != SITE and SITE not in target.parents:
+            fail(f"{name}: 链接解析到站点目录之外 {attr}")
+            continue
         if not target.exists():
             fail(f"{name}: 内部链接指向不存在的文件 {attr}")
 

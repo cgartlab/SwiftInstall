@@ -58,6 +58,16 @@ QA 用六类真实故障做变异（删页、断链、删分享图、删 sitemap
 同轮还修：缺 `<title>` 时给可读错误而不是 traceback；协议相对地址 `//cdn/x` 不再重复报两条；
 外部资源检查扩到 `iframe/object/embed/video/source/audio`；CI 补 `toollist lint --all`。
 
+## QA 第四十三轮：五项非阻塞项
+
+QA 双向验到了修复（`/catalog/av.html` 通过、`/av.html` 失败），并列出五个 P3，一并收掉：
+
+- 缺 `<title>` 时只报一条可读错误，且不再短路本页其余检查；
+- `href=""` 判为错误；`href="?x=1"` 视为本页、跳过；
+- 外部资源检查纳入 `srcset`；
+- 解析结果必须落在 `docs/catalog` 内（`/catalog/../../x` 不能被放行）；
+- 措辞改为「不在 `/catalog/` 部署目录内」，不再用容易误解的"站点之外"。
+
 ## 接进 CI
 
 `.github/workflows/ci.yml` 新增一步，跑 `check-docs.sh`、`i18n-check.py`、
