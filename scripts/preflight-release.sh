@@ -127,7 +127,12 @@ else
   bad "docs/catalog 不存在（make site-og 未跑过）"
 fi
 
-step "6/7 未验证项复核"
+step "6/7 发布说明与未验证项"
+if [ -f "docs/RELEASE-NOTES-$norm.md" ]; then
+  echo "  ✓ docs/RELEASE-NOTES-$norm.md 存在（$(wc -l < "docs/RELEASE-NOTES-$norm.md" | tr -d ' ') 行）"
+else
+  bad "缺少 docs/RELEASE-NOTES-$norm.md（GitHub Release 正文）"
+fi
 echo "  见 docs/STATUS.md §2；发布前请人工确认没有把未验证项写成已完成。"
 
 step "7/7 结论"

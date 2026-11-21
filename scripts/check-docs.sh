@@ -52,6 +52,16 @@ else
   echo "note: 没有 python3，跳过条目数核对" >&2
 fi
 
+# 3.5) 发布说明必须存在且与当前口径一致
+version="$(cat VERSION)"
+notes="docs/RELEASE-NOTES-${version}.md"
+if [ ! -f "$notes" ]; then
+  bad "缺少发布说明 $notes"
+else
+  grep -q "${version}" "$notes" || bad "$notes 未提到版本 $version"
+  grep -q "SHA256SUMS" "$notes" || bad "$notes 未提校验和"
+fi
+
 # 4) 每轮必须有记录
 if ! ls docs/rounds/ROUND-*.md >/dev/null 2>&1; then
   bad "docs/rounds/ 下没有轮次记录"
