@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **P1 内容可信化完成（Round 03）**：清单达 **12 份 / 252 条 / 47 组平替**，**Playbook 覆盖 47/47（100%）**，每组明确"什么数据能过去、什么过不去"（如 Lightroom 的 `.lrcat`、Parallels 的 `.pvm`、云盘占位符静默丢文件）。新增 `internal/update` + `sis update` + `GET /api/update`（semver 含预发布、`--fail-if-outdated`、`/api/update` 405/502），界面新增「检查应用更新」。修复第二轮 QA 的 P2/P3：VLC/yt-dlp 隐私纠正、12 组平替补 `free_tier_enough` 并升级为平替必填、Raycast/Itsycal license 统一、Ice 源站、XnViewMP 商用说明、未知 id 文案统一、空切片输出 `[]`。
+- **P1 内容可信化完成（Round 03）**：清单达 **12 份 / 252 条 / 47 组平替**，**Playbook 覆盖 47/47**，其中本轮新增的 33 组明确"什么数据能过去、什么过不去"（如 Lightroom 的 `.lrcat`、Parallels 的 `.pvm`、云盘占位符静默丢文件）。新增 `internal/update` + `sis update` + `GET /api/update`（semver 含预发布、`--fail-if-outdated`、`/api/update` 405/502），界面新增「检查应用更新」。修复第二轮 QA 的 P2/P3：VLC/yt-dlp 隐私纠正、12 组平替补 `free_tier_enough` 并升级为平替必填、Raycast/Itsycal license 统一、Ice 源站、XnViewMP 商用说明、未知 id 文案统一、空切片输出 `[]`。
 
 - **新增 `sis toollist tokens`**：并发核验 Homebrew token 是否真实可装（missing / disabled / deprecated），配定时 CI（每周一 + 手动）。一上线即抓出 4 个装不上的条目（`davinci-resolve` 已删除、`obs-studio` 改名 `obs`、`darktable` 被禁用、`homebrew` 自我循环），已全部修复。
 - **P1 内容可信化（Round 02）**：清单扩到 **12 份 / 202 条 / 47 组平替**（新增摄影、音视频、效率、隐私进阶）；存量 146 条补齐 `maintenance` / `privacy` 并升级为必填，`privacy` 新增 `self-hostable` 枚举。CLI/接口修复：`verify --all` 与位置参数互斥、`--format json` 统一为 `{"catalogs":[...]}`、未知 id 报错不再暴露内部路径、导入接口跑校验并返回 400 + `problems`。前端新增发现页加载/空/出错三态、空清单状态与导入失败回显；删除测试里与 `Validate` 重复维护的 category 白名单。

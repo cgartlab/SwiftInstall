@@ -33,7 +33,11 @@ P1 三项门槛全部达标：**12/12 份、252/250 项、Playbook 100% ≥ 80%*
 
 ## Playbook 的诚实性（本轮重点）
 
-`data_fidelity` 一律写明"什么能过去、什么过不去"，例如：
+**47 组全部有 playbook**；其中**本轮新增的 33 组**都写明"什么能过去、什么过不去"；
+**旧 14 组（creators 3 / developers 2 / mac-designers 7 / privacy 2）仍偏笼统**（"基本兼容/需核对"，最短 26 字），
+已列入 Round 04 返工——覆盖率不等于质量。
+
+新增 33 组的写法示例：
 - **Lightroom → RawTherapee**：`.lrcat` 打不开，显影参数/收藏集/历史全废，只能保留原片 + 导出 TIFF 作参照。
 - **Parallels → UTM**：`.pvm`/`.vmwarevm` 不能整包打开，需 qemu-img 转 qcow2，Windows 客户机常因驱动蓝屏。
 - **云盘 → Syncthing**：云占位符是 0 字节指针，直接同步会**静默丢文件**，必须先全部下载到本地。
@@ -70,6 +74,14 @@ sis toollist verify --all --strict       13 份 0 问题
 sis toollist tokens                      252/252 通过
 API /api/toollists                       12 份 / 252 条 / 47 平替 / 47 指导
 ```
+
+## QA 第三轮（qa-round3）
+
+- **P1 ×1**：FCP→Shotcut 的 playbook 给了做不到的路径（“用 Premiere 或 Kdenlive 转 FCPXML”）。
+  实际两者都只认 FCP7 XML → 已改为「Resolve 免费版导入 .fcpxml 再导出 FCP7 XML，或用 XtoCC」。
+- 死链 ×2：Adobe 帮助 URL 缺 `-pro-`；CleanShot 的 `/support` 404 → 已修。
+- `.hds` → `.hdd`（Parallels 磁盘镜像扩展名）2 处 → 已修。
+- 待办（Round 04）：旧 14 组 playbook 返工；同一 from→to 存在两套指导（Parallels→UTM、Premiere→Kdenlive、Photoshop→GIMP）需合并去重。
 
 ## 遗留（Round 04）
 
