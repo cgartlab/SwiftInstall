@@ -769,6 +769,7 @@
             <div class="item-name">${esc(x.from)} → <span style="color:var(--accent)">${esc(x.name)}</span>
               ${licenseChip(x)}${x.stale === "stale" ? ` <span class="chip chip-warn">${esc(t("common.stale"))}</span>` : ""}</div>
             <div class="item-why">${esc(x.why || "")}</div>
+            ${x.homepage ? `<a class="ext-link" href="${esc(x.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(t("detail.site"))} · ${esc(domainOf(x.homepage))}">${esc(t("detail.site"))} · ${esc(domainOf(x.homepage))}</a>` : ""}
           </div>
           <span class="row-meta">${esc(x.from_role || "")}</span>
         </div>`).join(""));
@@ -778,7 +779,8 @@
         r.adds.map((x) => `<div class="item">
           ${icon(ICONS[x.name], x.name)}
           <div><div class="item-name">${esc(x.name)} <span class="chip chip-accent">${esc(licLabel(x.license))}</span></div>
-          <div class="item-why">${esc(x.why || "")}</div></div>
+          <div class="item-why">${esc(x.why || "")}</div>
+            ${x.homepage ? `<a class="ext-link" href="${esc(x.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(t("detail.site"))} · ${esc(domainOf(x.homepage))}">${esc(t("detail.site"))} · ${esc(domainOf(x.homepage))}</a>` : ""}</div>
           <span class="row-meta">${esc(x.role || "")}</span>
         </div>`).join(""));
     }

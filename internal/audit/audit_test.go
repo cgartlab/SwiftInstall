@@ -116,3 +116,24 @@ func TestRunEmptyEnvironmentArrays(t *testing.T) {
 		}
 	}
 }
+
+// 体检建议必须带官网：用户要能核对"换成的是什么"。
+func TestRunRecommendationsCarryHomepage(t *testing.T) {
+	cat := &toollist.Catalog{
+		ID: "t", Title: "T", Platform: toollist.PlatformMacOS,
+		Items: []toollist.Item{
+			{Name: "Widget", Brew: "widget", License: "oss", Homepage: "https://widget.example/"},
+		},
+		Equivalences: []toollist.Equivalence{{
+			From: []string{"Paid Tool"},
+			To:   toollist.To{Name: "Widget2", Brew: "widget2", License: "oss", Homepage: "https://widget2.example/"},
+		}},
+	}
+	rep, err := Run(context.Background(), SystemLister{Roots: []string{"/definitely/not/here"}}, cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Adds) != 1 || rep.Adds[0].Homepage != "https://widget.example/" {
+		t.Fatalf("adds homepage 缺失: %+v", rep.Adds)
+	}
+}

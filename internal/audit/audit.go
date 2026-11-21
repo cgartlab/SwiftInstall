@@ -111,6 +111,7 @@ type Recommendation struct {
 	FreeTierEnough bool               `json:"free_tier_enough"`
 	Why            string             `json:"why,omitempty"`
 	Sources        []string           `json:"sources,omitempty"`
+	Homepage       string             `json:"homepage,omitempty"`
 	Playbook       *toollist.Playbook `json:"playbook,omitempty"`
 	VerifiedAt     string             `json:"verified_at,omitempty"`
 	Stale          string             `json:"stale,omitempty"`
@@ -188,7 +189,8 @@ func Run(ctx context.Context, l Lister, cat *toollist.Catalog) (*Report, error) 
 		}
 		rep.Replaces = append(rep.Replaces, Recommendation{
 			Kind: "replace", From: matched, Name: eq.To.Name, Brew: eq.To.Brew,
-			License: eq.To.License, Role: eq.FromRole, FreeTierEnough: eq.FreeTierEnough,
+			Homepage: eq.To.Homepage,
+			License:  eq.To.License, Role: eq.FromRole, FreeTierEnough: eq.FreeTierEnough,
 			Why: eq.Why, Sources: eq.Sources, Playbook: eq.Playbook,
 			VerifiedAt: eq.VerifiedAt, Stale: staleState(eq.VerifiedAt),
 		})
@@ -204,7 +206,8 @@ func Run(ctx context.Context, l Lister, cat *toollist.Catalog) (*Report, error) 
 		}
 		rep.Adds = append(rep.Adds, Recommendation{
 			Kind: "add", Name: it.Name, Brew: it.Brew, License: it.License,
-			Role: it.Role, Category: it.Category, FreeTierEnough: it.FreeTierEnough, Why: it.Why, Sources: it.Sources,
+			Homepage: it.Homepage,
+			Role:     it.Role, Category: it.Category, FreeTierEnough: it.FreeTierEnough, Why: it.Why, Sources: it.Sources,
 			VerifiedAt: it.VerifiedAt, Stale: staleState(it.VerifiedAt),
 		})
 	}

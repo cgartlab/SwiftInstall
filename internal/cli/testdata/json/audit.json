@@ -4,6 +4,7 @@
       "brew": "string",
       "category": "string",
       "free_tier_enough": "bool",
+      "homepage": "string",
       "kind": "string",
       "license": "string",
       "name": "string",

@@ -65,7 +65,8 @@
 ### `sis audit --format json`
 
 ```json
-{"catalog_id":"essentials","catalog_title":"…","installed_count":234,"replaces":[],"adds":[]}
+{"catalog_id":"essentials","catalog_title":"…","installed_count":234,
+ "replaces":[],"adds":[{"name":"…","homepage":"https://…"}]}
 ```
 
 `catalog_id` 是**示例值**：实际由 `-f` 传入的清单内容匹配到最接近的内置清单，可能与文件名不同。
