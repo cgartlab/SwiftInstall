@@ -15,7 +15,7 @@ items:
     brew: raycast
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     alternative_to: Alfred
     why: 免费版已覆盖启动器、剪贴板历史、窗口管理、脚本命令，多数 Alfred 付费功能在免费版即可满足。
@@ -313,6 +313,134 @@ items:
     sources: [https://keepassxc.org]
     maintenance: active
     privacy: local-only
+
+  # 字体
+  - name: FontBase
+    brew: fontbase
+    role: 字体管理
+    category: 设计
+    license: freemium
+    free_tier_enough: true
+    alternative_to: Suitcase Fusion
+    why: 免费版可管理本机字体库并临时激活，个人够用。
+    verified_at: "2026-11-21"
+    sources: [https://fontba.se]
+    maintenance: active
+    privacy: local-only
+
+  - name: FontForge
+    brew: fontforge
+    role: 字体编辑
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    alternative_to: Glyphs
+    why: 开源造字改字工具，导出字体格式齐全。
+    verified_at: "2026-11-21"
+    sources: [https://fontforge.org]
+    maintenance: slow
+    privacy: local-only
+
+  # 图标 / 绘图
+  - name: SF Symbols
+    brew: sf-symbols
+    role: 图标库
+    category: 设计
+    license: free
+    free_tier_enough: true
+    why: 苹果官方符号库，做 Mac 与 iOS 界面图标对得齐。
+    verified_at: "2026-11-21"
+    sources: [https://developer.apple.com/sf-symbols/]
+    maintenance: active
+    privacy: local-only
+
+  - name: draw.io
+    brew: drawio
+    role: 流程图 / 线框
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    alternative_to: OmniGraffle
+    why: 开源绘图，流程图与线框出图快，文件存本地。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/jgraph/drawio-desktop]
+    maintenance: active
+    privacy: local-only
+
+  # 原型 / 配色
+  - name: Origami Studio
+    brew: origami-studio
+    role: 交互原型
+    category: 设计
+    license: free
+    free_tier_enough: true
+    why: 免费原型工具，做交互与动效演示很直接。
+    verified_at: "2026-11-21"
+    sources: [https://origami.design]
+    maintenance: slow
+    privacy: local-only
+
+  - name: Pika
+    brew: pika
+    role: 取色 / 配色
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 开源取色器，屏幕取色后直接出 HEX 与 HSL。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/superhighfives/pika]
+    maintenance: active
+    privacy: local-only
+
+  # 图像 / 压缩
+  - name: ImageMagick
+    brew: imagemagick
+    role: 图像批处理
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 命令行批量缩放、裁切与转格式，出图可脚本化。
+    verified_at: "2026-11-21"
+    sources: [https://imagemagick.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: pngquant
+    brew: pngquant
+    role: PNG 有损压缩
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 把 PNG 压到原来三分之一，肉眼几乎看不出差别。
+    verified_at: "2026-11-21"
+    sources: [https://pngquant.org]
+    maintenance: slow
+    privacy: local-only
+
+  - name: oxipng
+    brew: oxipng
+    role: PNG 无损压缩
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 无损重压 PNG 并去掉多余元数据，适合切图。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/oxipng/oxipng]
+    maintenance: active
+    privacy: local-only
+
+  # 3D
+  - name: Blender
+    brew: blender
+    role: 3D / 样机
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 开源 3D 套件，做设备样机与场景渲染都够用。
+    verified_at: "2026-11-21"
+    sources: [https://www.blender.org]
+    maintenance: active
+    privacy: telemetry-opt-in
 
 equivalences:
   - from: ["CleanShot X", "cleanshot"]

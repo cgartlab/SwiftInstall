@@ -213,9 +213,24 @@ equivalences:
       name: Jitsi Meet
       brew: jitsi-meet
       license: oss
+    free_tier_enough: true
     why: 免费不限时长，可自建，会议链接发出去就能用。
     verified_at: "2026-11-20"
     sources: [https://jitsi.org/]
+    playbook:
+      summary: "从 Zoom 迁移到 Jitsi Meet（开源）"
+      data_fidelity: "会议本身不需要迁移，但 Zoom 侧的东西不会跟着走：云录制要手动下载成 MP4，会议内聊天记录要在会后导出，白板、投票与联系人/群组都没有对应物。Jitsi 的公共实例不提供云录制与电话拨入，需要自建并部署 Jibri 才能录制；日历里的 Zoom 会议链接要重新生成再发一遍。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "先下载要保留的云录制"
+          detail: "登录 Zoom 网页版 → Recordings，把需要的云录制下载为 MP4；停订后云端录制有清理期限，别拖。"
+          source_url: https://support.zoom.us
+        - title: "用 Jitsi 建房间并发链接"
+          detail: "打开 meet.jit.si 输入房间名即可开会，把日历里的 Zoom 链接换成新链接；需要控制进入就在房间设置里加密码。"
+          source_url: https://meet.jit.si/
+        - title: "（可选）自建以获得录制与带宽控制"
+          detail: "按 Jitsi Handbook 的 Docker 方案部署自有实例，需要录制再额外加 Jibri 组件。"
+          source_url: https://jitsi.github.io/handbook/
 
   - from: [TeamViewer, AnyDesk]
     from_role: 远程桌面
@@ -223,9 +238,24 @@ equivalences:
       name: RustDesk
       brew: rustdesk
       license: oss
+    free_tier_enough: true
     why: 自建中继即可免费远控，不再被商业授权限制。
     verified_at: "2026-11-20"
     sources: [https://rustdesk.com/]
+    playbook:
+      summary: "从 TeamViewer / AnyDesk 迁移到 RustDesk（开源）"
+      data_fidelity: "设备地址簿、无人值守密码、历史会话记录都不迁移：RustDesk 用自己的 ID 与中继，每台机器要在新客户端里重设固定密码并重新加进地址簿。文件传输、剪贴板同步与多屏切换可用，但 TeamViewer 的会议/白板与 AnyDesk 的延迟调优项没有对应物。被控端要先卸旧软件：两套远程服务同时常驻会争抢屏幕录制与辅助功能授权，出问题难判断是谁在拦。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "盘点旧设备的 ID 与密码"
+          detail: "在 TeamViewer / AnyDesk 里抄下设备清单与无人值守密码，迁移完成前先别卸载控制端，免得进不去。"
+          source_url: https://rustdesk.com/docs/
+        - title: "决定用公共中继还是自建"
+          detail: "先用 RustDesk 公共服务器验证连通，稳定后再自建 hbbs/hbbr，把 ID 服务器与 Key 填进客户端设置。"
+          source_url: https://rustdesk.com/docs/
+        - title: "逐台装客户端并设固定密码"
+          detail: "被控 Mac 上 brew install --cask rustdesk，开启允许远程访问并设永久密码，加进地址簿后从控制端试连一次。"
+          source_url: https://rustdesk.com/
 
   - from: [Slack]
     from_role: 团队聊天
@@ -233,9 +263,24 @@ equivalences:
       name: Mattermost
       brew: mattermost
       license: oss
+    free_tier_enough: true
     why: 自建团队聊天，消息历史不设免费上限。
     verified_at: "2026-11-20"
     sources: [https://mattermost.com/]
+    playbook:
+      summary: "从 Slack 迁移到 Mattermost（开源）"
+      data_fidelity: "Slack 导出受套餐限制：免费版只能导公开频道的消息与文件，不含私信与私有频道，完整导出要 Business+ 及以上。导出的 zip 用 Mattermost 的 mmetl 转成导入包后，频道、消息、线程与附件能保留；会丢的是自定义 emoji、Slack 工作流/Canvas、应用集成与链接预览，需要重建。用户按邮箱映射成账号，重名要手工处理。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "在 Slack 导出工作区数据"
+          detail: "Workspace settings → Import/Export Data → Export，选 Full export（需管理员与付费套餐），等邮件里的下载链接。"
+          source_url: https://slack.com/help/articles/201658943-Export-your-workspace-data
+        - title: "用 mmetl 转换导出包"
+          detail: "mmetl transform slack --team <名称> --file export.zip --output mattermost_import.jsonl，再打包成可导入 zip。"
+          source_url: https://docs.mattermost.com/administration-guide/onboard/migrating-to-mattermost.html
+        - title: "导入并重建集成"
+          detail: "mmctl import process 上传导入包，导入后核对频道成员与附件，再补建 webhook 与机器人。"
+          source_url: https://docs.mattermost.com/manage/mmctl-command-line-tool.html
 
   - from: [Dropbox, Google Drive]
     from_role: 云盘同步
@@ -243,6 +288,21 @@ equivalences:
       name: Nextcloud
       brew: nextcloud
       license: oss
+    free_tier_enough: true
     why: 文件放在自己的服务器，团队共享空间不受套餐限制。
     verified_at: "2026-11-20"
     sources: [https://nextcloud.com/]
+    playbook:
+      summary: "从 Dropbox / Google Drive 迁移到 Nextcloud（开源）"
+      data_fidelity: "普通文件（照片、PDF、Office 文档、代码）能原样搬走，用客户端或 rclone 同步即可。搬不动的是云端语义：Google Docs/Sheets/Slides 是在线文档而不是文件，必须先导出成 docx/xlsx/pptx；共享链接、评论、版本历史、Dropbox Paper 与协作权限都不会迁移，要重新生成分享链接。Nextcloud 的版本历史从文件上传那一刻才开始记录。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "把在线文档导出成 Office 格式"
+          detail: "Drive 里选中 Docs/Sheets，右键 Download → Microsoft Word/Excel；或整目录下载，Google 会转换格式并打包 zip。"
+          source_url: https://www.google.com/drive/
+        - title: "把文件拉到本地做快照"
+          detail: "Dropbox 客户端设为可离线后整盘复制，或 rclone sync dropbox: gdrive: 到本地目录，先落一份完整本地副本。"
+          source_url: https://www.dropbox.com
+        - title: "上传 Nextcloud 并重建共享"
+          detail: "用 Nextcloud 桌面客户端指向同一目录做双向同步，再按需重发共享链接；确认无误前旧盘保留只读一段时间。"
+          source_url: https://docs.nextcloud.com/server/latest/user_manual/en/files/

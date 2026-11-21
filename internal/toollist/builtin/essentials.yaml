@@ -15,7 +15,7 @@ items:
     brew: raycast
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 按个快捷键就能打开任何软件、算数、找文件；免费版就够用。
     verified_at: "2026-11-05"
@@ -173,3 +173,126 @@ items:
     privacy: local-only
 
   # 开发 / 进阶
+  # 截图 / 窗口
+  - name: Shottr
+    brew: shottr
+    role: 截图 / 标注
+    category: 效率
+    license: free
+    free_tier_enough: true
+    alternative_to: CleanShot X
+    why: 免费截图带滚动截屏、标注与取色，日常够用。
+    verified_at: "2026-11-21"
+    sources: [https://shottr.cc]
+    maintenance: active
+    privacy: local-only
+
+  - name: AltTab
+    brew: alt-tab
+    role: 窗口切换
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    why: 把 Windows 式 Alt+Tab 缩略图切换带回 Mac。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/lwouis/alt-tab-macos]
+    maintenance: active
+    privacy: local-only
+
+  - name: Clipy
+    brew: clipy
+    role: 剪贴板历史
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    why: 开源剪贴板历史，支持片段收藏与快速粘贴。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/Clipy/Clipy]
+    maintenance: slow
+    privacy: local-only
+
+  - name: ItsyCal
+    brew: itsycal
+    role: 菜单栏日历
+    category: 效率
+    license: free
+    free_tier_enough: true
+    why: 菜单栏点开就看日程，比打开日历 App 快。
+    verified_at: "2026-11-21"
+    sources: [https://www.mowglii.com/itsycal/]
+    maintenance: active
+    privacy: local-only
+
+  # 输入 / 显示
+  - name: Squirrel
+    brew: squirrel-app
+    role: 输入法
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: Rime 输入法，词库可自定义，不联网上报输入。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/rime/squirrel]
+    maintenance: active
+    privacy: local-only
+
+  - name: Karabiner-Elements
+    brew: karabiner-elements
+    role: 键盘改键
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 重映射修饰键与组合键，外接键盘必备。
+    verified_at: "2026-11-21"
+    sources: [https://karabiner-elements.pqrs.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: f.lux
+    brew: flux-app
+    role: 色温 / 护眼
+    category: 系统
+    license: free
+    free_tier_enough: true
+    why: 按日落自动调暖屏幕色温，夜里看着不刺眼。
+    verified_at: "2026-11-21"
+    sources: [https://justgetflux.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: MonitorControl
+    brew: monitorcontrol
+    role: 外接显示器调节
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 用键盘调外接屏亮度与音量，补上系统缺口。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/MonitorControl/MonitorControl]
+    maintenance: active
+    privacy: local-only
+
+  # 文件
+  - name: The Unarchiver
+    brew: the-unarchiver
+    role: 解压
+    category: 文件
+    license: free
+    free_tier_enough: true
+    why: 支持 RAR、7z 等格式，双击即可解压。
+    verified_at: "2026-11-21"
+    sources: [https://theunarchiver.com]
+    maintenance: slow
+    privacy: local-only
+
+  - name: GrandPerspective
+    brew: grandperspective
+    role: 磁盘占用可视化
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    why: 用色块图找占空间的大文件，清理前先看清。
+    verified_at: "2026-11-21"
+    sources: [https://grandperspective.sourceforge.net]
+    maintenance: slow
+    privacy: local-only

@@ -176,7 +176,7 @@ items:
     brew: raycast
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 免费版覆盖启动器、剪贴板、窗口管理与脚本命令。
     verified_at: "2026-11-05"
@@ -220,6 +220,131 @@ items:
     sources: [https://rustdesk.com]
     maintenance: active
     privacy: self-hostable
+
+  # 开发
+  - name: Zed
+    brew: zed
+    role: 代码编辑器
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    alternative_to: Sublime Text
+    why: 开源编辑器，启动快，协作与 AI 面板内置。
+    verified_at: "2026-11-21"
+    sources: [https://zed.dev]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: lazygit
+    brew: lazygit
+    role: Git 终端界面
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 终端里管分支、暂存与变基，比敲命令快。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/jesseduffield/lazygit]
+    maintenance: active
+    privacy: local-only
+
+  - name: ripgrep
+    brew: ripgrep
+    role: 代码搜索 / 正则
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 按 .gitignore 跳过的极速搜索，正则语法完整。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/BurntSushi/ripgrep]
+    maintenance: active
+    privacy: local-only
+
+  - name: jq
+    brew: jq
+    role: JSON 处理
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 命令行筛 JSON，日志与接口返回能就地整理。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/jqlang/jq]
+    maintenance: active
+    privacy: local-only
+
+  - name: hyperfine
+    brew: hyperfine
+    role: 基准测试
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 命令行跑基准，自动预热并统计耗时波动。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/sharkdp/hyperfine]
+    maintenance: active
+    privacy: local-only
+
+  - name: Insomnia
+    brew: insomnia
+    role: API 调试
+    category: 开发
+    license: freemium
+    free_tier_enough: true
+    why: 免费版覆盖 REST/GraphQL 调试与环境变量。
+    verified_at: "2026-11-21"
+    sources: [https://insomnia.rest]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: Sequel Ace
+    brew: sequel-ace
+    role: MySQL 客户端
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    alternative_to: TablePlus
+    why: 开源 MySQL/MariaDB 客户端，查询与结构管理够用。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/Sequel-Ace/Sequel-Ace]
+    maintenance: active
+    privacy: local-only
+
+  # 运行 / 观测
+  - name: OrbStack
+    brew: orbstack
+    role: 容器 / Linux 虚拟机
+    category: 系统
+    license: freemium
+    free_tier_enough: true
+    alternative_to: Docker Desktop
+    why: 个人免费，容器与 Linux 虚拟机比 Docker 省资源。
+    verified_at: "2026-11-21"
+    sources: [https://orbstack.dev]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: k9s
+    brew: k9s
+    role: Kubernetes 终端界面
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 终端里看 pod、日志与事件，比逐个 kubectl 快。
+    verified_at: "2026-11-21"
+    sources: [https://k9scli.io]
+    maintenance: active
+    privacy: local-only
+
+  - name: lnav
+    brew: lnav
+    role: 日志查看
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 自动识别日志格式并按级别高亮，还能查 SQL。
+    verified_at: "2026-11-21"
+    sources: [https://lnav.org]
+    maintenance: active
+    privacy: local-only
 
 equivalences:
   - from: ["Postman", "postman"]

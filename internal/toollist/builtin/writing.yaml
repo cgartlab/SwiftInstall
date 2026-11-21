@@ -172,9 +172,24 @@ equivalences:
       name: Obsidian
       brew: obsidian
       license: free
+    free_tier_enough: true
     why: 笔记变成本地 Markdown 文件，导出和迁移不再被锁住。
     verified_at: "2026-11-20"
     sources: [https://obsidian.md/]
+    playbook:
+      summary: "从 Evernote / Notion 迁移到 Obsidian（免费）"
+      data_fidelity: "两边都要走导出再转换。Evernote 导出 .enex（XML），Obsidian 不认，需用 Yarle 之类工具转 Markdown：正文、附件、创建时间与标签能保留，会丢的是笔记本组的精确嵌套层级（转成文件夹时可能拍平）、加密文本与网页剪藏的原始样式。Notion 导出 Markdown & CSV：页面正文与子页面能保留，会丢数据库视图（看板/日历/关系属性/公式/汇总只剩 CSV 里的平表）、评论、同步块与第三方嵌入；页内链接要重指成 wikilink。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "分别导出"
+          detail: "Evernote：File → Export Notes 选 .enex，按笔记本逐个导；Notion：Settings → Export all workspace content 选 Markdown & CSV，下载解压。"
+          source_url: https://evernote.com
+        - title: "把 enex 转成 Markdown"
+          detail: "用 Yarle 指定 .enex 与输出目录，模板选 obsidian，得到带 frontmatter 的 .md 与 attachments 目录。"
+          source_url: https://github.com/akosbalasko/yarle
+        - title: "作为 vault 打开并修链"
+          detail: "把导出根目录作为 vault 打开，检查图片附件能否解析，再把相对 md 链接改成 wikilink。"
+          source_url: https://help.obsidian.md/import/notion
 
   - from: [Typora, iA Writer, Ulysses]
     from_role: 付费 Markdown 编辑器
@@ -182,9 +197,24 @@ equivalences:
       name: Zettlr
       brew: zettlr
       license: oss
+    free_tier_enough: true
     why: 免费写 Markdown，长文结构管理与导出够用。
     verified_at: "2026-11-20"
     sources: [https://github.com/Zettlr/Zettlr]
+    playbook:
+      summary: "从 Typora / iA Writer / Ulysses 迁移到 Zettlr（开源）"
+      data_fidelity: "正文就是普通 Markdown，几乎零损失。差别在库的形态：Ulysses 的库是自有数据库，必须用 File → Export → Markdown 导出（勾选拷贝图片），导出的文件夹才是 Zettlr 能读的；iA Writer 与 Typora 的文件本身就是 .md，目录直接指过去即可。会丢的是 Ulysses 的素材附件与写作目标、iA Writer 的自定义语法高亮主题与 hashtag 导航（到 Zettlr 里变普通文本）、以及各家的云同步。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "从原编辑器导出 Markdown"
+          detail: "Ulysses：File → Export → Markdown，勾选 Copy images 与附件；iA Writer、Typora 的文件已是 .md，直接收集目录。"
+          source_url: https://ulysses.app
+        - title: "在 Zettlr 打开为 workspace"
+          detail: "brew install --cask zettlr，File → Open Workspace 指向导出目录，检查 wikilink 与图片是否能解析。"
+          source_url: https://github.com/Zettlr/Zettlr
+        - title: "补导出链路"
+          detail: "brew install pandoc，在 Zettlr 的导出设置里配好 PDF/Word 模板，长文才能出稿。"
+          source_url: https://github.com/Zettlr/Zettlr
 
   - from: [EndNote, Mendeley]
     from_role: 文献管理
@@ -192,9 +222,24 @@ equivalences:
       name: Zotero
       brew: zotero
       license: oss
+    free_tier_enough: true
     why: 文献收集、引用插入和同步都免费，插件生态成熟。
     verified_at: "2026-11-20"
     sources: [https://www.zotero.org/]
+    playbook:
+      summary: "从 EndNote / Mendeley 迁移到 Zotero（开源）"
+      data_fidelity: "题录靠导出中转：RIS 或 EndNote XML 能带作者、标题、期刊、年份、DOI 与摘要，常规字段映射大体对得上。搬不过去的是分组结构（EndNote 的智能分组、Mendeley 的文件夹要重建）、Mendeley 里在 PDF 上做的高亮批注（Zotero 不读那层批注），以及旧文档里的引文域代码——迁移后要用 Zotero 插件重插才能继续自动编号。附件 PDF 不随 RIS 走，要单独搬并在 Zotero 里重挂。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "从旧工具导出题录"
+          detail: "EndNote：全选 → File → Export 选 RIS 或 TXT；Mendeley：全选文献 → File → Export All 选 RIS 或 BibTeX。"
+          source_url: https://www.zotero.org/support/moving_to_zotero
+        - title: "在 Zotero 导入"
+          detail: "File → Import 选导出的 RIS/BibTeX，导入到新分类；随后把 PDF 拖到对应条目，或用「查找可用的 PDF」补全文。"
+          source_url: https://www.zotero.org/
+        - title: "重插文档引文"
+          detail: "装 Zotero 的 Word/LibreOffice 插件，对旧文档重插引文并重建参考文献表。"
+          source_url: https://www.zotero.org/support/word_processor_plugin_usage
 
   - from: [TextExpander, Typinator]
     from_role: 文本扩展
@@ -202,6 +247,21 @@ equivalences:
       name: Espanso
       brew: espanso
       license: oss
+    free_tier_enough: true
     why: 文本片段替换免费开源，在几乎所有应用里生效。
     verified_at: "2026-11-20"
     sources: [https://espanso.org/]
+    playbook:
+      summary: "从 TextExpander / Typinator 迁移到 Espanso（开源）"
+      data_fidelity: "两家的片段库都不是 Espanso 能读的格式：TextExpander 导出 .textexpander（JSON），Typinator 导出自己的片段集文件，都要人工转成 Espanso 的 YAML。纯文本片段可以逐条复刻；会丢或必须重写的是带交互的宏——fill-in 表单、日期格式占位、AppleScript/Shell 动作要换成 Espanso 的 variables 与 scripts，图片片段在 Espanso 里没有等价能力（它只展开文本），嵌套片段只部分支持。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "从旧工具导出片段"
+          detail: "TextExpander：Preferences → Groups → Export Snippets 存成 .textexpander；Typinator：左侧选中片段集后导出（Export），另存一份可读文本便于对照。"
+          source_url: https://textexpander.com/
+        - title: "拍平成 trigger / replace 两列"
+          detail: "把缩写与展开内容整理成两列表格（CSV 即可），把用到日期、表单、脚本的条目单独标出来处理。"
+          source_url: https://www.ergonis.com/products/typinator/
+        - title: "写成 match YAML 并加载"
+          detail: "在 ~/.config/espanso/match/ 下按主题建 .yml，写 trigger 与 replace，跑 espanso restart 后逐个试触发。"
+          source_url: https://espanso.org/docs/

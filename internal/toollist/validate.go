@@ -155,8 +155,9 @@ func Validate(c *Catalog) []Problem {
 		ps = append(ps, checkVerifiedAt(where, "verified_at", eq.VerifiedAt, now)...)
 		ps = append(ps, checkSources(where, eq.Sources)...)
 		// 平替必须是"免费版够用"的推荐；否则不该出现在平替里。
-		if eq.To.License == "freemium" && !eq.FreeTierEnough {
-			add(where, "平替为 freemium 但 free_tier_enough 不是 true（平替必须是免费版就够用的）")
+		// 所有平替都要显式声明（含 oss/free），否则审计输出里的 false 会与语义矛盾。
+		if !eq.FreeTierEnough {
+			add(where, "平替未声明 free_tier_enough: true（平替必须是免费版就够用的，含免费/开源目标）")
 		}
 		if eq.Playbook != nil && strings.TrimSpace(eq.Playbook.DataFidelity) == "" {
 			add(where+".playbook", "带迁移指导但 playbook.data_fidelity 为空（未说明哪些数据会丢）")

@@ -1060,6 +1060,7 @@
     { t: "去分享", d: "把清单变成一张图", k: "6", run: () => go("share") },
     { t: "刷新状态", d: "重新读取安装状态", run: () => loadStatus() },
     { t: "检查更新", d: "看哪些已装软件有新版本", run: () => checkOutdated() },
+    { t: "检查应用更新", d: "看当前版本有没有新版", run: () => openUpdate() },
     { t: "设置", d: "AI 补全与偏好", run: () => openSettings() },
   ];
   let cmdkEl = null, cmdSel = 0, cmdShown = CMDS, recents = [];
@@ -1177,6 +1178,58 @@
     };
   }
 
+  // 应用更新：本地只做"检查 + 指路"，不擅自下载替换。
+  async function openUpdate() {
+    closeDrawer();
+    drawerEl = document.createElement("div");
+    drawerEl.innerHTML = `<div class="drawer-scrim" data-close></div>
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="应用更新">
+        <div class="drawer-head">
+          <div style="flex:1"><div class="drawer-title">应用更新</div>
+            <div class="view-sub">当前版本 v${esc(VERSION || "dev")}</div></div>
+          <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body" id="updateBody">
+          <div class="view-sub">正在检查…</div>
+        </div>
+        <div class="drawer-foot">
+          <button class="btn" data-close>关闭</button>
+          <span class="toolbar-spacer"></span>
+          <button class="btn btn-primary" id="updateCheck">检查</button>
+        </div></aside>`;
+    document.body.appendChild(drawerEl);
+    $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
+
+    const body = $("#updateBody", drawerEl);
+    const runCheck = async () => {
+      body.innerHTML = `<div class="view-sub">正在检查…</div>`;
+      try {
+        const u = await api("/api/update");
+        if (u.has_update) {
+          body.innerHTML = `
+            <div class="plan-item"><span class="plan-ic on">↑</span>
+              <div>有新版本 v${esc(u.latest)}
+                <div class="plan-desc">发布 ${esc((u.published || "").slice(0, 10))}</div></div></div>
+            ${u.notes ? `<p class="view-sub" style="white-space:pre-wrap">${esc(u.notes)}</p>` : ""}`;
+          const cta = $("#updateCheck", drawerEl);
+          if (cta && u.url) {
+            cta.textContent = "打开发布页";
+            cta.onclick = () => window.open(u.url, "_blank", "noopener");
+          }
+        } else {
+          body.innerHTML = `<div class="plan-item"><span class="plan-ic on">✓</span>
+            <div>已是最新<div class="plan-desc">最新版本 v${esc(u.latest || VERSION || "?")}</div></div></div>`;
+        }
+      } catch (e) {
+        body.innerHTML = `<div class="empty"><strong>检查失败</strong><p>${esc(e.message)}</p></div>`;
+      }
+    };
+    $("#updateCheck", drawerEl).onclick = runCheck;
+    runCheck();
+  }
+
   // 计划 / 账号抽屉：本地免费，云端增强（尚未开放，界面先搭好）
   function openPlan() {
     closeDrawer();
@@ -1202,6 +1255,11 @@
           <div class="plan-item"><span class="plan-ic off">–</span>
             <div>云端增强<span class="chip" style="margin-left:var(--s-2)">尚未开放</span>
               <div class="plan-desc">更细的评估数据、按人推荐的软件清单、跨设备同步。需要登录账号。</div>
+            </div>
+          </div>
+          <div class="plan-item"><span class="plan-ic on">↑</span>
+            <div>应用更新
+              <div class="plan-desc">检查 SwiftInstall 自身有没有新版本，不擅自下载替换。</div>
             </div>
           </div>
           <div class="plan-item"><span class="plan-ic off">–</span>

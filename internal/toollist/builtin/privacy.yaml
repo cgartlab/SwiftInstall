@@ -152,13 +152,139 @@ items:
     brew: raycast
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 免费版覆盖启动器、剪贴板、窗口与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
     maintenance: active
     privacy: telemetry-opt-in
+
+  # 密码 / 双因素
+  - name: Bitwarden
+    brew: bitwarden
+    role: 密码管理
+    category: 安全
+    license: freemium
+    free_tier_enough: true
+    alternative_to: 1Password
+    why: 免费版跨设备同步不限条数，服务端也可自建。
+    verified_at: "2026-11-21"
+    sources: [https://bitwarden.com/pricing/]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: Ente Auth
+    brew: ente-auth
+    role: 双因素验证
+    category: 安全
+    license: oss
+    free_tier_enough: true
+    alternative_to: Authy
+    why: 开源 TOTP，端到端加密同步，还能随时导出迁移。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/ente-io/ente]
+    maintenance: active
+    privacy: self-hostable
+
+  # 网络
+  - name: Tor Browser
+    brew: tor-browser
+    role: 匿名浏览
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 官方 Tor 浏览器，隔离站点身份，查敏感资料用。
+    verified_at: "2026-11-21"
+    sources: [https://www.torproject.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Mullvad Browser
+    brew: mullvad-browser
+    role: 反指纹浏览
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 反指纹浏览器，不需账号、不绑定 VPN 也能用。
+    verified_at: "2026-11-21"
+    sources: [https://mullvad.net/en/browser]
+    maintenance: active
+    privacy: local-only
+
+  - name: dnscrypt-proxy
+    brew: dnscrypt-proxy
+    role: 加密 DNS
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 本地 DNS 代理，把查询换成加密协议，可自选上游。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/DNSCrypt/dnscrypt-proxy]
+    maintenance: active
+    privacy: local-only
+
+  - name: NextDNS
+    brew: nextdns
+    role: DNS 过滤
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    why: 免费额度每月够个人用，拦截广告与追踪域名。
+    verified_at: "2026-11-21"
+    sources: [https://nextdns.io/pricing]
+    maintenance: active
+    privacy: cloud-required
+
+  - name: WireGuard
+    brew: wireguard-tools
+    role: VPN 隧道
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 官方命令行工具，配置文件接入自建或商用隧道。
+    verified_at: "2026-11-21"
+    sources: [https://www.wireguard.com]
+    maintenance: active
+    privacy: self-hostable
+
+  # 安全审计
+  - name: BlockBlock
+    brew: blockblock
+    role: 持久化监控
+    category: 安全
+    license: free
+    free_tier_enough: true
+    why: 有程序想常驻开机时弹窗提示，免费且轻量。
+    verified_at: "2026-11-21"
+    sources: [https://objective-see.org/products/blockblock.html]
+    maintenance: slow
+    privacy: local-only
+
+  - name: KnockKnock
+    brew: knockknock
+    role: 启动项扫描
+    category: 安全
+    license: free
+    free_tier_enough: true
+    why: 扫一遍常驻与登录项，找出不该在后台跑的东西。
+    verified_at: "2026-11-21"
+    sources: [https://objective-see.org/products/knockknock.html]
+    maintenance: slow
+    privacy: local-only
+
+  # 加密
+  - name: GPG Suite
+    brew: gpg-suite
+    role: 加密 / 签名
+    category: 安全
+    license: free
+    free_tier_enough: true
+    why: 免费 GPG 套件，邮件与文件签名加密都能做。
+    verified_at: "2026-11-21"
+    sources: [https://gpgtools.org]
+    maintenance: slow
+    privacy: local-only
 
 equivalences:
   - from: ["Google Chrome", "Chrome", "chrome"]

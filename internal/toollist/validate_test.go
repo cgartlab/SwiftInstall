@@ -27,11 +27,12 @@ func validCatalog() *Catalog {
 			Privacy:        "local-only",
 		}},
 		Equivalences: []Equivalence{{
-			From:       []string{"Alfred"},
-			To:         To{Name: "Raycast", License: "free"},
-			Why:        "免费版够用",
-			VerifiedAt: "2020-01-02",
-			Sources:    []string{"https://example.com/alfred"},
+			From:           []string{"Alfred"},
+			To:             To{Name: "Raycast", License: "free"},
+			Why:            "免费版够用",
+			VerifiedAt:     "2020-01-02",
+			Sources:        []string{"https://example.com/alfred"},
+			FreeTierEnough: true,
 		}},
 	}
 }

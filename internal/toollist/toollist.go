@@ -2,7 +2,9 @@ package toollist
 
 import (
 	"embed"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"runtime"
 	"sort"
@@ -168,6 +170,16 @@ func parse(b []byte) (*Catalog, error) {
 	if c.ID == "" {
 		return nil, fmt.Errorf("书单缺少 id 字段")
 	}
+	// 归一化：nil 切片在 JSON 里会变成 null，下游要多写判空；统一成 []。
+	if c.Items == nil {
+		c.Items = []Item{}
+	}
+	if c.Equivalences == nil {
+		c.Equivalences = []Equivalence{}
+	}
+	if c.Standard == nil {
+		c.Standard = []string{}
+	}
 	return &c, nil
 }
 
@@ -251,7 +263,7 @@ func LoadBuiltinNamed(name string) (*Catalog, error) {
 	}
 	b, err := builtinFS.ReadFile("builtin/" + fname)
 	if err != nil {
-		return nil, fmt.Errorf("未找到内置书单 %q: %w", name, err)
+		return nil, FriendlyLookupError(name, err)
 	}
 	return parse(b)
 }
@@ -339,4 +351,19 @@ func FreshnessCounts(c *Catalog, now time.Time) (total, fresh, aging, stale int)
 		add(c.Equivalences[i].VerifiedAt)
 	}
 	return
+}
+
+// FriendlyLookupError 把「文件不存在」转成面向用户的提示，
+// 避免把 go:embed 的内部路径（builtin/x.yaml）暴露给用户。
+func FriendlyLookupError(id string, err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, fs.ErrNotExist) || os.IsNotExist(err) {
+		if id == "" {
+			return fmt.Errorf("未找到清单（可用 sis toollist list 查看全部）")
+		}
+		return fmt.Errorf("未找到内置清单 %q（可用 sis toollist list 查看全部）", id)
+	}
+	return err
 }

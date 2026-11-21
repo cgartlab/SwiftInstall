@@ -2,9 +2,7 @@ package cli
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"runtime"
 	"sort"
@@ -48,10 +46,7 @@ func writeVerifyJSON(cats []verifyCatalogReport) error {
 // 的内部路径（builtin/xxx.yaml: file does not exist）暴露给终端用户。
 // 只改写 not-exist；其他错误（解析失败、平台不匹配等）原样返回。
 func catalogLookupError(id string, err error) error {
-	if errors.Is(err, fs.ErrNotExist) || os.IsNotExist(err) {
-		return fmt.Errorf("未找到内置清单 %q（可用 sis toollist list 查看全部）", id)
-	}
-	return err
+	return toollist.FriendlyLookupError(id, err)
 }
 
 func newToollistCmd() *cobra.Command {

@@ -71,6 +71,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd.AddCommand(newUninstallCmd())
 	cmd.AddCommand(newListCmd())
 	cmd.AddCommand(newStatusCmd())
+	cmd.AddCommand(newUpdateCmd(version))
 	cmd.AddCommand(newVersionCmd(version, commit, date))
 
 	return cmd

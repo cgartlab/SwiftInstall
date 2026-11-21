@@ -34,6 +34,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/cgartlab/SwiftInstall/internal/preset"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
+	"github.com/cgartlab/SwiftInstall/internal/update"
 )
 
 //go:embed assets
@@ -61,6 +62,9 @@ type Options struct {
 	Host string
 	// Version is shown in the status bar.
 	Version string
+	// UpdateAPIBase overrides the GitHub API base used by /api/update
+	// (empty = https://api.github.com). Tests point it at an httptest server.
+	UpdateAPIBase string
 }
 
 type server struct {
@@ -117,6 +121,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/search", s.handleSearch)
 	mux.HandleFunc("/api/info", s.handleInfo)
 	mux.HandleFunc("/api/outdated", s.handleOutdated)
+	mux.HandleFunc("/api/update", s.handleUpdate)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/health", s.handleHealth)
 	mux.HandleFunc("/api/explain", s.handleExplain)
@@ -361,9 +366,10 @@ func (s *server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
 	}
-	cat, err := s.catalogByName(r.URL.Query().Get("toollist"))
+	id := strings.TrimSpace(r.URL.Query().Get("toollist"))
+	cat, err := s.catalogByName(id)
 	if err != nil {
-		writeCatalogError(w, err)
+		writeCatalogError(w, id, err)
 		return
 	}
 	rep, err := audit.Run(r.Context(), audit.SystemLister{}, cat)
@@ -577,9 +583,9 @@ func (s *server) handleToollistImport(w http.ResponseWriter, r *http.Request) {
 
 // handleToollist returns the full catalog (items + equivalences) for one toollist.
 // writeCatalogError maps "toollist not found" to 404 and everything else to 500.
-func writeCatalogError(w http.ResponseWriter, err error) {
-	if errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "未找到") {
-		writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
+func writeCatalogError(w http.ResponseWriter, id string, err error) {
+	if errors.Is(err, fs.ErrNotExist) || os.IsNotExist(err) || strings.Contains(err.Error(), "未找到") {
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": toollist.FriendlyLookupError(id, err).Error()})
 		return
 	}
 	writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
@@ -589,9 +595,10 @@ func (s *server) handleToollist(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
 	}
-	cat, err := s.catalogByName(r.URL.Query().Get("toollist"))
+	id := strings.TrimSpace(r.URL.Query().Get("toollist"))
+	cat, err := s.catalogByName(id)
 	if err != nil {
-		writeCatalogError(w, err)
+		writeCatalogError(w, id, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, cat)
@@ -602,9 +609,10 @@ func (s *server) handleToollistExport(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
 	}
-	cat, err := s.catalogByName(r.URL.Query().Get("toollist"))
+	id := strings.TrimSpace(r.URL.Query().Get("toollist"))
+	cat, err := s.catalogByName(id)
 	if err != nil {
-		writeCatalogError(w, err)
+		writeCatalogError(w, id, err)
 		return
 	}
 	b, err := toollist.Marshal(cat)
@@ -681,6 +689,24 @@ func (s *server) handleOutdated(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"outdated": names})
+}
+
+// handleUpdate reports whether a newer sis release exists on GitHub. Read-only:
+// it never downloads or installs anything.
+//
+//	GET /api/update → update.Info (502 + {"error"} when GitHub is unreachable)
+func (s *server) handleUpdate(w http.ResponseWriter, r *http.Request) {
+	if !requireGET(w, r) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	info, err := update.Check(ctx, s.opts.UpdateAPIBase, update.DefaultRepo, s.opts.Version)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, info)
 }
 
 // handleLLM gets or sets the LLM configuration.

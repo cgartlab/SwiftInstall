@@ -191,13 +191,138 @@ items:
     brew: raycast
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 免费版覆盖启动器、剪贴板、窗口管理与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
     maintenance: active
     privacy: telemetry-opt-in
+
+  # 字幕 / 转码
+  - name: LosslessCut
+    brew: losslesscut
+    role: 无损剪切 / 分段
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 关键帧级无损剪切，几秒切完素材，不重新编码。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/mifi/lossless-cut]
+    maintenance: active
+    privacy: local-only
+
+  - name: FFmpeg
+    brew: ffmpeg
+    role: 转码 / 批处理
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 一条命令批量转码、抽帧、烧字幕，适合脚本化。
+    verified_at: "2026-11-21"
+    sources: [https://ffmpeg.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Gifski
+    brew: gifski
+    role: GIF 编码
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 视频转高质量 GIF，体积比在线转换小很多。
+    verified_at: "2026-11-21"
+    sources: [https://gif.ski]
+    maintenance: active
+    privacy: local-only
+
+  - name: MacWhisper
+    brew: macwhisper
+    role: 字幕转写
+    category: 媒体
+    license: freemium
+    free_tier_enough: true
+    why: 本地跑 Whisper 出字幕，免费版够日常转写。
+    verified_at: "2026-11-21"
+    sources: [https://goodsnooze.gumroad.com/l/macwhisper]
+    maintenance: active
+    privacy: local-only
+
+  - name: MediaInfo
+    brew: media-info
+    role: 素材参数检查
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 查分辨率、码率与音轨参数，排查素材问题很快。
+    verified_at: "2026-11-21"
+    sources: [https://mediaarea.net/MediaInfo]
+    maintenance: active
+    privacy: local-only
+
+  # 录屏
+  - name: Kap
+    brew: kap
+    role: 轻量录屏
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 开源小录屏，直接导出 MP4 或 GIF，适合演示片段。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/wulkano/Kap]
+    maintenance: slow
+    privacy: local-only
+
+  - name: Cap
+    brew: cap
+    role: 录屏 / 分享
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 开源录屏，本地录制，分享链接可以自建。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/CapSoftware/Cap]
+    maintenance: active
+    privacy: self-hostable
+
+  # 音频
+  - name: BlackHole 2ch
+    brew: blackhole-2ch
+    role: 虚拟音频路由
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 免费虚拟声卡，把系统声音送进 OBS 或录音软件。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/ExistentialAudio/BlackHole]
+    maintenance: active
+    privacy: local-only
+
+  # 素材
+  - name: ExifTool
+    brew: exiftool
+    role: 元数据批处理
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    why: 批量读写素材元数据，整理与脱敏都靠它。
+    verified_at: "2026-11-21"
+    sources: [https://exiftool.org]
+    maintenance: active
+    privacy: local-only
+
+  # 配色
+  - name: Pika
+    brew: pika
+    role: 取色 / 配色
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 开源取色器，屏幕取色后直接输出多种格式。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/superhighfives/pika]
+    maintenance: active
+    privacy: local-only
 
 equivalences:
   - from: ["Adobe Premiere Pro", "Premiere Pro", "premiere"]

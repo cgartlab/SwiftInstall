@@ -92,7 +92,7 @@ items:
     brew: itsycal
     role: 菜单栏日历
     category: 效率
-    license: free
+    license: oss
     free_tier_enough: true
     maintenance: active
     privacy: local-only
@@ -197,9 +197,24 @@ equivalences:
       name: LibreOffice
       brew: libreoffice
       license: oss
+    free_tier_enough: true
     why: 文档、表格、幻灯片全覆盖，格式兼容应付课程作业够用。
     verified_at: "2026-11-20"
     sources: [https://www.libreoffice.org/]
+    playbook:
+      summary: "从 Microsoft Office 迁移到 LibreOffice（开源）"
+      data_fidelity: "docx/xlsx/pptx 都能打开另存，但保真度按内容分化：纯文字与基础表格几乎无损；文本框、SmartArt、复杂合并表、Excel 的 VBA 宏（默认禁用，部分语法要用 LibreOffice Basic 改写）、PowerPoint 的动画与切换都会变形。字体是最大变量：Calibri、等线这类 Office 字体不在 macOS 自带列表里，LibreOffice 会用 Carlito 等字宽近似的替代字体兜底，字距与分页仍可能抖动。修订与批注可读可写，但与 Office 来回互改后容易掉批注。论文建议在 LibreOffice 里写，交稿统一导出 PDF。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "先用副本试开"
+          detail: "把要用的 .docx/.xlsx 复制一份，用 LibreOffice 打开看分页、公式与图表是否错位，不要直接覆盖原件。"
+          source_url: https://documentation.libreoffice.org
+        - title: "处理字体替换"
+          detail: "工具 → 选项 → LibreOffice → 字体，把 Calibri、等线、Cambria 映射到本机已有字体，减少换行与分页跳动。"
+          source_url: https://documentation.libreoffice.org
+        - title: "交付前导出 PDF"
+          detail: "作业或投稿统一 File → Export as PDF，避免对方在 Office 里打开时排版再次变化。"
+          source_url: https://www.libreoffice.org/
 
   - from: [EndNote]
     from_role: 文献管理
@@ -207,9 +222,24 @@ equivalences:
       name: JabRef
       brew: jabref
       license: oss
+    free_tier_enough: true
     why: 开源文献库管理，BibTeX 和常见引用格式都能导出。
     verified_at: "2026-11-20"
     sources: [https://github.com/JabRef/jabref]
+    playbook:
+      summary: "从 EndNote 迁移到 JabRef（开源）"
+      data_fidelity: "EndNote 的库文件（.enl 加 .Data 目录）不能被 JabRef 直接读取，必须先导出 RIS 或 EndNote XML 再导入。能过去的是常规题录字段（作者、年份、期刊、卷期页码、DOI、摘要）。会丢的是自定义字段与智能分组、附件的绝对路径（要重设 JabRef 的 main directory 才能重新挂上 PDF），以及与 Word 的 Cite While You Write 域代码——旧论文的引文必须改用 JabRef 的插件重插。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "在 EndNote 导出 RIS"
+          detail: "全选文献 → File → Export，Output style 选 RIS 或 EndNote Export，导出为 .ris/.xml 文件。"
+          source_url: https://endnote.com
+        - title: "在 JabRef 导入新库"
+          detail: "File → Import into new library 选刚导出的 RIS；以 BibTeX 为主就另存为 .bib，并把 main directory 指向 PDF 目录。"
+          source_url: https://docs.jabref.org
+        - title: "核对字段与附件"
+          detail: "抽查 10 条题录的期刊名、页码与 DOI，重新链接 PDF，再装 JabRef 的 Word/LibreOffice 插件重插引文。"
+          source_url: https://docs.jabref.org
 
   - from: [Parallels Desktop]
     from_role: 虚拟机
@@ -217,9 +247,24 @@ equivalences:
       name: UTM
       brew: utm
       license: oss
+    free_tier_enough: true
     why: 免费在 Apple 芯片上跑 Windows、Linux，学习测试够用。
     verified_at: "2026-11-20"
     sources: [https://mac.getutm.app/]
+    playbook:
+      summary: "从 Parallels Desktop 迁移到 UTM（开源）"
+      data_fidelity: "没有官方转换通道：Parallels 的 .pvm 包与 UTM 的 QEMU/Apple Virtualization 配置不通用，UTM 打不开 .pvm。真正能复用的是客户机里的数据（项目文件、开发环境、配置），做法是在 Parallels 里把数据备份出来，再在 UTM 新建虚拟机重装系统导回去；磁盘镜像可以用 Parallels 自带的 prl_disk_tool 转成原始镜像再尝试挂载，但驱动与激活不保证成功。快照、共享文件夹与一致性备份全部不迁移，Windows 激活绑定虚拟硬件，迁移后通常要重新激活。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "在 Parallels 里备份客户机数据"
+          detail: "启动虚拟机，把项目文件与配置打包复制到 Mac 的普通目录或共享文件夹，并记下已装软件清单。"
+          source_url: https://www.parallels.com/products/desktop/
+        - title: "在 UTM 新建虚拟机"
+          detail: "brew install --cask utm，新建 Virtualize 虚拟机（Apple 芯片跑 Windows 11 按 UTM 的 Windows 引导流程），跑 x86 系统则选 Emulate。"
+          source_url: https://docs.getutm.app/
+        - title: "装系统并回填数据"
+          detail: "系统装好后把备份拷回客户机，重装关键软件；确认可用再删除旧 .pvm 释放磁盘空间。"
+          source_url: https://mac.getutm.app/
 
   - from: [Adobe Acrobat Pro, PDF Expert]
     from_role: PDF 编辑
@@ -227,6 +272,21 @@ equivalences:
       name: Skim
       brew: skim
       license: oss
+    free_tier_enough: true
     why: 阅读、高亮、批注都免费，改 PDF 内容不是每天要做的事。
     verified_at: "2026-11-20"
     sources: [https://skim-app.sourceforge.io/]
+    playbook:
+      summary: "从 Adobe Acrobat Pro / PDF Expert 迁移到 Skim（开源）"
+      data_fidelity: "Skim 是阅读器加标注器，不是编辑器：Acrobat 的正文文字编辑、OCR、表单创建与填写、页面增删重排、证书签名与密文权限设置在 Skim 里都做不了。能过去的只有批注——Skim 能显示并写入标准 PDF 注释（高亮、便签、下划线），但 Acrobat 的部分专有标注样式与动态表单会降级或不可见；批注的 popup 文字可保留，图章与盖章内容要重新加。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "先用 Acrobat 把要改的 PDF 处理完"
+          detail: "文本修改、OCR 与表单在旧工具里一次性做完并另存为新 PDF，别指望 Skim 承担编辑。"
+          source_url: https://www.adobe.com/acrobat.html
+        - title: "在 Skim 里批注"
+          detail: "brew install --cask skim，打开 PDF 后用工具栏的 Note/Highlight 标注，导出时选内嵌注释，否则批注只存在本机。"
+          source_url: https://skim-app.sourceforge.io/
+        - title: "填表与签名另找工具"
+          detail: "轻量填写与签名用 macOS 预览的标记工具，重度需求再按次订阅 Acrobat。"
+          source_url: https://skim-app.sourceforge.io/
