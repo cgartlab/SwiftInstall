@@ -121,3 +121,33 @@ func TestCheckBrewTokensHonorsKind(t *testing.T) {
 		t.Fatalf("issue = %+v, want missing/Cask", issues[0])
 	}
 }
+
+// 平替目标同样会被安装，它的 token 与声明 kind 必须一起核验。
+func TestCheckBrewTokensCoversEquivalenceTargets(t *testing.T) {
+	mux := http.NewServeMux()
+	ok := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	}
+	mux.HandleFunc("/formula/eq-cli.json", ok)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	cats := map[string]*Catalog{
+		"mac": {
+			ID: "mac", Platform: PlatformMacOS,
+			Equivalences: []Equivalence{{
+				From: []string{"Paid"}, FromRole: "x",
+				To:  To{Name: "EqCLI", Brew: "eq-cli", Kind: "cask", License: "oss"},
+				Why: "x", VerifiedAt: "2026-11-21", FreeTierEnough: true,
+			}},
+		},
+	}
+	issues, checked := CheckBrewTokens(context.Background(), srv.URL, cats)
+	if checked != 1 {
+		t.Fatalf("checked = %d, want 1", checked)
+	}
+	if len(issues) != 1 || issues[0].Status != "missing" {
+		t.Fatalf("equivalence 目标未被核验: %+v", issues)
+	}
+}

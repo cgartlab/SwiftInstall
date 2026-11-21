@@ -32,11 +32,23 @@ Round 40 把 Handbrake 的 token 从 `handbrake` 改成 `handbrake-app`，但当
 - 未声明 kind → 通过（回退到 formula，符合既有行为）；
 - 声明 `kind: cask` → **missing**（同名 formula 不算）。
 
+## QA 第四十六轮后的补强
+
+QA 指出 `equivalences[].to.kind` **零消费者**——标了但没人查，等于装饰。已修：
+
+- `CheckBrewTokens` 现在也遍历平替目标（同一套 kind 规则）；
+- 新增 `TestCheckBrewTokensCoversEquivalenceTargets`（只有 formula 时，声明 cask 的平替目标必须 missing）；
+- 新增 `TestValidateKind`（合法 / 非法 / 必填字段齐全）；
+- 错误文案注明"小写"；
+- 打开平替核验后立刻抓到一条真实问题：Capso 的平替目标用的是自建 tap `lzhgus/tap/capso`，
+  Homebrew API 查不到；官方 cask 已收录 `capso`，安装命令与 to.brew 一并换成官方 token；
+- 文档写明：kind 参与 tokens 核验（含平替），**安装链路不消费**。
+
 ## 验证
 
 ```
 sis toollist verify --all --strict   13 份 0 问题
 sis toollist lint --all             0 错 0 警
-sis toollist tokens                 brew 252 / winget 52（带 GITHUB_TOKEN）
+sis toollist tokens                 brew 253 / winget 52（带 GITHUB_TOKEN；含平替目标）
 make verify                          全绿
 ```

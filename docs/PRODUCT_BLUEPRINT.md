@@ -140,6 +140,7 @@ toollist:
 
 `kind` 是可选字段，只影响 `sis toollist tokens` 的核验方式：留空时按 cask → formula 回退
 （可能被同名 CLI 包放行）；声明后只认该类型，同名另一种包不算通过。
+条目与 `equivalences[].to` 都会参与核验；**安装链路目前不消费 kind**，装哪一路仍由 Homebrew 自己决定。
 
 ---
 

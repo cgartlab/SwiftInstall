@@ -333,3 +333,23 @@ func TestValidateHomepage(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateKind(t *testing.T) {
+	base := func(kind string) *Catalog {
+		return &Catalog{
+			ID: "t", Title: "T", Audience: "A", Curator: "C", Updated: "2026-11-21",
+			Standard: []string{"free-or-oss"}, Platform: PlatformMacOS,
+			Items: []Item{{
+				Name: "X", Brew: "x", Kind: kind, Role: "r", Category: "c",
+				License: "oss", FreeTierEnough: true, Why: "w", Maintenance: "active", Privacy: "local-only",
+				VerifiedAt: "2026-11-21", Sources: []string{"https://example.com"},
+			}},
+		}
+	}
+	if issues := Validate(base("cask")); len(issues) != 0 {
+		t.Fatalf("合法 kind 被拒: %+v", issues)
+	}
+	if issues := Validate(base("gui")); len(issues) == 0 {
+		t.Fatal("非法 kind 应报错")
+	}
+}

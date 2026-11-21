@@ -482,7 +482,8 @@ equivalences:
     from_role: 截图 / 录屏
     to:
       name: Capso
-      brew: lzhgus/tap/capso
+      brew: capso
+      kind: cask
       homepage: https://github.com/lzhgus/Capso
       license: oss
     free_tier_enough: true
@@ -498,7 +499,7 @@ equivalences:
           detail: "在 CleanShot X 的 History 里把素材 Save As 到普通文件夹，确认落地为 PNG/MP4 而不是应用内引用。"
           source_url: https://cleanshot.com
         - title: "安装 Capso 并授权"
-          detail: "brew install --cask lzhgus/tap/capso；首次启动在系统设置 → 隐私与安全性里授予屏幕录制权限。"
+          detail: "brew install --cask capso；首次启动在系统设置 → 隐私与安全性里授予屏幕录制权限。"
           source_url: https://github.com/lzhgus/Capso
         - title: "重设截图 / 录屏工作流"
           detail: "在 Capso 设置里绑定截图与录屏快捷键、保存目录、GIF 参数，再按滚动截图与录屏各走一遍。"

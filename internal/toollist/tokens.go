@@ -51,6 +51,19 @@ func CheckBrewTokens(ctx context.Context, apiBase string, cats map[string]*Catal
 			seen[key] = true
 			jobs = append(jobs, job{id, it.Name, t, it.Kind})
 		}
+		// 平替目标也推荐给用户安装，必须一起核验；否则 to.kind 只是装饰。
+		for _, eq := range c.Equivalences {
+			t := strings.TrimSpace(eq.To.Brew)
+			if t == "" {
+				continue
+			}
+			key := id + "\x00" + t + "\x00" + eq.To.Kind
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			jobs = append(jobs, job{id, eq.To.Name, t, eq.To.Kind})
+		}
 	}
 
 	client := &http.Client{Timeout: 12 * time.Second}

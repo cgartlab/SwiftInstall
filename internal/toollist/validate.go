@@ -85,7 +85,7 @@ func Validate(c *Catalog) []Problem {
 	for i := range c.Items {
 		it := &c.Items[i]
 		if !validKinds[it.Kind] {
-			add("items", fmt.Sprintf("%s 的 kind %q 非法（可选 formula | cask，留空则自动）", it.Name, it.Kind))
+			add("items", fmt.Sprintf("%s 的 kind %q 非法（可选小写 formula | cask，留空则自动）", it.Name, it.Kind))
 		}
 		for _, key := range []struct{ kind, id string }{
 			{"brew", it.Brew}, {"winget", it.Winget},
@@ -178,7 +178,7 @@ func Validate(c *Catalog) []Problem {
 			add(where, "缺少 to.name")
 		}
 		if !validKinds[eq.To.Kind] {
-			add(where, fmt.Sprintf("to.kind %q 非法（可选 formula | cask，留空则自动）", eq.To.Kind))
+			add(where, fmt.Sprintf("to.kind %q 非法（可选小写 formula | cask，留空则自动）", eq.To.Kind))
 		}
 		if !validLicenses[eq.To.License] {
 			add(where, fmt.Sprintf("to.license %q 非法（可选 free | oss | freemium | paid）", eq.To.License))
