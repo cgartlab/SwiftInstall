@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-UI = Path("internal/gui/assets/ui")
+UI = Path(__file__).resolve().parent.parent / "internal/gui/assets/ui"
 MIN_RATIO = 4.5
 
 # 只列真实会出现的组合；on-accent 只配 accent，不与浅底相乘。
@@ -22,6 +22,7 @@ PAIRS = [
     ("accent", "base"), ("accent", "surface"), ("accent", "accent-soft"),
     ("accent-ink", "base"), ("accent-ink", "surface"), ("accent-ink", "accent-soft"),
     ("on-accent", "accent"),
+    ("on-warn", "warn"),
     ("danger", "base"), ("danger", "surface"), ("danger", "danger-soft"),
     ("warn", "base"), ("warn", "surface"), ("warn", "warn-soft"),
 ]

@@ -13,6 +13,7 @@
   --ink: #1a1917;
   --ink-2: #4a4741;
   --muted: #585349;
+  /* faint 只用于 base/surface/sunken 上的提示文字；更深的底请用 muted */
   --faint: #6b665a;
   --line: #e2ddd3;
   --line-strong: #d2cbbe;
@@ -20,6 +21,7 @@
   --accent-ink: #24594a;
   --accent-soft: #e4efe9;
   --on-accent: #ffffff;
+  --on-warn: #ffffff;
   --danger: #a03a2e;
   --danger-soft: #f6e9e6;
   --warn: #7b5e16;
@@ -94,6 +96,7 @@
     --accent-ink: #a3cdb8;
     --accent-soft: #1b2a24;
     --on-accent: #0f1512;
+    --on-warn: #131211;
     --danger: #d97757;
     --danger-soft: #2a1a16;
     --warn: #d6a45e;

@@ -726,7 +726,7 @@ kbd {
 .check:last-child { border-bottom: 0; }
 .check-ic { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-s); font-weight: 700; }
 .check-ok { background: var(--accent); color: var(--on-accent); }
-.check-no { background: var(--warn); color: #fff; }
+.check-no { background: var(--warn); color: var(--on-warn); }
 .check-idle { background: var(--sunken); color: var(--faint); }
 .check-l { font-size: var(--fs-m); }
 .check-d { font-size: var(--fs-s); color: var(--muted); }
