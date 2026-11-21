@@ -114,7 +114,8 @@
 
 - 该字段**只出现在这个 HTTP 接口**；`sis toollist show --format json` 与 YAML 导出都不含，
   避免把"平台相关"的值写进可分享的清单文件；
-- 前端保存安装清单时直接用它，不再自己判断 `brew`/`winget`。
+- 前端保存安装清单时直接用它，不再自己判断 `brew`/`winget`；
+- 条目若声明了 `kind`（`formula` | `cask`），会原样出现在 JSON 里；未声明则省略。
 
 
 ### `GET /api/health`（GUI 自检页用，不是 CLI）

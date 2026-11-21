@@ -87,3 +87,37 @@ func TestCheckBrewTokensNetworkError(t *testing.T) {
 		}
 	}
 }
+
+// 同名 token 在 formula 里存在、cask 里不存在时，声明 kind: cask 必须报 missing，
+// 否则会把 CLI 包当成 GUI 应用放行（Handbrake 的真实教训）。
+func TestCheckBrewTokensHonorsKind(t *testing.T) {
+	mux := http.NewServeMux()
+	ok := func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	}
+	mux.HandleFunc("/formula/handbrake-app.json", ok) // 只有 formula 存在
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	cats := map[string]*Catalog{
+		"auto": {
+			ID: "auto", Platform: PlatformMacOS,
+			Items: []Item{{Name: "Auto", Brew: "handbrake-app"}},
+		},
+		"cask": {
+			ID: "cask", Platform: PlatformMacOS,
+			Items: []Item{{Name: "Cask", Brew: "handbrake-app", Kind: "cask"}},
+		},
+	}
+	issues, checked := CheckBrewTokens(context.Background(), srv.URL, cats)
+	if checked != 2 {
+		t.Fatalf("checked = %d, want 2", checked)
+	}
+	if len(issues) != 1 {
+		t.Fatalf("issues = %+v, want 1（只有声明 cask 的那条应失败）", issues)
+	}
+	if issues[0].Status != "missing" || issues[0].Name != "Cask" {
+		t.Fatalf("issue = %+v, want missing/Cask", issues[0])
+	}
+}

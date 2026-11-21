@@ -31,7 +31,7 @@ func CheckBrewTokens(ctx context.Context, apiBase string, cats map[string]*Catal
 		apiBase = DefaultBrewAPI
 	}
 	type job struct {
-		catalog, name, token string
+		catalog, name, token, kind string
 	}
 	var jobs []job
 	seen := map[string]bool{}
@@ -44,12 +44,12 @@ func CheckBrewTokens(ctx context.Context, apiBase string, cats map[string]*Catal
 			if t == "" {
 				continue
 			}
-			key := id + "\x00" + t
+			key := id + "\x00" + t + "\x00" + it.Kind
 			if seen[key] {
 				continue
 			}
 			seen[key] = true
-			jobs = append(jobs, job{id, it.Name, t})
+			jobs = append(jobs, job{id, it.Name, t, it.Kind})
 		}
 	}
 
@@ -65,7 +65,7 @@ func CheckBrewTokens(ctx context.Context, apiBase string, cats map[string]*Catal
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			status, detail := probeToken(ctx, client, apiBase, j.token)
+			status, detail := probeToken(ctx, client, apiBase, j.token, j.kind)
 			if status == "" {
 				return
 			}
@@ -87,13 +87,17 @@ func CheckBrewTokens(ctx context.Context, apiBase string, cats map[string]*Catal
 	return issues, len(jobs)
 }
 
-// probeToken 先按 cask 再按 formula 查询；返回空 status 表示健康。
-func probeToken(ctx context.Context, c *http.Client, apiBase, token string) (status, detail string) {
-	// 与 winget 侧同一原则：只有"两个 kind 都明确 404"才算 missing。
+// probeToken 按声明的 kind 查询；留空时按 cask → formula 回退。
+func probeToken(ctx context.Context, c *http.Client, apiBase, token, declared string) (status, detail string) {
+	// 与 winget 侧同一原则：只有"明确 404"才算 missing。
 	// 网络失败 / 5xx / 429 必须单独报 error —— 否则 brew 一抖动，
 	// 252 个真实 token 会被整体判成"不可用"（QA 第十五轮实测）。
+	kinds := []string{"cask", "formula"}
+	if declared != "" {
+		kinds = []string{declared}
+	}
 	var netErr, netDetail string
-	for _, kind := range []string{"cask", "formula"} {
+	for _, kind := range kinds {
 		body, code, err := getJSON(ctx, c, fmt.Sprintf("%s/%s/%s.json", apiBase, kind, token))
 		switch {
 		case err != nil:
@@ -127,6 +131,9 @@ func probeToken(ctx context.Context, c *http.Client, apiBase, token string) (sta
 	}
 	if netErr != "" {
 		return netErr, netDetail
+	}
+	if declared != "" {
+		return "missing", fmt.Sprintf("kind: %s 下查不到这个 token（同名 formula/cask 不算）", declared)
 	}
 	return "missing", "cask 与 formula 都查不到这个 token"
 }

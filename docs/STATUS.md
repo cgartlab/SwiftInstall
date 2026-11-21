@@ -8,7 +8,7 @@
 | 线 | 状态 | 证据 | 缺什么 |
 |---|---|---|---|
 | P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 含测试的 14 个包全绿（共 17 个包）；`regression.sh` PASS=28 | — |
-| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ macOS 47 组平替 + Windows 8 组（共 55 组）；`verify --all --strict` 0 问题；`tokens` brew 252/252 真实核验；winget 52 需 `GITHUB_TOKEN`（未认证时退出码 2，不冒充通过）；`lint` 0/0；抽样 10 组 Playbook 按官方文档核对并修正 8 处事实错误（Round 40）；304 条 + 55 组平替均有官网（覆盖测试 + `make links`，检查器同时扫平替）；分享海报 / 分享图 / 静态页都标「每条附官网」，导入清单降级为弱措辞 | — |
+| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ macOS 47 组平替 + Windows 8 组（共 55 组）；`verify --all --strict` 0 问题；`tokens` brew 252/252 真实核验（支持 `kind: cask` 精确匹配，避免同名 formula 假绿灯）；winget 52 需 `GITHUB_TOKEN`（未认证时退出码 2，不冒充通过）；`lint` 0/0；抽样 10 组 Playbook 按官方文档核对并修正 8 处事实错误（Round 40）；304 条 + 55 组平替均有官网（覆盖测试 + `make links`，检查器同时扫平替）；分享海报 / 分享图 / 静态页都标「每条附官网」，导入清单降级为弱措辞 | — |
 | P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出约 5.8 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过；下载失败路径 15+ 条测试（中断清理 `.part`、校验和 404、非 https 重定向、歧义资产、ctx 取消等）；首启 `first_run` 在保存预设后正确落地；**干净环境演练**（`make rehearse`，2026-11-21）从新 clone 跑通 verify → simulate-release → preflight，站点过期现在会**阻塞** preflight | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
 | P2 自建 Homebrew tap | ⬜ 不做 | — | 分发改为 dmg + GitHub Releases（见 ROADMAP P2 表） |
 | P2 发布说明 | ✅ 草稿就绪 | `docs/RELEASE-NOTES-0.5.0.md`（preflight 会检查存在） | 推 tag 时贴进 GitHub Release |

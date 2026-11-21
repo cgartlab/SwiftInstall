@@ -79,8 +79,14 @@ func Validate(c *Catalog) []Problem {
 	// 安装标识在同一份清单里必须唯一：重复意味着"N 条 = N 个唯一 id"只是人工结论，
 	// 工具闸门看不见（QA 实测：把 VLC 改成 Git.Git 仍报 0 问题）。
 	seenID := map[string]string{}
+	// kind 一旦声明就必须是已知值；空表示沿用旧的自动探测。
+	validKinds := map[string]bool{"": true, "formula": true, "cask": true}
+
 	for i := range c.Items {
 		it := &c.Items[i]
+		if !validKinds[it.Kind] {
+			add("items", fmt.Sprintf("%s 的 kind %q 非法（可选 formula | cask，留空则自动）", it.Name, it.Kind))
+		}
 		for _, key := range []struct{ kind, id string }{
 			{"brew", it.Brew}, {"winget", it.Winget},
 		} {
@@ -170,6 +176,9 @@ func Validate(c *Catalog) []Problem {
 		}
 		if strings.TrimSpace(eq.To.Name) == "" {
 			add(where, "缺少 to.name")
+		}
+		if !validKinds[eq.To.Kind] {
+			add(where, fmt.Sprintf("to.kind %q 非法（可选 formula | cask，留空则自动）", eq.To.Kind))
 		}
 		if !validLicenses[eq.To.License] {
 			add(where, fmt.Sprintf("to.license %q 非法（可选 free | oss | freemium | paid）", eq.To.License))

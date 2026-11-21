@@ -67,6 +67,8 @@
 
 **完成情况（Round 03 完成，Round 09 复查）**：**12 / 12 份清单，252 / 250 项，Playbook 47 / 47 全部达到“具体迁移”标准**（14 组旧文案已在 Round 04 返工，Round 09 起 `lint` 0 错 0 警）；
 token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字段校验 0 问题。
+**标识精确（Round 41）**：条目可声明 `kind: formula|cask`，`tokens` 按声明核验，同名 formula 不再放行 GUI cask 的错误 token。
+
 **官网可信（Round 26–30）**：304 条条目 + 55 组平替全部带官网，`TestBuiltinHomepageCoverage` 强制覆盖，校验拒绝 `http://`、凭证与下载站聚合站，`make links` 每周复检（0 死链）；界面、体检建议、决策卡、分享海报与静态页都给出官网入口。
 详见 `rounds/ROUND-01.md`–`ROUND-03.md`。
 

@@ -19,9 +19,12 @@ var builtinFS embed.FS
 
 // Item is one curated software entry in a toollist.
 type Item struct {
-	Name           string   `yaml:"name" json:"name"`
-	Brew           string   `yaml:"brew" json:"brew"`               // homebrew cask/formula token on macOS
-	Winget         string   `yaml:"winget" json:"winget,omitempty"` // winget package id on Windows
+	Name   string `yaml:"name" json:"name"`
+	Brew   string `yaml:"brew" json:"brew"`               // homebrew cask/formula token on macOS
+	Winget string `yaml:"winget" json:"winget,omitempty"` // winget package id on Windows
+	// Kind 声明 brew token 的类型：""（自动：cask→formula 回退）| formula | cask。
+	// 显式声明后，tokens 只按该类型核验——避免同名 formula 把错误的 token 放行。
+	Kind           string   `yaml:"kind" json:"kind,omitempty"`
 	Role           string   `yaml:"role" json:"role"`
 	Category       string   `yaml:"category" json:"category"`
 	License        string   `yaml:"license" json:"license"` // free | oss | freemium | paid
@@ -67,6 +70,7 @@ type To struct {
 	Name    string `yaml:"name" json:"name"`
 	Brew    string `yaml:"brew" json:"brew"`
 	Winget  string `yaml:"winget" json:"winget,omitempty"`
+	Kind    string `yaml:"kind" json:"kind,omitempty"`
 	License string `yaml:"license" json:"license"`
 	// InstallIDValue 由服务端按当前平台填好（只出现在 JSON）。
 	InstallIDValue string `yaml:"-" json:"install_id,omitempty"`

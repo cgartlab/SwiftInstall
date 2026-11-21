@@ -132,10 +132,14 @@ toollist:
       free_tier_enough: true
       alternative_to: CleanShot X
       brew: lzhgus/tap/capso
+      kind: cask               # 可选：formula | cask；留空自动探测（cask→formula）
       why: CleanShot X 的开源平替，滚动截图/录屏够用
 ```
 
 **要点**：`free_tier_enough` + `verified_at` + `sources` 三者，是"免费版够用软件清单"区别于「随便一份清单」的信任基石。
+
+`kind` 是可选字段，只影响 `sis toollist tokens` 的核验方式：留空时按 cask → formula 回退
+（可能被同名 CLI 包放行）；声明后只认该类型，同名另一种包不算通过。
 
 ---
 

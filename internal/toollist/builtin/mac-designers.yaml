@@ -286,6 +286,7 @@ items:
 
   - name: HandBrake
     brew: handbrake-app
+    kind: cask
     homepage: https://handbrake.fr/
     role: 视频转码
     category: 媒体

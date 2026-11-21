@@ -165,6 +165,7 @@ items:
 
   - name: HandBrake
     brew: handbrake-app
+    kind: cask
     homepage: https://handbrake.fr/
     role: 视频转码
     category: 转码
@@ -393,6 +394,7 @@ equivalences:
     to:
       name: HandBrake
       brew: handbrake-app
+      kind: cask
       homepage: https://handbrake.fr/
       license: oss
     free_tier_enough: true
