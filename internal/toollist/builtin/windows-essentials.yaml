@@ -421,6 +421,220 @@ items:
     maintenance: active
     privacy: telemetry-opt-in
 
+  # 网络 / 远程
+  - name: WinSCP
+    winget: WinSCP.WinSCP
+    role: SFTP / SCP 客户端
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 传文件到服务器，图形界面比命令行直观。
+    verified_at: "2026-11-21"
+    sources: [https://winscp.net]
+    maintenance: active
+    privacy: local-only
+
+  - name: PuTTY
+    winget: PuTTY.PuTTY
+    role: SSH / Telnet 客户端
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 最轻的 SSH 客户端，串口与密钥也能用。
+    verified_at: "2026-11-21"
+    sources: [https://www.putty.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Wireshark
+    winget: WiresharkFoundation.Wireshark
+    role: 抓包分析
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 排查网络问题的事实标准，协议解析极全。
+    verified_at: "2026-11-21"
+    sources: [https://www.wireshark.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Proton VPN
+    winget: Proton.ProtonVPN
+    role: VPN
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    version_note: 免费版不限流量但服务器国家有限；解锁更多地区需订阅。
+    why: 免费额度够日常，隐私政策透明。
+    verified_at: "2026-11-21"
+    sources: [https://protonvpn.com]
+    maintenance: active
+    privacy: cloud-required
+
+  - name: OpenVPN
+    winget: OpenVPNTechnologies.OpenVPN
+    role: VPN 客户端
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 自建 VPN 的标准实现，配置导入即用。
+    verified_at: "2026-11-21"
+    sources: [https://openvpn.net/community/]
+    maintenance: active
+    privacy: self-hostable
+
+  # 系统 / 硬件
+  - name: CPU-Z
+    winget: CPUID.CPU-Z
+    role: 硬件信息
+    category: 系统
+    license: free
+    free_tier_enough: true
+    why: 看清楚 CPU、内存、主板的真实型号与频率。
+    verified_at: "2026-11-21"
+    sources: [https://www.cpuid.com/softwares/cpu-z.html]
+    maintenance: active
+    privacy: local-only
+
+  - name: HWiNFO
+    winget: REALiX.HWiNFO
+    role: 温度 / 传感器监控
+    category: 系统
+    license: freemium
+    free_tier_enough: true
+    version_note: 个人使用免费；商业环境需购买 Pro。
+    why: 温度、风扇、电压读得最全，排查过热好用。
+    verified_at: "2026-11-21"
+    sources: [https://www.hwinfo.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: CrystalDiskInfo
+    winget: CrystalDewWorld.CrystalDiskInfo
+    role: 硬盘健康
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 看 SMART 状态，提前发现硬盘要坏。
+    verified_at: "2026-11-21"
+    sources: [https://crystalmark.info/en/software/crystaldiskinfo/]
+    maintenance: active
+    privacy: local-only
+
+  - name: Ventoy
+    winget: Ventoy.Ventoy
+    role: 多合一启动盘
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 一个 U 盘放多个 ISO，不用反复格式化。
+    verified_at: "2026-11-21"
+    sources: [https://www.ventoy.net]
+    maintenance: active
+    privacy: local-only
+
+  # 效率 / 文档
+  - name: Flow Launcher
+    winget: Flow-Launcher.Flow-Launcher
+    role: 快捷启动 / 搜索
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    alternative_to: Alfred
+    why: 键盘呼出搜索与计算，插件生态够用。
+    verified_at: "2026-11-21"
+    sources: [https://www.flowlauncher.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: AutoHotkey
+    winget: AutoHotkey.AutoHotkey
+    role: 键盘 / 自动化脚本
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    why: 改键、宏、批量操作，Windows 上的自动化老牌工具。
+    verified_at: "2026-11-21"
+    sources: [https://www.autohotkey.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: SumatraPDF
+    winget: SumatraPDF.SumatraPDF
+    role: PDF / 电子书阅读
+    category: 文档
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Acrobat Reader
+    why: 打开快、体积小，看 PDF 与漫画都顺手。
+    verified_at: "2026-11-21"
+    sources: [https://www.sumatrapdfreader.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: calibre
+    winget: calibre.calibre
+    role: 电子书管理
+    category: 文档
+    license: oss
+    free_tier_enough: true
+    why: 电子书转换、元数据与传设备一条龙。
+    verified_at: "2026-11-21"
+    sources: [https://calibre-ebook.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: Joplin
+    winget: Joplin.Joplin
+    role: 笔记 / 待办
+    category: 文档
+    license: oss
+    free_tier_enough: true
+    alternative_to: Evernote
+    why: Markdown 笔记，可端到端加密同步到自己的网盘。
+    verified_at: "2026-11-21"
+    sources: [https://joplinapp.org]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: JabRef
+    winget: JabRef.JabRef
+    role: 文献管理
+    category: 文档
+    license: oss
+    free_tier_enough: true
+    alternative_to: EndNote
+    why: BibTeX 文献库，写论文引用不用手工排版。
+    verified_at: "2026-11-21"
+    sources: [https://www.jabref.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: ONLYOFFICE
+    winget: ONLYOFFICE.DesktopEditors
+    role: 办公套件
+    category: 办公
+    license: oss
+    free_tier_enough: true
+    alternative_to: Microsoft Office
+    why: 桌面版开源办公套件，兼容 docx/xlsx 效果不错。
+    verified_at: "2026-11-21"
+    sources: [https://www.onlyoffice.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: Go
+    winget: GoLang.Go
+    role: Go 语言工具链
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 编译快、部署简单的语言，装完即用。
+    verified_at: "2026-11-21"
+    sources: [https://go.dev]
+    maintenance: active
+    privacy: local-only
+
 equivalences:
   - from: [WinRAR, "付费压缩软件"]
     from_role: 压缩 / 解压
