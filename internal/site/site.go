@@ -2,6 +2,8 @@
 package site
 
 import (
+	"bytes"
+	"encoding/xml"
 	"fmt"
 	"html/template"
 	"os"
@@ -69,6 +71,9 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 			continue
 		}
 		name := safeName(c.ID)
+		if reservedNames[name] {
+			name += "-catalog"
+		}
 		for used[name] {
 			name += "-2"
 		}
@@ -103,6 +108,9 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 	written = append(written, filepath.Join(opt.OutDir, "feed.xml"))
 	return written, nil
 }
+
+// reservedNames 是生成器自己要写的文件名，清单 id 不能占用。
+var reservedNames = map[string]bool{"index": true, "feed": true, "sitemap": true}
 
 // safeName 把清单 id 变成安全的文件名：只允许字母数字与 - _ .，
 // 其余一律替换成 -，避免 id 里出现 ../ 之类写到输出目录之外。
@@ -142,10 +150,7 @@ func renderIndex(pages []catalogPage, opt Options) error {
 	b.WriteString(`<p class="lead">只收免费 / 开源、免费版够用的工具，每条写清推荐理由与核验日期；平替带迁移指导。</p></header>`)
 	b.WriteString(`<ul class="cards">`)
 	for _, p := range pages {
-		plat := "macOS"
-		if p.Platform == "windows" {
-			plat = "Windows"
-		}
+		plat := platformLabel(p.Platform)
 		fmt.Fprintf(&b, `<li><a href="%s.html"><strong>%s</strong>
 <span class="meta">%s · %d 个软件 · %d 组平替</span>
 <span class="sub">%s</span></a></li>`,
@@ -154,7 +159,7 @@ func renderIndex(pages []catalogPage, opt Options) error {
 	}
 	b.WriteString(`</ul>`)
 	b.WriteString(pageFoot(opt))
-	return os.WriteFile(filepath.Join(opt.OutDir, "index.html"), []byte(b.String()), 0o644)
+	return writeFile(filepath.Join(opt.OutDir, "index.html"), b.String())
 }
 
 func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map[string][]catalogPage) ([]string, error) {
@@ -208,10 +213,14 @@ func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map
 		b.WriteString(`<h2>平替与迁移</h2>`)
 		for i := range c.Equivalences {
 			eq := &c.Equivalences[i]
+			label := eq.Why
+			if eq.Playbook != nil && strings.TrimSpace(eq.Playbook.Summary) != "" {
+				label = eq.Playbook.Summary
+			}
 			fmt.Fprintf(&b, `<details class="eq"><summary><strong>%s</strong> → <strong>%s</strong><span class="meta">%s</span></summary>`,
 				template.HTMLEscapeString(strings.Join(eq.From, " / ")),
 				template.HTMLEscapeString(eq.To.Name),
-				template.HTMLEscapeString(eq.Why))
+				template.HTMLEscapeString(label))
 			if pb := eq.Playbook; pb != nil {
 				fmt.Fprintf(&b, `<p class="fid"><b>迁移时会怎样：</b>%s</p><ol>`, template.HTMLEscapeString(pb.DataFidelity))
 				for _, st := range pb.Steps {
@@ -225,7 +234,10 @@ func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map
 
 	b.WriteString(pageFoot(opt))
 	path := filepath.Join(opt.OutDir, name+".html")
-	return []string{path}, os.WriteFile(path, []byte(b.String()), 0o644)
+	if err := writeFile(path, b.String()); err != nil {
+		return nil, err
+	}
+	return []string{path}, nil
 }
 
 func licenseBadge(l string) string {
@@ -261,8 +273,9 @@ func pageFoot(opt Options) string {
 const pageCSS = `
 :root{--bg:#f8f5f0;--surface:#fffdf9;--ink:#26231f;--muted:#6f6a62;--line:#e5dfd5;--accent:#4f7355;--accent-soft:#e6efe7}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+body{margin:0;overflow-wrap:anywhere;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
 main{max-width:760px;margin:0 auto;padding:56px 24px 40px}
+.items p,.fid,ol,.also{overflow-wrap:anywhere;word-break:break-word}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 h1{font-size:32px;line-height:1.25;margin:8px 0 12px;letter-spacing:-.01em}
@@ -307,6 +320,26 @@ func otherCatalogs(m map[string][]catalogPage, item, self string) []catalogPage 
 	return out
 }
 
+// xmlEscape 保证写进 sitemap/feed 的文本一定是良构的。
+func xmlEscape(s string) string {
+	var b bytes.Buffer
+	_ = xml.EscapeText(&b, []byte(s))
+	return b.String()
+}
+
+func platformLabel(p string) string {
+	switch p {
+	case "macos", "":
+		return "macOS"
+	case "windows":
+		return "Windows"
+	case "linux":
+		return "Linux"
+	default:
+		return p
+	}
+}
+
 func catalogURL(opt Options, path string) string {
 	return strings.TrimRight(opt.BaseURL, "/") + "/" + path
 }
@@ -319,13 +352,13 @@ func renderSitemap(pages []catalogPage, opt Options) error {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-	fmt.Fprintf(&b, "  <url><loc>%s</loc></url>\n", template.HTMLEscapeString(catalogURL(opt, "index.html")))
+	fmt.Fprintf(&b, "  <url><loc>%s</loc></url>\n", xmlEscape(catalogURL(opt, "index.html")))
 	for _, p := range pages {
 		fmt.Fprintf(&b, "  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n",
-			template.HTMLEscapeString(catalogURL(opt, p.ID+".html")), isoDate(p.Updated))
+			xmlEscape(catalogURL(opt, p.ID+".html")), xmlEscape(isoDate(p.Updated)))
 	}
 	b.WriteString("</urlset>\n")
-	return os.WriteFile(filepath.Join(opt.OutDir, "sitemap.xml"), []byte(b.String()), 0o644)
+	return writeFile(filepath.Join(opt.OutDir, "sitemap.xml"), b.String())
 }
 
 // renderFeed 生成 Atom，方便订阅清单更新。
@@ -333,22 +366,26 @@ func renderFeed(pages []catalogPage, opt Options) error {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<feed xmlns="http://www.w3.org/2005/Atom">` + "\n")
-	fmt.Fprintf(&b, "  <title>%s</title>\n", template.HTMLEscapeString(opt.Title))
-	fmt.Fprintf(&b, "  <id>%s</id>\n", template.HTMLEscapeString(opt.RepoURL))
+	fmt.Fprintf(&b, "  <title>%s</title>\n", xmlEscape(opt.Title))
+	fmt.Fprintf(&b, "  <id>%s</id>\n", xmlEscape(opt.RepoURL))
 	fmt.Fprintf(&b, "  <updated>%sT00:00:00Z</updated>\n", opt.Now.Format("2006-01-02"))
 	for _, p := range pages {
+		href := p.ID + ".html"
+		if opt.BaseURL != "" {
+			href = catalogURL(opt, p.ID+".html")
+		}
 		fmt.Fprintf(&b, `  <entry>
     <title>%s</title>
     <id>%s/%s.html</id>
     <updated>%sT00:00:00Z</updated>
     <link href="%s"/>
   </entry>
-`, template.HTMLEscapeString(p.Title),
-			template.HTMLEscapeString(opt.RepoURL), template.HTMLEscapeString(p.ID),
-			isoDate(p.Updated), template.HTMLEscapeString(catalogURL(opt, p.ID+".html")))
+`, xmlEscape(p.Title),
+			xmlEscape(opt.RepoURL), xmlEscape(p.ID),
+			xmlEscape(isoDate(p.Updated)), xmlEscape(href))
 	}
 	b.WriteString("</feed>\n")
-	return os.WriteFile(filepath.Join(opt.OutDir, "feed.xml"), []byte(b.String()), 0o644)
+	return writeFile(filepath.Join(opt.OutDir, "feed.xml"), b.String())
 }
 
 // isoDate 把清单里的 "2026-11" 补成合法日期。
@@ -360,4 +397,12 @@ func isoDate(updated string) string {
 		return updated[:10]
 	}
 	return "2026-01-01"
+}
+
+// writeFile 拒绝覆盖符号链接：输出目录若被预置同名 symlink，可能写到目录之外。
+func writeFile(path, content string) error {
+	if fi, err := os.Lstat(path); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("%s 是符号链接，拒绝写入", path)
+	}
+	return os.WriteFile(path, []byte(content), 0o644)
 }

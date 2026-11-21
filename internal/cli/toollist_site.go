@@ -3,6 +3,8 @@ package cli
 import (
 	"fmt"
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/site"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
@@ -21,6 +23,21 @@ func newToollistSiteCmd() *cobra.Command {
 			out, _ := cmd.Flags().GetString("out")
 			title, _ := cmd.Flags().GetString("title")
 			base, _ := cmd.Flags().GetString("base-url")
+			nowStr, _ := cmd.Flags().GetString("now")
+			var now time.Time
+			switch {
+			case nowStr != "":
+				t, err := time.Parse("2006-01-02", nowStr)
+				if err != nil {
+					return fmt.Errorf("--now 需要 YYYY-MM-DD，得到 %q", nowStr)
+				}
+				now = t
+			case os.Getenv("SOURCE_DATE_EPOCH") != "":
+				sec, err := strconv.ParseInt(os.Getenv("SOURCE_DATE_EPOCH"), 10, 64)
+				if err == nil {
+					now = time.Unix(sec, 0).UTC()
+				}
+			}
 			if out == "" {
 				return fmt.Errorf("缺少 --out")
 			}
@@ -36,7 +53,7 @@ func newToollistSiteCmd() *cobra.Command {
 				}
 				cats = append(cats, c)
 			}
-			files, err := site.Generate(cats, site.Options{OutDir: out, Title: title, BaseURL: base})
+			files, err := site.Generate(cats, site.Options{OutDir: out, Title: title, BaseURL: base, Now: now})
 			if err != nil {
 				return err
 			}
@@ -52,5 +69,6 @@ func newToollistSiteCmd() *cobra.Command {
 	cmd.Flags().String("out", "docs/catalog", "输出目录")
 	cmd.Flags().String("title", "SwiftInstall 软件清单", "站点标题")
 	cmd.Flags().String("base-url", "", "站点根地址（给了才生成 sitemap.xml 与 canonical，例如 https://cgartlab.com/catalog）")
+	cmd.Flags().String("now", "", "生成日期 YYYY-MM-DD（默认今天；也可用 SOURCE_DATE_EPOCH 保证可复现构建）")
 	return cmd
 }

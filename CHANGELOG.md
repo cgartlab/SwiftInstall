@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **静态站补 SEO 基建（Round 11）**：`sis toollist site` 新增 `--base-url`，生成 `sitemap.xml` 与 `feed.xml`；每页加 `og:*` 与 canonical；条目在其它清单中出现时显示「也出现在」跨清单推荐（最多 3 个）。修复分类名变量遮蔽文件名导致的自指链接，并加测试。
+- **静态站补 SEO 基建（Round 11）**：`sis toollist site` 新增 `--base-url`，生成 `sitemap.xml` 与 `feed.xml`；每页加 `og:*` 与 canonical；条目在其它清单中出现时显示「也出现在」跨清单推荐（最多 3 个）。修复分类名变量遮蔽文件名导致的自指链接，并加测试。QA 复核后又补：长 token 换行（360px 不再横向滚动）、保留文件名 index/feed/sitemap、XML 转义、playbook.summary 渲染、`--now` 可复现构建、拒绝覆盖符号链接。
 
 
 - **静态清单站（Round 10）**：新增 `sis toollist site --out docs/catalog`，把 13 份清单渲染成无 JS、无外部资源的静态 HTML（索引页 + 每份清单页，含分类分组、许可徽标、可折叠的迁移指导），单页 7–19 KB，可直接放 GitHub Pages 或本地打开。生成器带转义测试。

@@ -176,3 +176,48 @@ func TestGenerateNoSelfCrossLink(t *testing.T) {
 		t.Fatalf("单清单页不应有跨清单推荐:\n%s", page)
 	}
 }
+
+// 清单 id 不能占用生成器自己的文件名。
+func TestGenerateReservedNames(t *testing.T) {
+	c := sample()[0]
+	c.ID = "index"
+	dir := t.TempDir()
+	files, err := Generate([]*toollist.Catalog{c}, Options{OutDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var idx, cat int
+	for _, f := range files {
+		switch filepath.Base(f) {
+		case "index.html":
+			idx++
+		case "index-catalog.html":
+			cat++
+		}
+	}
+	if idx != 1 || cat != 1 {
+		t.Fatalf("应同时有 index.html 与 index-catalog.html，got %v", files)
+	}
+}
+
+// updated 里有特殊字符时，sitemap/feed 仍须是良构 XML。
+func TestGenerateEscapesXML(t *testing.T) {
+	c := sample()[0]
+	c.Updated = `2026-11<&>`
+	dir := t.TempDir()
+	if _, err := Generate([]*toollist.Catalog{c}, Options{OutDir: dir, BaseURL: "https://example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"sitemap.xml", "feed.xml"} {
+		raw, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), "<&>") {
+			t.Fatalf("%s 未转义: %s", name, raw)
+		}
+		if !strings.Contains(string(raw), "&lt;&amp;&gt;") {
+			t.Fatalf("%s 应含转义文本: %s", name, raw)
+		}
+	}
+}
