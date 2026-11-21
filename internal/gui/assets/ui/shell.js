@@ -365,7 +365,7 @@
   function mountDrawer() {
     document.body.appendChild(drawerEl);
     drawerReturnFocus = document.activeElement;
-    const first = drawerEl.querySelector("input:not([type=hidden]), button, a[href]");
+    const first = drawerEl.querySelector("input:not([type=hidden]), select, textarea, button, a[href]");
     if (first) first.focus();
     drawerEl.addEventListener("keydown", (e) => {
       if (e.key !== "Tab" || !drawerEl) return;
@@ -380,7 +380,12 @@
 
   function closeDrawer() {
     if (drawerEl) { drawerEl.remove(); drawerEl = null; }
-    if (drawerReturnFocus && drawerReturnFocus.isConnected) drawerReturnFocus.focus();
+    if (drawerReturnFocus && drawerReturnFocus.isConnected) {
+      drawerReturnFocus.focus();
+    } else {
+      const fallback = $("#cmdkBtn");
+      if (fallback) fallback.focus();
+    }
     drawerReturnFocus = null;
   }
 
@@ -403,7 +408,15 @@
     const sel = $('.row[aria-current="true"]');
     if (sel) sel.removeAttribute("aria-current");
     if (location.hash.indexOf("#/library/") === 0) history.replaceState(null, "", "#/library");
-    if (hadFocusInside && detailReturnFocus && detailReturnFocus.isConnected) detailReturnFocus.focus();
+    if (hadFocusInside) {
+      // j/k 高亮后 Enter 打开时，document.activeElement 是 BODY；
+      // 这种情况回落到当前高亮行，而不是把焦点丢回文档开头。
+      const fallback = $(".row.kb");
+      const target = detailReturnFocus && detailReturnFocus !== document.body && detailReturnFocus.isConnected
+        ? detailReturnFocus
+        : fallback;
+      if (target && target.isConnected) target.focus();
+    }
     detailReturnFocus = null;
   }
 
@@ -1435,6 +1448,8 @@
       cmdOpen ? closeCmdk() : openCmdk();
       return;
     }
+    // 抽屉是模态：1–6 / ←→ / j k 等页面级快捷键不能操作遮罩后的页面。
+    if (drawerEl) return;
     if (typing || cmdOpen) return;
 
     if (e.key === "?") { e.preventDefault(); toast(t("toast.shortcuts")); return; }
