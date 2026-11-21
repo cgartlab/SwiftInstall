@@ -111,6 +111,7 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 ### P5 · 增长（持续）· 进行中
 
 > **JSON 契约加固（Round 18 完成）**：`internal/cli/json_golden_test.go` 对 7 条命令做字段树快照，改字段名/类型会失败；`search`/`update`/`tokens` 因需联网未纳入。
+> **待补**：Windows 快照（`*.windows.json`）——需要 Windows 机器跑 `UPDATE_GOLDEN=1` 生成；当前在 Windows 上测试会显式 skip 并提示原因，不会撞红。
 
 公开清单页（SEO：`XX 的免费软件清单`）、分享图、社区纠错入口、版本更新日志订阅。
 

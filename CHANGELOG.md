@@ -12,7 +12,7 @@
 
 ### 新增
 
-- **JSON 契约加固（Round 18）**：新增黄金快照测试，对 `toollist list/show/verify/lint`、`audit`、`doctor`、`preset list` 七条命令比对字段树与类型；改字段名/类型会失败，只增字段需同步更新快照与 `docs/JSON-CONTRACTS.md`。`search`/`update`/`tokens` 因需联网未纳入。QA 复核后重做：`audit`/`doctor` 改为浅层校验以与宿主环境解耦，数组取全部元素的键并集（清单增删不再误报），CI 下禁止重写快照并加 `git status --porcelain` 守卫。二次修复：`audit.unmatched_sample` 去掉 `omitempty`（干净 runner 上键会消失导致 CI 红）、`doctor` 子对象键固定、空数组改为对称通配、Windows 快照分平台。
+- **JSON 契约加固（Round 18）**：新增黄金快照测试，对 `toollist list/show/verify/lint`、`audit`、`doctor`、`preset list` 七条命令比对字段树与类型；改字段名/类型会失败，只增字段需同步更新快照与 `docs/JSON-CONTRACTS.md`。`search`/`update`/`tokens` 因需联网未纳入。QA 复核后重做：`audit`/`doctor` 改为浅层校验以与宿主环境解耦，数组取全部元素的键并集（清单增删不再误报），CI 下禁止重写快照并加 `git status --porcelain` 守卫。二次修复：`audit.unmatched_sample` 去掉 `omitempty`（干净 runner 上键会消失导致 CI 红）、`doctor` 子对象键固定、空数组改为对称通配、Windows 快照分平台（Windows 上暂显式 skip，待 Windows 机器生成）。
 
 
 - **静态站收尾（Round 13）**：新增 `robots.txt`（带 Sitemap 地址）与静态 `404.html`；`make site` / `make site-og` 固定带上 `--base-url` 与 `--now`（默认日期固定为 2026-11-21），避免漏参数把 canonical 抹掉、或产物跨日全量 diff。QA 复核后补：404 页不再输出悬空 og:image、`make site` 不再删掉已存在的 og 标记、无 base-url 时清理旧 sitemap。

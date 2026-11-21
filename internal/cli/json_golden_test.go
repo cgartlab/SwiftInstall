@@ -84,6 +84,11 @@ func TestJSONGolden(t *testing.T) {
 			}
 			want, err := os.ReadFile(path)
 			if err != nil {
+				if runtime.GOOS == "windows" {
+					// Windows 快照尚未提供：显式跳过并写明原因，而不是让 Windows 开发者撞红。
+					// 待补项见 docs/ROADMAP.md「JSON 契约加固」。
+					t.Skipf("Windows 快照待补（%s）：需要 Windows 机器跑 UPDATE_GOLDEN=1 生成后提交", path)
+				}
 				t.Fatalf("缺少快照 %s：先跑 UPDATE_GOLDEN=1 go test ./internal/cli/ -run TestJSONGolden 并提交", path)
 			}
 			var wantShape any
@@ -256,6 +261,7 @@ func TestShapeMatchEmptyArrays(t *testing.T) {
 		{"类型不同", "string", "number", false},
 		{"键不同", map[string]any{"a": "string"}, map[string]any{"b": "string"}, false},
 		{"多一个键", map[string]any{"a": "string"}, map[string]any{"a": "string", "b": "string"}, false},
+		{"null 不能冒充数组", []any{"string"}, "null", false},
 	}
 	for _, c := range cases {
 		if got := shapeMatch(c.want, c.got); got != c.ok {

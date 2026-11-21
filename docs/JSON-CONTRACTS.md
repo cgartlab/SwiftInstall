@@ -118,6 +118,7 @@
 + nil slice 输出 `null`，已修并由 `TestRunEmptyEnvironmentArrays` 锁住。
 
 **平台快照**：Windows 的清单多 `winget` 字段，快照按平台分文件（`*.windows.json`）。
+Windows 快照尚未提供——在 Windows 上跑测试会**显式 skip 并提示原因**（需要 Windows 机器生成），不会让开发者撞红。
 
 **`doctor` 的键已固定**：`package_manager` / `installed` / `toollists` 即使取不到值也输出
 `error: ""` 与零值，所以换机器不会改变形状。
