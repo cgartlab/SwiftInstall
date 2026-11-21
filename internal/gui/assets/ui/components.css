@@ -869,3 +869,23 @@ html[data-host="cloud"] .host-badge::before { background: var(--warn); }
 .plan-ic.on { background: var(--accent); color: var(--on-accent); }
 .plan-ic.off { background: var(--sunken); color: var(--faint); }
 .plan-desc { font-size: var(--fs-s); color: var(--muted); }
+
+/* ---------- 首启引导（空清单时的三步） ---------- */
+.onboarding { display: grid; gap: var(--s-3); padding: var(--s-6) 0 var(--s-4); }
+.onboarding .view-title { margin-bottom: var(--s-1); }
+.steps { display: grid; gap: 1px; margin: var(--s-2) 0 var(--s-3); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: var(--line); }
+.steps li { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-4); background: var(--surface); }
+.step-n {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.steps b { display: block; font-size: var(--fs-m); font-weight: 600; }
+.steps span:not(.step-n) { display: block; margin-top: 2px; font-size: var(--fs-s); color: var(--muted); }

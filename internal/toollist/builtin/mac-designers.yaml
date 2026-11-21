@@ -451,24 +451,21 @@ equivalences:
       license: oss
     free_tier_enough: true
     why: "CleanShot X 的开源平替，滚动截图、4K 录屏、GIF 均覆盖，日常使用免费版已足够。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://github.com/lzhgus/Capso]
     playbook:
       summary: "从 CleanShot X 迁移到 Capso（开源）"
-      data_fidelity: "截图/录屏产物是普通文件，不受影响；应用内的历史与偏好设置需手动处理。"
-      verified_at: "2026-11-05"
+      data_fidelity: "截图与录屏的产物是普通 PNG/JPG/MP4/GIF 文件，放在磁盘上就能继续用，不存在需要转换的工程格式；会留在原地的是 CleanShot X 自己的历史库、标注与云链接——Capso 没有对应的导入入口。CleanShot 的滚动长图、OCR 文本、贴图（Pin）与标注样式无法带走，只能在 Capso 里重新截。快捷键、保存目录与文件名模板属于应用偏好，需要在新应用里重设；GIF 与 4K 录制的编码参数也要重新选。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "备份旧历史（可选）"
-          detail: "如需保留 CleanShot X 内的历史，先在应用内导出为文件。"
+        - title: "导出要保留的截图与录屏"
+          detail: "在 CleanShot X 的 History 里把素材 Save As 到普通文件夹，确认落地为 PNG/MP4 而不是应用内引用。"
           source_url: https://cleanshot.com
-        - title: "安装 Capso"
-          detail: "brew install --cask lzhgus/tap/capso"
+        - title: "安装 Capso 并授权"
+          detail: "brew install --cask lzhgus/tap/capso；首次启动在系统设置 → 隐私与安全性里授予屏幕录制权限。"
           source_url: https://github.com/lzhgus/Capso
-        - title: "重设快捷键"
-          detail: "在 Capso 偏好设置中按原习惯配置截图 / 录屏快捷键。"
-          source_url: https://github.com/lzhgus/Capso
-        - title: "核对日常流程"
-          detail: "确认滚动截图、4K 录屏、GIF 是否覆盖你的用例。"
+        - title: "重设截图 / 录屏工作流"
+          detail: "在 Capso 设置里绑定截图与录屏快捷键、保存目录、GIF/4K 参数，再按滚动截图和 OCR 各走一遍。"
           source_url: https://github.com/lzhgus/Capso
 
   - from: ["Alfred", "alfred"]
@@ -479,24 +476,21 @@ equivalences:
       license: freemium
     free_tier_enough: true
     why: "Raycast 免费版已覆盖启动器、剪贴板、窗口管理与脚本命令，可替代 Alfred 多数付费功能。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.raycast.com/pricing, https://www.alfredapp.com/powerpack/]
     playbook:
       summary: "从 Alfred 迁移到 Raycast（免费版）"
-      data_fidelity: "Alfred 的 Workflow 与主题无法直接导入；需在 Raycast 用扩展/脚本重建，快捷键需重设。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Alfred 的 Workflow 是 .alfredworkflow 包（plist + 脚本），Raycast 没有导入入口，扩展要用 TypeScript/React 重写；主题 .alfredtheme 与自定义 Web Search 也要重建。能过去的是纯文本：Snippets 可以导出或逐条复制，再在 Raycast 里重新录入。快捷键、keyword 与 File Search 范围属于偏好设置，需要逐项重设；依赖 Alfred Powerpack 的 File Actions、Remote 与 Workflow 变量无法等价迁移。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "记录常用 Workflow 与快捷键"
-          detail: "把 Alfred 里常用的 Workflow、关键字与快捷键列出来。"
+        - title: "盘点并导出 Workflow"
+          detail: "Alfred Preferences → Workflows，记录常用 workflow 的 keyword、热键与依赖，右键 Export 留档 .alfredworkflow。"
           source_url: https://www.alfredapp.com/help/
-        - title: "安装 Raycast 并装扩展"
-          detail: "brew install --cask raycast；在 Store 里安装剪贴板 / 窗口 / 脚本等扩展。"
+        - title: "安装 Raycast 与常用扩展"
+          detail: "brew install --cask raycast；在 Raycast Store 安装 Clipboard History、Window Management、Script Commands。"
           source_url: https://www.raycast.com/store
-        - title: "重设快捷键"
-          detail: "在 Raycast 设置里按原习惯绑定热键。"
-          source_url: https://manual.raycast.com
-        - title: "核对核心流程"
-          detail: "确认启动器、剪贴板、窗口管理是否覆盖日常。"
+        - title: "重建快捷入口与片段"
+          detail: "Raycast Settings → Extensions 绑定热键，Snippets 里重新录入常用片段，脚本需求放进 Script Commands 目录。"
           source_url: https://manual.raycast.com
 
   - from: ["1Password", "1password"]
@@ -507,25 +501,22 @@ equivalences:
       license: oss
     free_tier_enough: true
     why: "开源、离线、跨平台，本地加密数据库；个人使用免费且数据完全自持。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://keepassxc.org]
     playbook:
       summary: "从 1Password 迁移到 KeePassXC（开源）"
-      data_fidelity: "可导出 1PUX/CSV；登录项与 TOTP 可迁移，附件与通行密钥可能需手工处理。"
-      verified_at: "2026-11-05"
+      data_fidelity: "1Password 可以导出为 1PUX（结构化，含登录项、备注、标签与 TOTP 种子）或 CSV（扁平，字段更少）；KeePassXC 的 Database → Import 支持 1PUX 与 CSV，登录项、分组、TOTP 与多数附件能过去。过不去的是通行密钥（passkeys）——1Password 不允许导出，只能在目标站重新注册；自定义字段、2FA 备份码与部分富文本要逐条补录。保管库共享、Watchtower 告警与云端回收站属于 1Password 服务端数据，不会迁移；导入后要立刻删掉明文导出文件。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 1Password 导出"
-          detail: "使用 File → Export，选择 1PUX 或 CSV 格式。"
+        - title: "在 1Password 导出 1PUX"
+          detail: "1Password → File → Export → 选账户，格式选 1PUX；CSV 只作兜底，存到离线目录。"
           source_url: https://support.1password.com/export/
-        - title: "在 KeePassXC 导入"
-          detail: "Database → Import，选择刚导出的 CSV。"
+        - title: "在 KeePassXC 导入并核对"
+          detail: "新建数据库并设主密码，Database → Import → 1Password Export（1PUX），在预览里核对分组与 TOTP。"
           source_url: https://keepassxc.org/docs/
-        - title: "核对 TOTP 与附件"
-          detail: "确认一次性密码与附件是否完整迁移。"
+        - title: "补通行密钥并清理明文"
+          detail: "对常用站点重新注册 passkey 并实际登录一次；完成后安全删除 1PUX/CSV 导出文件。"
           source_url: https://keepassxc.org/docs/
-        - title: "安全删除导出文件"
-          detail: "迁移完成后删除明文 CSV，避免泄露。"
-          source_url: https://support.1password.com/export/
 
   - from: ["Sketch", "sketch"]
     from_role: 界面设计
@@ -535,24 +526,21 @@ equivalences:
       license: freemium
     free_tier_enough: true
     why: "免费版即可完成个人与小型协作设计；重度依赖插件生态时再评估。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.figma.com/pricing/]
     playbook:
       summary: "把设计工作流从 Sketch 迁到 Figma 免费版"
-      data_fidelity: "Sketch 文件可直接导入 Figma；插件脚本与部分交互原型可能不完整。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Sketch 文件（.sketch）可以直接拖进 Figma 导入：画板转 Frame、页面保留、Symbol 转 Component，图层与文字内容能过去。会丢的是样式与交互：Figma 明确不保留 Sketch 的文字样式与颜色样式，必须重建；Sketch 的原型连线不会自动建立，要在 Prototype 面板重连；插件写入的元数据与依赖插件的动态内容不会带过来（Library 会导入成普通设计文件）。本地字体要先装到系统里，否则文字会回退。导入后建议先另存一个分支再改。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "备份 Sketch 源文件"
-          detail: "将文件另存 / 导出为 .sketch、PDF 或 SVG 作为备份。"
-          source_url: https://www.figma.com/help
+        - title: "把 .sketch 保存到本地"
+          detail: "Sketch → File → Save As，确认文件落在本地磁盘且为最新版本；只在 Sketch Cloud 的文件先下载。"
+          source_url: https://www.sketch.com/docs/
         - title: "在 Figma 导入"
-          detail: "Figma 支持直接导入 .sketch，检查图层与组件是否正确。"
-          source_url: https://help.figma.com
-        - title: "重建 Symbol / 样式"
-          detail: "把 Sketch 的 Symbol 对应为 Figma Components 与样式。"
-          source_url: https://help.figma.com
-        - title: "核对原型交互"
-          detail: "重新连接原型连线，确认动效与跳转一致。"
+          detail: "Figma 文件浏览器点 Import，或把 .sketch 拖进窗口；导入后核对页面、Frame 与 Component。"
+          source_url: https://help.figma.com/hc/en-us/articles/360040514273-Import-Sketch-files
+        - title: "重建样式与原型"
+          detail: "在 Figma 里重做颜色/文字样式，Prototype 面板重新连线；按功能找等价的 Figma 插件替换 Sketch 插件。"
           source_url: https://help.figma.com
 
   - from: ["Typora", "typora"]
@@ -563,25 +551,22 @@ equivalences:
       license: free
     free_tier_enough: true
     why: "免费个人使用，本地 Markdown；若只求简洁写作，Obsidian 免费版足够。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://obsidian.md/pricing, https://typora.io]
     playbook:
       summary: "把 Markdown 写作从 Typora 迁到 Obsidian（免费个人版）"
-      data_fidelity: "Markdown 文件可直接打开；主题与自定义 CSS 需重新配置。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Typora 直接编辑磁盘上的 .md 文件，没有私有工程格式，把文件所在文件夹在 Obsidian 里「打开文件夹作为库」即可继续写，正文、标题层级、表格、代码块、脚注、数学公式与 Mermaid 都能识别。会丢的是 Typora 的应用层配置：主题与自定义 CSS 不能直接套用（Obsidian 用自己的 CSS snippets），导出模板（PDF/Word 走 Pandoc）与图片上传设置（PicGo）要重配。若图片用相对路径或图床链接，注意保持目录结构或链接不变，否则会显示破图；[toc] 这类 Typora 专有写法要换成 Obsidian 的目录插件。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "定位 .md 文件"
-          detail: "Typora 直接编辑磁盘上的 .md 文件，找到所在文件夹。"
-          source_url: https://obsidian.md
-        - title: "作为库打开"
-          detail: "在 Obsidian 选择「打开文件夹作为库」，指向同一文件夹。"
+        - title: "定位 .md 与图片目录"
+          detail: "Typora 里打开的文件就在磁盘上，记下所在文件夹；图片若用相对路径，确认 images 目录一起保留。"
+          source_url: https://typora.io
+        - title: "在 Obsidian 作为库打开"
+          detail: "Obsidian → Open folder as vault，指向同一文件夹，等索引完成。"
           source_url: https://help.obsidian.md
-        - title: "纳入图片附件"
-          detail: "把图床 / 本地图片目录一并纳入库，避免链接失效。"
+        - title: "核对语法并重配导出"
+          detail: "检查图片、脚注、公式与 Mermaid；把 [toc] 换成目录插件，主题改用 CSS snippet，导出走 Export 或 Pandoc 插件。"
           source_url: https://help.obsidian.md
-        - title: "按需配置同步"
-          detail: "个人免费版无云同步，可自选 iCloud / WebDAV 等。"
-          source_url: https://obsidian.md/pricing
 
   - from: ["Sublime Text", "sublime-text"]
     from_role: 代码编辑
@@ -591,24 +576,21 @@ equivalences:
       license: free
     free_tier_enough: true
     why: "免费、插件生态更丰富，可替代 Sublime Text 的多数日常用途。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://code.visualstudio.com, https://www.sublimetext.com]
     playbook:
       summary: "用 VS Code（免费）替代 Sublime Text"
-      data_fidelity: "项目文件为普通文本；快捷键与主题需重设，插件需找对应扩展。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Sublime Text 的工程是 .sublime-project/.sublime-workspace（JSON 会话），VS Code 不读这两种文件，工程要用「打开文件夹」重建，多根目录可写进 .code-workspace。能过去的是文本与主题：.tmTheme 需转成扩展或手动挂载，键位可用 Sublime Text Keymap 扩展导入，代码片段要转成 VS Code 的 JSON snippet。会丢的是 Package Control 插件与构建系统——.sublime-build 要改写成 tasks.json，插件需找等价扩展；打开的文件与光标位置不会迁移。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "安装 VS Code"
-          detail: "brew install --cask visual-studio-code"
-          source_url: https://code.visualstudio.com
-        - title: "安装常用扩展"
-          detail: "按语言安装扩展（Go / Python / Prettier 等）。"
-          source_url: https://marketplace.visualstudio.com
-        - title: "迁移快捷键（可选）"
-          detail: "安装 Sublime 键位映射扩展，接近原来的手感。"
+        - title: "备份 Sublime 配置与工程"
+          detail: "Sublime → Preferences → Browse Packages，复制 User 下的 .sublime-keymap、.tmTheme 与 .sublime-project。"
+          source_url: https://www.sublimetext.com/docs/
+        - title: "安装 VS Code 并导入键位"
+          detail: "brew install --cask visual-studio-code；扩展市场装 Sublime Text Keymap and Settings Importer，按向导导入键位与设置。"
           source_url: https://marketplace.visualstudio.com/items?itemName=ms-vscode.sublime-keybindings
-        - title: "打开旧项目核对"
-          detail: "逐个项目确认构建与调试配置。"
+        - title: "重建构建任务与代码片段"
+          detail: "把 .sublime-build 改写成 .vscode/tasks.json，.sublime-snippet 转成 VS Code snippets JSON，逐个打开旧工程验证。"
           source_url: https://code.visualstudio.com/docs
 
   - from: ["Notion", "notion"]
@@ -619,22 +601,19 @@ equivalences:
       license: free
     free_tier_enough: true
     why: "Obsidian 本地优先、免费个人使用，数据在自己手上；若不需要云端协作，可换到本地 Markdown。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://obsidian.md/pricing]
     playbook:
       summary: "把笔记从 Notion 迁到 Obsidian（免费个人版）"
-      data_fidelity: "可把 Notion 页面导出为 Markdown/HTML；数据库(relation/rollup)与部分嵌入需手工重建。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Notion 可以 Settings → Export all workspace content 导出 Markdown & CSV，页面变成 .md、数据库变成 CSV、附件放在同级文件夹，Obsidian 用「打开文件夹作为库」即可读入正文与附件。会丢的是数据库语义：relation、rollup、formula 与看板/日历视图只剩 CSV 表，要在 Obsidian 里用 Dataview 或 Bases 重建；synced block、callout 与 Notion 内嵌会退化成链接或纯文本。页面层级变嵌套文件夹，特殊字符被替换，导入后抽查双链与图片路径。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 Notion 导出"
-          detail: "Settings → Export all workspace content，选择 Markdown & CSV。"
+        - title: "在 Notion 导出工作区"
+          detail: "Settings → Export all workspace content（单页用 ••• → Export），选 Markdown & CSV，勾选子页面与附件后解压 zip。"
           source_url: https://www.notion.com/help/export-your-content
-        - title: "在 Obsidian 作为库打开"
-          detail: "把导出文件夹放进 Obsidian 库，或用「打开文件夹作为库」指向它。"
+        - title: "在 Obsidian 打开导出目录"
+          detail: "Open folder as vault 指向解压目录，等待双链与附件索引完成。"
           source_url: https://help.obsidian.md
-        - title: "核对数据库与附件"
-          detail: "数据库视图与图片附件需检查，必要时重建。"
+        - title: "重建数据库视图"
+          detail: "逐个 CSV 核对列与行，用 Dataview 或 Bases 重做 relation/rollup 视图；修掉失效的嵌入与 callout。"
           source_url: https://help.obsidian.md
-        - title: "按需同步"
-          detail: "个人免费版无云同步，可选 iCloud / WebDAV 等。"
-          source_url: https://obsidian.md/pricing

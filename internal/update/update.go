@@ -1,9 +1,11 @@
-// Package update checks whether a newer SwiftInstall release exists on GitHub.
+// Package update checks whether a newer SwiftInstall release exists on GitHub,
+// and can download the matching macOS dmg with SHA256SUMS verification.
 //
 // It is the first piece of the distribution loop: the CLI (`sis update`) and
-// the GUI (`GET /api/update`) share one implementation, so "is there a new
-// version?" has exactly one answer. The check is read-only — it never
-// downloads or installs anything.
+// the GUI (`GET /api/update`) share one check implementation, so "is there a
+// new version?" has exactly one answer. Check is read-only; Download (see
+// download.go) fetches and verifies a file but never installs or replaces the
+// running application.
 package update
 
 import (

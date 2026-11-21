@@ -1,0 +1,341 @@
+package update
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// servingAsset is one file a fake release exposes both as metadata and as a
+// downloadable body.
+type servingAsset struct {
+	name string
+	body []byte
+}
+
+// newReleaseServer fakes GET /repos/o/r/releases/tags/{tag} plus the asset
+// downloads it advertises. Only the canonical tag path is served, so callers
+// passing the other "v" spelling exercise the fallback path.
+func newReleaseServer(t *testing.T, tag string, assets []servingAsset, seen *http.Header, paths *[]string) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	var ts *httptest.Server
+
+	mux.HandleFunc("/repos/o/r/releases/tags/"+tag, func(w http.ResponseWriter, r *http.Request) {
+		if seen != nil {
+			*seen = r.Header.Clone()
+		}
+		if paths != nil {
+			*paths = append(*paths, r.URL.Path)
+		}
+		type item struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		}
+		var out struct {
+			TagName string `json:"tag_name"`
+			Assets  []item `json:"assets"`
+		}
+		out.TagName = tag
+		for _, a := range assets {
+			out.Assets = append(out.Assets, item{
+				Name: a.name,
+				URL:  ts.URL + "/assets/" + url.PathEscape(a.name),
+			})
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	for _, a := range assets {
+		a := a
+		mux.HandleFunc("/assets/"+a.name, func(w http.ResponseWriter, r *http.Request) {
+			if paths != nil {
+				*paths = append(*paths, r.URL.Path)
+			}
+			_, _ = w.Write(a.body)
+		})
+	}
+
+	ts = httptest.NewServer(mux)
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+func sumsFor(name string, body []byte) []byte {
+	return []byte(sha256Hex(body) + "  " + name + "\n")
+}
+
+func noPartFiles(t *testing.T, dir string) {
+	t.Helper()
+	parts, err := filepath.Glob(filepath.Join(dir, "*.part"))
+	if err != nil {
+		t.Fatalf("glob .part: %v", err)
+	}
+	if len(parts) != 0 {
+		t.Errorf("leftover .part files: %v", parts)
+	}
+}
+
+func TestDownloadSuccess(t *testing.T) {
+	t.Setenv("GITHUB_TOKEN", "ghp_test")
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	dmg := bytes.Repeat([]byte("dmg-payload-"), 700)
+	var seen http.Header
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: dmg},
+		{name: "SHA256SUMS", body: sumsFor(name, dmg)},
+	}, &seen, nil)
+
+	dir := t.TempDir()
+	res, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", dir)
+	if err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	wantPath := filepath.Join(dir, name)
+	if res.Path != wantPath {
+		t.Errorf("Path = %q, want %q", res.Path, wantPath)
+	}
+	if res.Version != "v1.2.3" || res.Asset != name {
+		t.Errorf("Version/Asset = %q/%q", res.Version, res.Asset)
+	}
+	if res.SHA256 != sha256Hex(dmg) {
+		t.Errorf("SHA256 = %q, want %q", res.SHA256, sha256Hex(dmg))
+	}
+	if !res.Verified {
+		t.Error("Verified = false, want true")
+	}
+	got, err := os.ReadFile(wantPath)
+	if err != nil {
+		t.Fatalf("read downloaded file: %v", err)
+	}
+	if !bytes.Equal(got, dmg) {
+		t.Error("downloaded bytes differ from source")
+	}
+	noPartFiles(t, dir)
+
+	if auth := seen.Get("Authorization"); auth != "Bearer ghp_test" {
+		t.Errorf("Authorization = %q, want Bearer token", auth)
+	}
+	if accept := seen.Get("Accept"); accept != "application/vnd.github+json" {
+		t.Errorf("Accept = %q", accept)
+	}
+}
+
+func TestDownloadChecksumMismatchDeletesFile(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	dmg := bytes.Repeat([]byte("payload"), 100)
+	// A syntactically valid but wrong digest.
+	badSums := []byte(strings.Repeat("0", 64) + "  " + name + "\n")
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: dmg},
+		{name: "SHA256SUMS", body: badSums},
+	}, nil, nil)
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), ts.URL, "o/r", "v1.2.3", "arm64", dir)
+	if err == nil {
+		t.Fatal("want SHA256 mismatch error, got nil")
+	}
+	if !strings.Contains(err.Error(), "SHA256 校验失败") {
+		t.Errorf("error = %v, want SHA256 校验失败", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(statErr) {
+		t.Errorf("mismatched dmg should be deleted, stat err = %v", statErr)
+	}
+	noPartFiles(t, dir)
+}
+
+func TestDownloadMissingDMGAssets(t *testing.T) {
+	name := "sis-darwin-arm64"
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: []byte("cli binary")},
+		{name: "SHA256SUMS", body: []byte("deadbeef\n")},
+	}, nil, nil)
+
+	_, err := Download(context.Background(), ts.URL, "o/r", "v1.2.3", "arm64", t.TempDir())
+	if err == nil {
+		t.Fatal("want error when no dmg asset exists, got nil")
+	}
+	for _, want := range []string{"SwiftInstall-", name, "SHA256SUMS"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error = %v, want it to mention %q", err, want)
+		}
+	}
+}
+
+func TestDownloadMissingChecksumsAsset(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: []byte("payload")},
+	}, nil, nil)
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), ts.URL, "o/r", "v1.2.3", "arm64", dir)
+	if err == nil {
+		t.Fatal("want error when SHA256SUMS is absent, got nil")
+	}
+	if !strings.Contains(err.Error(), "SHA256SUMS") {
+		t.Errorf("error = %v, want SHA256SUMS", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(statErr) {
+		t.Errorf("no file should be written without a manifest, stat err = %v", statErr)
+	}
+}
+
+func TestDownloadMissingChecksumEntry(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: []byte("payload")},
+		{name: "SHA256SUMS", body: sumsFor("some-other-file", []byte("x"))},
+	}, nil, nil)
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), ts.URL, "o/r", "v1.2.3", "arm64", dir)
+	if err == nil {
+		t.Fatal("want error when the manifest has no entry, got nil")
+	}
+	if !strings.Contains(err.Error(), "没有") || !strings.Contains(err.Error(), name) {
+		t.Errorf("error = %v, want a missing-entry message naming %s", err, name)
+	}
+	if _, statErr := os.Stat(filepath.Join(dir, name)); !os.IsNotExist(statErr) {
+		t.Errorf("file must not be kept unverified, stat err = %v", statErr)
+	}
+}
+
+// TestDownloadTagWithAndWithoutV pins that the API tag lookup works whether the
+// caller passes "v1.2.3" or "1.2.3", including when the server only knows the
+// other spelling.
+func TestDownloadTagWithAndWithoutV(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		canonical string
+		input     string
+	}{
+		{"canonical v, input v", "v1.2.3", "v1.2.3"},
+		{"canonical v, input plain", "v1.2.3", "1.2.3"},
+		{"canonical plain, input plain", "1.2.3", "1.2.3"},
+		{"canonical plain, input v", "1.2.3", "v1.2.3"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assetName := "SwiftInstall-1.2.3-arm64.dmg"
+			dmg := []byte("payload-" + tc.input)
+			var paths []string
+			ts := newReleaseServer(t, tc.canonical, []servingAsset{
+				{name: assetName, body: dmg},
+				{name: "SHA256SUMS", body: sumsFor(assetName, dmg)},
+			}, nil, &paths)
+
+			res, err := Download(context.Background(), ts.URL, "o/r", tc.input, "arm64", t.TempDir())
+			if err != nil {
+				t.Fatalf("Download(%q): %v", tc.input, err)
+			}
+			if res.Version != tc.canonical {
+				t.Errorf("Version = %q, want canonical tag %q", res.Version, tc.canonical)
+			}
+			if len(paths) == 0 || !strings.Contains(paths[0], "/releases/tags/") {
+				t.Errorf("first request paths = %v, want a tag lookup", paths)
+			}
+		})
+	}
+}
+
+func TestDownloadAssetMatchIsCaseInsensitive(t *testing.T) {
+	name := "SwiftInstall-1.2.3-ARM64.DMG"
+	dmg := []byte("uppercase asset")
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: dmg},
+		{name: "SHA256SUMS", body: sumsFor(name, dmg)},
+	}, nil, nil)
+
+	res, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
+	if err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	if res.Asset != name || !res.Verified {
+		t.Errorf("Asset/Verified = %q/%v, want %q/true", res.Asset, res.Verified, name)
+	}
+}
+
+func TestDownloadDefaultDir(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	name := "SwiftInstall-1.2.3-amd64.dmg"
+	dmg := []byte("intel dmg")
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: dmg},
+		{name: "SHA256SUMS", body: sumsFor(name, dmg)},
+	}, nil, nil)
+
+	res, err := Download(context.Background(), ts.URL, "o/r", "v1.2.3", "amd64", "")
+	if err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	want := filepath.Join(home, "Downloads", name)
+	if res.Path != want {
+		t.Errorf("Path = %q, want %q", res.Path, want)
+	}
+	if _, err := os.Stat(want); err != nil {
+		t.Errorf("downloaded file missing: %v", err)
+	}
+}
+
+func TestDownloadRejectsBadArch(t *testing.T) {
+	for _, arch := range []string{"", "386", "x86_64"} {
+		if _, err := Download(context.Background(), "http://127.0.0.1:1", "o/r", "v1.0.0", arch, t.TempDir()); err == nil {
+			t.Errorf("arch %q: want error, got nil", arch)
+		}
+	}
+}
+
+func TestLookupChecksum(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	sum := sha256Hex([]byte("payload"))
+	manifest := strings.Join([]string{
+		"# comment line",
+		"",
+		"not-a-hash  " + name,
+		strings.ToUpper(sum) + " *./" + name,
+	}, "\r\n")
+
+	got, ok := lookupChecksum([]byte(manifest), name)
+	if !ok {
+		t.Fatal("lookupChecksum: want match, got none")
+	}
+	if got != sum {
+		t.Errorf("lookupChecksum = %q, want %q", got, sum)
+	}
+	if _, ok := lookupChecksum([]byte(manifest), "other.dmg"); ok {
+		t.Error("lookupChecksum matched an unrelated file")
+	}
+}
+
+// TestDownloadResultJSONShape locks the wireshape consumed by `--format json`.
+func TestDownloadResultJSONShape(t *testing.T) {
+	b, err := json.Marshal(DownloadResult{
+		Version: "v1.2.3", Path: "/tmp/x.dmg", Asset: "x.dmg", SHA256: "abc", Verified: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"version":"v1.2.3"`, `"path":"/tmp/x.dmg"`, `"asset":"x.dmg"`, `"sha256":"abc"`, `"verified":true`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("JSON %s missing %s", b, want)
+		}
+	}
+}

@@ -355,21 +355,21 @@ equivalences:
       license: oss
     free_tier_enough: true
     why: "Bruno 开源、离线优先，集合以文件保存在仓库里；Postman 的云端与协作限制在免费版上可被绕过。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.usebruno.com]
     playbook:
       summary: "从 Postman 迁移到 Bruno（开源 API 客户端）"
-      data_fidelity: "可导入 Postman Collection v2.1 与 Environment；测试脚本与部分变量需手动调整。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Postman 的 Collection v2.1 JSON 与 Environment 文件可以在 Bruno 里 Collection → Import 直接导入，请求、文件夹结构、URL、headers、params 与普通环境变量能过去。过不去的是 Postman 的运行逻辑：pre-request / test 脚本基于 pm.* API，Bruno 用自家的 bru 脚本，导入后要逐个跑一遍，复杂断言与变量赋值需改写；OAuth2 授权、证书、cookie 与动态变量也要重配。Postman 云端的工作区、Mock Server、Monitor 与团队共享数据留在原账号。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 Postman 导出"
-          detail: "导出 Collection 为 v2.1 JSON，并单独导出 Environment。"
-          source_url: https://learning.postman.com/docs/getting-started/importing-and-exporting/exporting-data/
+        - title: "在 Postman 导出集合与环境"
+          detail: "集合 → ⋯ → Export，格式选 Collection v2.1；Environments → ⋯ → Export 单独导出环境 JSON。"
+          source_url: https://learning.postman.com/docs/
         - title: "在 Bruno 导入"
-          detail: "Collection → Import，选择 Postman Collection / Environment 文件。"
+          detail: "Collections → Import Collection，选 Postman Collection 与环境文件；导入后确认文件夹层级与 baseUrl。"
           source_url: https://docs.usebruno.com
-        - title: "核对请求与变量"
-          detail: "确认鉴权、环境变量与前置脚本可用。"
+        - title: "核对请求与脚本"
+          detail: "逐个请求 Send，检查鉴权、变量与断言；把 pm.* 脚本按 Bruno 的 bru 语法改写后重跑。"
           source_url: https://docs.usebruno.com
 
   - from: ["TablePlus", "tableplus"]
@@ -380,19 +380,19 @@ equivalences:
       license: oss
     free_tier_enough: true
     why: "DBeaver 社区版开源、跨库，覆盖日常查询与管理，免费即可用。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://dbeaver.io]
     playbook:
       summary: "从 TablePlus 迁移到 DBeaver Community（开源数据库工具）"
-      data_fidelity: "数据库连接与数据在服务器端，不受影响；本地连接配置与常用查询需重建。"
-      verified_at: "2026-11-05"
+      data_fidelity: "数据库与表数据都在服务器上，换客户端不影响数据本身；会丢的是本机这一侧的配置：TablePlus 的连接（主机、端口、库名、账号、SSL 模式）存在本地偏好里，DBeaver 没有对应导入入口，只能按记录重建；保存的查询、标签页与自定义快捷键也不会迁移。能过去的是 SQL 文本与导出文件——TablePlus 里可把结果导出 CSV/JSON，再在 DBeaver 导入或直接执行原 SQL。DBeaver 走 JDBC，驱动与 SSL 参数要重新填一遍。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "记录连接信息"
-          detail: "记下主机、端口、库名与账号（TablePlus 连接设置里可见）。"
-          source_url: https://tableplus.com/blog/
+        - title: "记录连接参数与常用查询"
+          detail: "在 TablePlus 连接窗口抄下 Host、Port、Database、User 与 SSL 模式，常用查询另存为 .sql 文件。"
+          source_url: https://tableplus.com
         - title: "在 DBeaver 新建连接"
-          detail: "Database → New Connection，按数据库类型填入同样参数。"
+          detail: "Database → New Database Connection，选数据库类型并填入同样参数；首次连接按提示下载 JDBC 驱动。"
           source_url: https://dbeaver.com/docs/
-        - title: "迁移常用 SQL"
-          detail: "把常用查询存为 DBeaver 的 SQL 脚本。"
+        - title: "迁移查询与结果文件"
+          detail: "在 SQL 编辑器打开 .sql 执行，结果用 Export Results 导 CSV/JSON 留档，再逐条核对行数。"
           source_url: https://dbeaver.com/docs/

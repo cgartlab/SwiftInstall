@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- **P2 分发闭环（Round 04）**：`sis update --download` 下载对应架构 dmg 并用同一 release 的 `SHA256SUMS` 校验（`.part` 临时文件、校验失败删除、资产缺失列出可用项），与 `--fail-if-outdated` 互斥；界面新增首启三步引导（体检 → 挑清单 → 安装），空清单时隐藏筛选栏。14 组旧 Playbook 返工到 214–295 字并区分同源重复的受众视角。**已知外部依赖**：GitHub 现有 `v0.4.0` 无 dmg 资产，下载链路需下一个用新工作流产出的 tag 才能端到端验证。
+
+
 - **P1 内容可信化完成（Round 03）**：清单达 **12 份 / 252 条 / 47 组平替**，**Playbook 覆盖 47/47**，其中本轮新增的 33 组明确"什么数据能过去、什么过不去"（如 Lightroom 的 `.lrcat`、Parallels 的 `.pvm`、云盘占位符静默丢文件）。新增 `internal/update` + `sis update` + `GET /api/update`（semver 含预发布、`--fail-if-outdated`、`/api/update` 405/502），界面新增「检查应用更新」。修复第二轮 QA 的 P2/P3：VLC/yt-dlp 隐私纠正、12 组平替补 `free_tier_enough` 并升级为平替必填、Raycast/Itsycal license 统一、Ice 源站、XnViewMP 商用说明、未知 id 文案统一、空切片输出 `[]`。
 
 - **新增 `sis toollist tokens`**：并发核验 Homebrew token 是否真实可装（missing / disabled / deprecated），配定时 CI（每周一 + 手动）。一上线即抓出 4 个装不上的条目（`davinci-resolve` 已删除、`obs-studio` 改名 `obs`、`darktable` 被禁用、`homebrew` 自我循环），已全部修复。

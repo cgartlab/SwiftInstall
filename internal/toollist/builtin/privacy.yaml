@@ -295,21 +295,21 @@ equivalences:
       license: free
     free_tier_enough: true
     why: "Firefox 免费开源、隐私控制更强；日常浏览与扩展够用。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.mozilla.org/firefox/]
     playbook:
       summary: "从 Chrome 迁移到 Firefox（免费 / 开源）"
-      data_fidelity: "书签与密码可导入；扩展需在 Firefox 重新安装。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Chrome 的书签、历史、密码、地址自动填充与搜索引擎可以由 Firefox 的导入向导直接接管，书签也可用 HTML 备份、密码用 CSV 备份作为兜底。会丢的是扩展与站点数据：Chrome 扩展需要逐个在 Firefox 扩展商店找等价替代（Manifest V3 差异可能让部分扩展不可用），扩展里的设置、保存在 Chrome 本地存储的网页数据（登录态、IndexedDB）与已安装的 PWA 不会跟着走。支付方式与 Google 账号同步数据也不会迁移；导入后要逐站重登，并检查密码 CSV 是否已安全删除。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 Chrome 导出"
-          detail: "书签管理器 → 导出书签为 HTML；密码在设置里导出 CSV。"
+        - title: "在 Chrome 导出书签与密码"
+          detail: "Chrome → 书签管理器 → ⋯ → 导出书签为 HTML；Settings → Autofill and passwords → Password Manager → ⋯ → Export passwords 存 CSV。"
           source_url: https://support.google.com/chrome/answer/96816
         - title: "在 Firefox 导入"
-          detail: "书签 → 管理书签 → 导入；密码 → 设置 → 隐私与安全 → 导入。"
+          detail: "Firefox → File → Import from Another Browser（或 Settings → General → Import Browser Data），勾选书签、历史、密码与自动填充。"
           source_url: https://support.mozilla.org/kb/import-bookmarks-data-another-browser
-        - title: "重装常用扩展"
-          detail: "在 Firefox 扩展商店安装等价扩展，核对同步。"
+        - title: "重装扩展并清理导出"
+          detail: "在 addons.mozilla.org 找等价扩展重装并重配；逐站登录确认后删除明文密码 CSV。"
           source_url: https://addons.mozilla.org
   - from: ["LastPass", "lastpass"]
     from_role: 密码管理
@@ -319,19 +319,19 @@ equivalences:
       license: oss
     free_tier_enough: true
     why: "KeePassXC 开源离线、本地加密，免费且数据自持。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://keepassxc.org]
     playbook:
       summary: "从 LastPass 迁移到 KeePassXC（开源）"
-      data_fidelity: "可导出 CSV 再导入；TOTP 与附件需手工核对。"
-      verified_at: "2026-11-05"
+      data_fidelity: "LastPass 只能导出明文 CSV（Advanced Options → Export），字段是 url、username、password、extra、name、grouping、fav；KeePassXC 用 Database → Import → CSV 并做列映射，登录项、备注与分组能过去。会丢的是 CSV 装不下的东西：附件、TOTP 种子、密码历史、共享文件夹与紧急联系人都不在导出里，需要逐条手动补（TOTP 可能要在各站点重新绑定）；安全笔记的富文本会退化成纯文本。LastPass 的保险库同步与共享权限属于服务端数据，不会迁移。导入后务必安全删除明文 CSV。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 LastPass 导出"
-          detail: "Advanced Options → Export，导出 CSV。"
+        - title: "在 LastPass 导出 CSV"
+          detail: "LastPass 网页版 → Account Settings → Advanced Options → Export，输入主密码导出 CSV，存到离线加密位置。"
           source_url: https://support.lastpass.com
         - title: "在 KeePassXC 导入"
-          detail: "Database → Import → CSV，核对条目。"
+          detail: "新建数据库 → Database → Import → CSV，按向导映射 url/username/password/name/grouping 列。"
           source_url: https://keepassxc.org/docs/
-        - title: "删除明文 CSV"
-          detail: "迁移完成后安全删除导出的 CSV。"
+        - title: "补 TOTP 与附件并清理"
+          detail: "对开 2FA 的站点重新绑定 TOTP，把 LastPass 附件手动下载挂到条目，最后安全删除 CSV。"
           source_url: https://keepassxc.org/docs/

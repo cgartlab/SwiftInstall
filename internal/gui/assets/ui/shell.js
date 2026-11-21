@@ -236,6 +236,9 @@
   function renderLibrary() {
     const host = $("#libList");
     if (!host) return;
+    // 没有清单时，筛选栏没有意义——隐藏它，让首启引导成为唯一焦点。
+    const filterBar = $("#view-library .listbar");
+    if (filterBar) filterBar.style.display = S.packages.length ? "" : "none";
     const skeleton = () => {
       host.innerHTML = Array.from({ length: 6 }).map(() =>
         `<div class="skeleton-row"><span class="skeleton"></span><span class="skeleton" style="width:38%"></span></div>`).join("");
@@ -244,13 +247,31 @@
     // 优先级：加载中 → 真空态 → 无匹配（避免"先闪一下没结果"）
     if (!S.stateLoaded) { skeleton(); return; }
     if (!S.packages.length) {
-      host.innerHTML = `<div class="empty">
-        <strong>清单还是空的</strong>
-        <p>去「发现」挑一份精选清单，或导入你自己的清单文件。</p>
-        <button class="btn btn-primary" id="goDiscover">去发现</button>
+      // 首启：给出三步路径，而不是一句"去发现"。三步是真实顺序，所以用编号。
+      host.innerHTML = `<div class="onboarding">
+        <h2 class="view-title">先花两分钟，把该装的挑出来</h2>
+        <p class="view-sub">不用先懂包管理器。三步走完，你会得到一份属于自己的软件清单。</p>
+        <ol class="steps">
+          <li><span class="step-n">1</span>
+            <div><b>体检这台机器</b><span>看看已经装了什么、哪些有免费平替。只读，不改动任何东西。</span></div></li>
+          <li><span class="step-n">2</span>
+            <div><b>挑一份清单</b><span>12 份精选，只收免费或开源、免费版够用的工具。</span></div></li>
+          <li><span class="step-n">3</span>
+            <div><b>勾选并安装</b><span>回到这里勾选，一次装完；装完可以直接卸载不想要的。</span></div></li>
+        </ol>
+        <div class="listbar" style="padding-top:0">
+          <button class="btn btn-primary" id="goDiscover">去挑清单</button>
+          <button class="btn" id="goScan">先体检</button>
+          <span class="toolbar-spacer"></span>
+          <label class="btn btn-ghost" style="cursor:pointer">导入清单<input id="importOnboard" type="file" accept=".yaml,.yml,.txt" hidden></label>
+        </div>
       </div>`;
       const b = $("#goDiscover");
       if (b) b.onclick = () => go("discover", 1);
+      const sc = $("#goScan");
+      if (sc) sc.onclick = () => go("scan", 1);
+      const im = $("#importOnboard");
+      if (im) im.onchange = importCatalog;
       updateSelBar();
       return;
     }

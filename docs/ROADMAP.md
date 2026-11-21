@@ -78,8 +78,8 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 |---|---|
 | ad-hoc 签名 + 公证**不做**，改为分发说明 | 首次打开步骤（右键打开 / 系统设置放行）写在下载页与 dmg 内 README，实测走一遍 |
 | dmg + GitHub Releases + `SHA256SUMS` | 下载后 `shasum -c` 通过 |
-| 自动更新（GitHub `releases/latest` + SHA256 校验） | ✅ **检查已完成**（`sis update` / `/api/update`，Round 03）；下载+校验+替换待做 |
-| 首启引导（3 步：体检 → 选题 → 装） | 新用户 2 分钟内完成第一次安装 |
+| 自动更新（GitHub `releases/latest` + SHA256 校验） | ✅ 检查（Round 03）+ 下载与 SHA256 校验（Round 04）；**端到端验证依赖下一个含 dmg 的 tag**。自动替换不做（只指路） |
+| 首启引导（3 步：体检 → 选题 → 装） | ✅ 已完成（Round 04，空清单时显示三步，`web-onboarding.png`）；干净机器验收待做 |
 | Homebrew cask（自建 tap） | `brew install --cask` 可用；cask 内注明未公证 |
 
 **门槛**：在一台**干净的 Mac** 上，按下载页说明从零装好并完成一次体检，
