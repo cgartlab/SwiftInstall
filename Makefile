@@ -9,7 +9,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli dmg tokens clean
+.PHONY: app cli dmg tokens verify-release clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -32,6 +32,10 @@ dmg: app
 	  -ov -format UDZO "dist/SwiftInstall-$(VERSION)-$(ARCH).dmg" >/dev/null
 	@rm -rf dist/dmgroot
 	@echo "built: dist/SwiftInstall-$(VERSION)-$(ARCH).dmg ($$(du -h dist/SwiftInstall-$(VERSION)-$(ARCH).dmg | cut -f1))"
+
+verify-release:
+	@if [ -z "$(TAG)" ]; then echo '用法: make verify-release TAG=v0.4.1'; exit 2; fi
+	./scripts/verify-release.sh "$(TAG)" --download
 
 tokens:
 	go run ./cmd/sis toollist tokens

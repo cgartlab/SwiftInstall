@@ -29,16 +29,17 @@
     keka: "keka", "imageoptim": "imageoptim", inkscape: "inkscape", gimp: "gimp",
   };
 
-  const LIC = { oss: "开源", free: "免费", freemium: "免费版", paid: "付费" };
+  const LIC = { oss: "license.oss", free: "license.free", freemium: "license.freemium", paid: "license.paid" };
+  const licLabel = (v) => (LIC[v] ? t(LIC[v]) : "");
 
   // 许可徽标：唯一出口。"够不够用"是产品判断，不能只在一个界面显示。
   function licenseChip(it) {
     if (it.license === "freemium") {
-      if (it.free_tier_enough === true) return '<span class="chip">免费版够用</span>';
-      if (it.free_tier_enough === false) return '<span class="chip chip-warn">免费版受限</span>';
-      return '<span class="chip chip-accent">免费版</span>';
+      if (it.free_tier_enough === true) return `<span class="chip">${esc(t("license.freemiumEnough"))}</span>`;
+      if (it.free_tier_enough === false) return `<span class="chip chip-warn">${esc(t("license.freemiumLimited"))}</span>`;
+      return `<span class="chip chip-accent">${esc(t("license.freemium"))}</span>`;
     }
-    const l = LIC[it.license];
+    const l = licLabel(it.license);
     return l ? `<span class="chip chip-accent">${esc(l)}</span>` : "";
   }
 
@@ -52,14 +53,14 @@
     return Math.round((t - d) / 86400000);
   }
 
-  const KIND = { cask: "应用", formula: "命令行", winget: "应用" };
+  const KIND = { cask: "kind.app", formula: "kind.cli", winget: "kind.app" };
 
   async function api(path, opts) {
     const r = await fetch(path, opts);
     const ct = r.headers.get("content-type") || "";
     const body = ct.includes("json") ? await r.json() : await r.text();
     if (!r.ok) {
-      const err = new Error((body && body.error) || `请求失败（${r.status}）`);
+      const err = new Error((body && body.error) || t("error.requestFailed", { status: r.status }));
       err.body = body;
       throw err;
     }
@@ -178,7 +179,7 @@
       renderLibrary();
       updateSub();
     } catch (e) {
-      $("#libList").innerHTML = `<div class="empty"><strong>读不到清单</strong><p>${esc(e.message)}</p></div>`;
+      $("#libList").innerHTML = `<div class="empty"><strong>${t("empty.stateFailed.title")}</strong><p>${esc(e.message)}</p></div>`;
     }
   }
 
@@ -191,7 +192,7 @@
       updateSub();
       if (S.detailId && $("#detailCol") && !$("#detailCol").hidden) openDetail(S.detailId);
     } catch (e) {
-      toast("读取安装状态失败：" + e.message);
+      toast(t("toast.statusFailed", { msg: e.message }));
     }
   }
 
@@ -219,7 +220,7 @@
       renderDiscover();
       if (S.view === "share") renderShare();
     } catch (e) {
-      toast("读取清单失败：" + e.message);
+      toast(t("toast.catalogFailed", { msg: e.message }));
     }
   }
 
@@ -287,7 +288,7 @@
 
     const groups = new Map();
     list.forEach((p) => {
-      const c = p.category || "未分类";
+      const c = p.category || t("category.none");
       if (!groups.has(c)) groups.set(c, []);
       groups.get(c).push(p);
     });
@@ -298,11 +299,11 @@
       items.forEach((p) => {
         const on = !!S.installed[p.id];
         html += `<div class="row" data-id="${esc(p.id)}" role="button" tabindex="0" aria-selected="${String(p.id === S.detailId)}">
-          <input type="checkbox" ${S.selected.has(p.id) ? "checked" : ""} aria-label="选择 ${esc(p.id)}">
+          <input type="checkbox" ${S.selected.has(p.id) ? "checked" : ""} aria-label="${esc(t("action.selectItem", { name: p.id }))}">
           ${icon(ICONS[p.id], p.id)}
           <span class="row-main">
             <span class="row-name">${esc(p.id)}</span>
-            ${p.kind === "cask" || p.kind === "winget" ? `<span class="chip row-kind">${esc(KIND[p.kind])}</span>` : ""}
+            ${p.kind === "cask" || p.kind === "winget" ? `<span class="chip row-kind">${esc(t(KIND[p.kind]))}</span>` : ""}
           </span>
           <span class="pill ${on ? "pill-on" : "pill-off"}"><span class="dot"></span>${on ? t("status.installed") : t("status.missing")}</span>
         </div>`;
@@ -375,7 +376,7 @@
 
     S.detailId = id;
     col.hidden = false;
-    col.setAttribute("aria-label", id + " 详情");
+    col.setAttribute("aria-label", t("detail.aria", { name: id }));
     $(".main").classList.add("detail-open");
     $$("#libList .row").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.id === id)));
 
@@ -384,23 +385,23 @@
         ${icon(ICONS[id], id)}
         <div style="flex:1;min-width:0">
           <div class="drawer-title">${esc(id)}</div>
-          <div class="view-sub">${esc(p.category || "未分类")}</div>
+          <div class="view-sub">${esc(p.category || t("category.none"))}</div>
         </div>
-        <button class="btn btn-ghost btn-icon" data-close aria-label="关闭详情">
+        <button class="btn btn-ghost btn-icon" data-close aria-label="${t("detail.close")}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
       <div class="drawer-body">
         <dl class="kv">
-          <dt>安装方式</dt><dd>${esc(KIND[p.kind] || "自动")}</dd>
-          <dt>状态</dt><dd>${on ? t("status.installed") : t("status.missing")}</dd>
+          <dt>${t("detail.kind")}</dt><dd>${esc(KIND[p.kind] ? t(KIND[p.kind]) : t("detail.auto"))}</dd>
+          <dt>${t("detail.status")}</dt><dd>${on ? t("status.installed") : t("status.missing")}</dd>
         </dl>
-        <div id="detailInfo" class="view-sub">正在读取详情…</div>
+        <div id="detailInfo" class="view-sub">${t("detail.loading")}</div>
       </div>
       <div class="drawer-foot">
-        <button class="btn" data-close>关闭</button>
+        <button class="btn" data-close>${t("common.close")}</button>
         <span class="toolbar-spacer"></span>
-        <button class="btn btn-primary" id="detailAct">${on ? "卸载" : "安装"}</button>
+        <button class="btn btn-primary" id="detailAct">${on ? t("detail.uninstall") : t("detail.install")}</button>
       </div>`;
 
     $$("[data-close]", col).forEach((b) => (b.onclick = closeDetail));
@@ -414,12 +415,12 @@
       if (!box) return;
       const rows = [];
       if (info.desc) rows.push(`<p>${esc(info.desc)}</p>`);
-      if (info.version) rows.push(`<dl class="kv"><dt>版本</dt><dd class="mono">${esc(info.version)}</dd></dl>`);
-      if (info.homepage) rows.push(`<a href="${esc(info.homepage)}" target="_blank" rel="noopener">项目主页</a>`);
-      box.innerHTML = rows.join("") || `<span class="view-sub">这个包没有更多信息。</span>`;
+      if (info.version) rows.push(`<dl class="kv"><dt>${t("detail.version")}</dt><dd class="mono">${esc(info.version)}</dd></dl>`);
+      if (info.homepage) rows.push(`<a href="${esc(info.homepage)}" target="_blank" rel="noopener">${t("detail.homepage")}</a>`);
+      box.innerHTML = rows.join("") || `<span class="view-sub">${t("detail.noInfo")}</span>`;
     } catch (e) {
       const box = $("#detailInfo");
-      if (box) box.innerHTML = `<span class="view-sub">详情暂时取不到（${esc(e.message)}）。不影响安装。</span>`;
+      if (box) box.innerHTML = `<span class="view-sub">${esc(t("detail.infoFailed", { msg: e.message }))}</span>`;
     }
   }
 
@@ -432,7 +433,7 @@
     const dock = document.createElement("div");
     dock.className = "progress-dock";
     dock.innerHTML = `
-      <div class="pd-head"><span id="pdTitle">${action === "install" ? "正在安装" : "正在卸载"}</span>
+      <div class="pd-head"><span id="pdTitle">${action === "install" ? t("run.installing") : t("run.uninstalling")}</span>
         <span class="num" id="pdCount">0 / ${ids.length}</span></div>
       <div class="bar"><i id="pdBar"></i></div>
       <div class="pd-list" id="pdList"></div>`;
@@ -468,32 +469,32 @@
       S.running = false;
       bar.style.transform = "scaleX(1)";
       if (d.error) {
-        $("#pdTitle", dock).textContent = "执行失败";
-        toast("执行失败：" + d.error);
+        $("#pdTitle", dock).textContent = t("run.failedTitle");
+        toast(t("toast.runFailed", { msg: d.error }));
       } else {
         const failN = d.failed != null ? d.failed : failed;
         $("#pdTitle", dock).textContent = failN > 0
-          ? `完成，${failN} 个失败`
-          : (action === "install" ? "安装完成" : "卸载完成");
+          ? t("run.partial", { n: failN })
+          : (action === "install" ? t("run.installDone") : t("run.uninstallDone"));
       }
       const close = document.createElement("button");
       close.className = "btn btn-sm";
-      close.textContent = "收起";
+      close.textContent = t("run.collapse");
       close.style.marginTop = "var(--s-2)";
       close.onclick = () => dock.remove();
       dock.appendChild(close);
       S.selected.clear();
       updateSelBar();
       loadStatus();
-      toast(action === "install" ? `已处理 ${done} 个软件` : `已卸载 ${done} 个软件`);
+      toast(action === "install" ? t("toast.installed", { n: done }) : t("toast.uninstalled", { n: done }));
       setTimeout(() => { if (dock.parentNode) dock.remove(); }, 6000);
     });
     es.onerror = () => {
       es.close();
       S.running = false;
       updateSelBar();
-      $("#pdTitle", dock).textContent = "执行中断";
-      toast("执行中断，请检查日志");
+      $("#pdTitle", dock).textContent = t("run.interrupted");
+      toast(t("toast.interrupted"));
       setTimeout(() => { if (dock.parentNode) dock.remove(); }, 4000);
     };
   }
@@ -508,8 +509,8 @@
     const stale = staleItems + staleEqs;
     const card = document.querySelector(`.cat-card[data-cat="${c.id}"] .cat-meta`);
     if (!card) return;
-    card.textContent = `${(c.items || []).length} 款，平替 ${(c.equivalences || []).length} 组` +
-      (stale ? `，${stale} 项待复核` : "");
+    card.textContent = t("discover.cardMeta", { n: (c.items || []).length, m: (c.equivalences || []).length }) +
+      (stale ? t("discover.cardStale", { n: stale }) : "");
   }
 
   async function renderDiscover() {
@@ -519,7 +520,7 @@
       if (S.catalogsError) {
         grid.innerHTML = `<div class="empty">
           <strong>${t("empty.catalogsFailed.title")}</strong><p>${esc(S.catalogsError)}</p>
-          <button class="btn" id="catRetry">重试</button></div>`;
+          <button class="btn" id="catRetry">${t("common.retry")}</button></div>`;
         const r = $("#catRetry");
         if (r) r.onclick = () => { S.catalogsError = ""; S.catalogsLoaded = false; loadCatalogs(); };
         return;
@@ -541,7 +542,7 @@
     grid.innerHTML = S.catalogs.map((c) => `
       <button class="cat-card" data-cat="${esc(c.id)}" aria-selected="${String(c.id === S.catalogId)}">
         <span class="cat-title">${esc(c.title)}</span>
-        <span class="cat-meta num">${c.items} 款，平替 ${c.equivalences} 组${c.stale ? `，${c.stale} 项待复核` : ""}</span>
+        <span class="cat-meta num">${esc(t("discover.cardMeta", { n: c.items, m: c.equivalences }) + (c.stale ? t("discover.cardStale", { n: c.stale }) : ""))}</span>
       </button>`).join("");
     $$(".cat-card", grid).forEach((b) => (b.onclick = () => loadCatalog(b.dataset.cat)));
 
@@ -553,7 +554,7 @@
     const c = S.catalog;
     const byCat = new Map();
     (c.items || []).forEach((it) => {
-      const k = it.category || "其他";
+      const k = it.category || t("category.other");
       if (!byCat.has(k)) byCat.set(k, []);
       byCat.get(k).push(it);
     });
@@ -562,13 +563,13 @@
       items += `<div class="group-head">${esc(cat)}<span class="count num">${arr.length}</span></div><div class="stagger">`;
       arr.forEach((it) => {
         const meta = [];
-        if (it.alternative_to) meta.push(`平替 ${esc(it.alternative_to)}`);
+        if (it.alternative_to) meta.push(esc(t("discover.alternativeTo", { name: it.alternative_to })));
         if (it.maintenance === "slow" || it.maintenance === "dormant") {
-          meta.push(it.maintenance === "dormant" ? "已停更" : "更新放缓");
+          meta.push(esc(it.maintenance === "dormant" ? t("discover.dormant") : t("discover.slow")));
         }
-        if (it.privacy === "local-only") meta.push("仅本地");
-        else if (it.privacy === "cloud-required") meta.push("依赖云端");
-        if (it.verified_at) meta.push(`核验 ${esc(String(it.verified_at).slice(0, 7))}`);
+        if (it.privacy === "local-only") meta.push(esc(t("discover.localOnly")));
+        else if (it.privacy === "cloud-required") meta.push(esc(t("discover.cloudRequired")));
+        if (it.verified_at) meta.push(esc(t("discover.verified", { date: String(it.verified_at).slice(0, 7) })));
 
         const stale = verifiedDays(it.verified_at) > 365;
 
@@ -577,7 +578,7 @@
           <div>
             <div class="item-name">${esc(it.name)}
               ${licenseChip(it)}
-              ${stale ? '<span class="chip chip-warn">待复核</span>' : ""}
+              ${stale ? `<span class="chip chip-warn">${esc(t("common.stale"))}</span>` : ""}
             </div>
             <div class="item-why">${esc(it.why || "")}</div>
             ${meta.length ? `<div class="item-meta-row">${meta.map((m) => `<span class="item-meta">${m}</span>`).join("")}</div>` : ""}
@@ -598,7 +599,7 @@
         <button class="btn btn-primary" id="catAsPreset">${t("action.setAsPreset")}</button>
         <button class="btn" id="catScan">${t("action.scanCatalog")}</button>
         <button class="btn" id="catDecide">${t("action.decideCatalog")}</button>
-        <a class="btn" href="/api/toollist/export?toollist=${encodeURIComponent(c.id)}" download>导出</a>
+        <a class="btn" href="/api/toollist/export?toollist=${encodeURIComponent(c.id)}" download>${t("action.export")}</a>
         <span class="toolbar-spacer"></span>
         <label class="btn" style="cursor:pointer">${t("action.import")}<input id="importFile" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>
@@ -629,11 +630,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: c.id, packages }),
       });
-      toast(`已设为安装清单（${r.total} 个）`);
+      toast(t("toast.presetSaved", { n: r.total }));
       await loadState();
       go("library", 0);
     } catch (e) {
-      toast("保存失败：" + e.message);
+      toast(t("toast.saveFailed", { msg: e.message }));
     }
   }
 
@@ -643,16 +644,18 @@
     try {
       const text = await file.text();
       const r = await api("/api/toollist/import", { method: "POST", headers: { "Content-Type": "application/x-yaml" }, body: text });
-      toast(`已导入 ${r.title || r.id}（${r.items} 款）`);
+      toast(t("toast.imported", { title: r.title || r.id, n: r.items }));
       await loadCatalogs();
       await loadCatalog(r.id);
     } catch (e) {
       const ps = (e.body && e.body.problems) || [];
       if (ps.length) {
-        const head = ps.slice(0, 3).map((p) => `${p.where}: ${p.msg}`).join("；");
-        toast(`导入被拒绝：${head}${ps.length > 3 ? ` 等 ${ps.length} 处` : ""}`);
+        const head = ps.slice(0, 3).map((p) => `${p.where}: ${p.msg}`).join(t("common.problemSep"));
+        toast(t("toast.importRejected", {
+          msg: head + (ps.length > 3 ? t("toast.importMore", { n: ps.length }) : ""),
+        }));
       } else {
-        toast("导入失败：" + e.message);
+        toast(t("toast.importFailed", { msg: e.message }));
       }
     }
   }
@@ -666,16 +669,16 @@
     host.innerHTML = `
       <div class="scan-idle">
         <div class="scan-idle-copy">
-          <h2>先看看这台机器装了什么。</h2>
-          <p>扫描已安装的软件，按授权、免费版范围、维护情况这些可核验的维度给出评价，并指出能换成哪个免费平替。全程本地完成。</p>
-          <button class="btn btn-lg btn-primary" id="scanStart">开始体检</button>
-          <span class="view-sub">约几秒钟，不改动、不卸载任何东西。</span>
+          <h2>${t("scan.idleTitle")}</h2>
+          <p>${t("scan.idleBody")}</p>
+          <button class="btn btn-lg btn-primary" id="scanStart">${t("scan.start")}</button>
+          <span class="view-sub">${t("scan.idleHint")}</span>
         </div>
         <div class="scan-checks">
-          <div class="scan-check"><i aria-hidden="true"></i><div>已安装应用<span><br>扫一遍 /Applications 与包管理器</span></div></div>
-          <div class="scan-check"><i aria-hidden="true"></i><div>可换的平替<span><br>付费软件有没有更好的免费替代</span></div></div>
-          <div class="scan-check"><i aria-hidden="true"></i><div>还缺什么<span><br>清单推荐但还没装的工具</span></div></div>
-          <div class="scan-check"><i aria-hidden="true"></i><div>资料新鲜度<span><br>推荐依据是否超过一年未复核</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>${t("scan.check1.title")}<span><br>${t("scan.check1.desc")}</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>${t("scan.check2.title")}<span><br>${t("scan.check2.desc")}</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>${t("scan.check3.title")}<span><br>${t("scan.check3.desc")}</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>${t("scan.check4.title")}<span><br>${t("scan.check4.desc")}</span></div></div>
         </div>
       </div>`;
     $("#scanStart").onclick = () => startScan(S.catalogId);
@@ -687,7 +690,7 @@
         <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="46"/><circle class="fill" id="ringFill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg>
         <span class="n num" id="ringN">0</span>
       </div>
-      <div class="hint" id="ringHint">读取已安装的软件…</div>
+      <div class="hint" id="ringHint">${t("scan.reading")}</div>
     </div>`;
   }
 
@@ -696,7 +699,7 @@
     S._scanning = true;
     S.audit = null;
     renderScan();
-    const steps = ["读取已安装的软件", "与清单比对", "评估可核验维度", "生成报告"];
+    const steps = [t("scan.step1"), t("scan.step2"), t("scan.step3"), t("scan.step4")];
     const t0 = performance.now(), dur = 1500;
     const fill = () => {
       const p = Math.min(1, (performance.now() - t0) / dur);
@@ -714,8 +717,8 @@
       setTimeout(() => { S._scanning = false; S.audit = rep; renderScan(); }, 260);
     }).catch((e) => {
       S._scanning = false;
-      $("#scanBody").innerHTML = `<div class="empty"><strong>体检失败</strong><p>${esc(e.message)}</p>
-        <button class="btn" id="scanRetry">重试</button></div>`;
+      $("#scanBody").innerHTML = `<div class="empty"><strong>${t("scan.failedTitle")}</strong><p>${esc(e.message)}</p>
+        <button class="btn" id="scanRetry">${t("common.retry")}</button></div>`;
       const b = $("#scanRetry");
       if (b) b.onclick = () => renderScan();
     });
@@ -725,47 +728,47 @@
     const r = S.audit;
     host.innerHTML = `
       <div class="stats stagger">
-        <div class="stat"><div class="stat-v num" data-count="${r.installed_count || 0}">0</div><div class="stat-l">已安装软件</div></div>
-        <div class="stat"><div class="stat-v num" data-count="${(r.replaces || []).length}">0</div><div class="stat-l">可换免费平替</div></div>
-        <div class="stat"><div class="stat-v num" data-count="${(r.adds || []).length}">0</div><div class="stat-l">建议补充</div></div>
-        <div class="stat"><div class="stat-v num" data-count="${(r.keeps || []).length}">0</div><div class="stat-l">已装且够用</div></div>
+        <div class="stat"><div class="stat-v num" data-count="${r.installed_count || 0}">0</div><div class="stat-l">${t("scan.statInstalled")}</div></div>
+        <div class="stat"><div class="stat-v num" data-count="${(r.replaces || []).length}">0</div><div class="stat-l">${t("scan.statReplaces")}</div></div>
+        <div class="stat"><div class="stat-v num" data-count="${(r.adds || []).length}">0</div><div class="stat-l">${t("scan.statAdds")}</div></div>
+        <div class="stat"><div class="stat-v num" data-count="${(r.keeps || []).length}">0</div><div class="stat-l">${t("scan.statKeeps")}</div></div>
       </div>
       <div class="listbar">
         <span class="view-sub">${esc(r.catalog_title || "")}</span>
         <span class="toolbar-spacer"></span>
-        <button class="btn" id="scanAgain">重新体检</button>
-        ${(r.replaces || []).length ? `<button class="btn btn-primary" id="scanDecide">逐条决定要不要换</button>` : ""}
+        <button class="btn" id="scanAgain">${t("scan.again")}</button>
+        ${(r.replaces || []).length ? `<button class="btn btn-primary" id="scanDecide">${t("action.decideCatalog")}</button>` : ""}
       </div>
       <div id="scanSections"></div>`;
     countUp($$("[data-count]", host));
 
     const secs = [];
     if ((r.replaces || []).length) {
-      secs.push(`<div class="group-head">可以换成免费平替<span class="count num">${r.replaces.length}</span></div>` +
+      secs.push(`<div class="group-head">${t("scan.secReplaces")}<span class="count num">${r.replaces.length}</span></div>` +
         r.replaces.map((x) => `<div class="item">
           ${icon(ICONS[x.from], x.from)}
           <div>
             <div class="item-name">${esc(x.from)} → <span style="color:var(--accent)">${esc(x.name)}</span>
-              ${licenseChip(x)}${x.stale === "stale" ? ' <span class="chip chip-warn">待复核</span>' : ""}</div>
+              ${licenseChip(x)}${x.stale === "stale" ? ` <span class="chip chip-warn">${esc(t("common.stale"))}</span>` : ""}</div>
             <div class="item-why">${esc(x.why || "")}</div>
           </div>
           <span class="row-meta">${esc(x.from_role || "")}</span>
         </div>`).join(""));
     }
     if ((r.adds || []).length) {
-      secs.push(`<div class="group-head">建议补充<span class="count num">${r.adds.length}</span></div>` +
+      secs.push(`<div class="group-head">${t("scan.statAdds")}<span class="count num">${r.adds.length}</span></div>` +
         r.adds.map((x) => `<div class="item">
           ${icon(ICONS[x.name], x.name)}
-          <div><div class="item-name">${esc(x.name)} <span class="chip chip-accent">${esc(LIC[x.license] || "")}</span></div>
+          <div><div class="item-name">${esc(x.name)} <span class="chip chip-accent">${esc(licLabel(x.license))}</span></div>
           <div class="item-why">${esc(x.why || "")}</div></div>
           <span class="row-meta">${esc(x.role || "")}</span>
         </div>`).join(""));
     }
     if ((r.keeps || []).length) {
-      secs.push(`<div class="group-head">已装且够用<span class="count num">${r.keeps.length}</span></div>
-        <div class="item"><div class="item-why">${r.keeps.map((k) => esc(k)).join("、")}</div></div>`);
+      secs.push(`<div class="group-head">${t("scan.statKeeps")}<span class="count num">${r.keeps.length}</span></div>
+        <div class="item"><div class="item-why">${r.keeps.map((k) => esc(k)).join(esc(t("common.listSep")))}</div></div>`);
     }
-    if (!secs.length) secs.push(`<div class="empty"><p>这份清单里的东西，你这台机器都已经就绪。</p></div>`);
+    if (!secs.length) secs.push(`<div class="empty"><p>${t("scan.emptyBody")}</p></div>`);
     $("#scanSections").innerHTML = secs.join("");
 
     $("#scanAgain").onclick = () => { S.audit = null; renderScan(); };
@@ -813,24 +816,24 @@
     if (!host) return;
     if (!S.catalogId && S.catalogs.length) S.catalogId = S.catalogs[0].id;
     if (!S.catalog && S.catalogId) {
-      host.innerHTML = `<div class="empty"><p>正在读取平替…</p></div>`;
+      host.innerHTML = `<div class="empty"><p>${t("decide.loading")}</p></div>`;
       await loadCatalog(S.catalogId);
       if (!host.isConnected) return;
     }
     if (!S.deck.length && S.catalog) buildDeck(S.catalog);
     const rest = S.deck.length - S.deckIndex;
     if (!S.deck.length) {
-      host.innerHTML = `<div class="empty"><strong>还没有可决策的平替</strong>
-        <p>先去「发现」挑一份清单，或做一次「体检」。</p>
-        <button class="btn btn-primary" id="decideGo">去发现</button></div>`;
+      host.innerHTML = `<div class="empty"><strong>${t("empty.decide.title")}</strong>
+        <p>${t("empty.decide.body")}</p>
+        <button class="btn btn-primary" id="decideGo">${t("empty.decide.cta")}</button></div>`;
       const b = $("#decideGo"); if (b) b.onclick = () => go("discover", 1);
       return;
     }
     if (!rest) {
-      host.innerHTML = `<div class="empty"><strong>这一轮决定完了</strong>
-        <p>换了 ${S.decidedSwap.length} 个，保留 ${S.decidedKeep.length} 个。</p>
-        ${S.decidedSwap.length ? '<button class="btn btn-primary" id="decideSave">把要换的存成安装清单</button>' : ""}
-        <button class="btn" id="decideReset">再来一轮</button></div>`;
+      host.innerHTML = `<div class="empty"><strong>${t("decide.doneTitle")}</strong>
+        <p>${esc(t("decide.doneBody", { swap: S.decidedSwap.length, keep: S.decidedKeep.length }))}</p>
+        ${S.decidedSwap.length ? `<button class="btn btn-primary" id="decideSave">${t("decide.save")}</button>` : ""}
+        <button class="btn" id="decideReset">${t("decide.reset")}</button></div>`;
       const sv = $("#decideSave");
       if (sv) sv.onclick = () => saveDecisions();
       $("#decideReset").onclick = () => { S.deckIndex = 0; S.decidedSwap = []; S.decidedKeep = []; renderDecide(); };
@@ -843,7 +846,7 @@
       cards.push(`<div class="deck-card d${d}" data-d="${d}">
         <div class="deck-flip">
           <div class="deck-face">
-            <div class="deck-who">你现在在用${it.fromRole ? "（" + esc(it.fromRole) + "）" : ""}</div>
+            <div class="deck-who">${esc(t("decide.using"))}${it.fromRole ? esc(t("decide.usingRole", { role: it.fromRole })) : ""}</div>
             <div class="deck-names">
               <span class="deck-from">${esc(it.from)}</span>
               <span style="color:var(--faint)">→</span>
@@ -851,14 +854,14 @@
             </div>
             <div class="deck-why">${esc(it.why || "")}</div>
             <div class="deck-foot">
-              <span class="view-sub">拖动或按 ←/→ 决定，点卡片看迁移说明</span>
+              <span class="view-sub">${t("decide.hint")}</span>
             </div>
           </div>
           <div class="deck-face deck-back">
-            <div class="deck-who">迁移要说清楚的</div>
-            <div class="deck-why">${it.playbook && it.playbook.data_fidelity ? esc(it.playbook.data_fidelity) : "这项还没有整理出数据迁移说明。"}</div>
+            <div class="deck-who">${t("decide.backTitle")}</div>
+            <div class="deck-why">${it.playbook && it.playbook.data_fidelity ? esc(it.playbook.data_fidelity) : t("decide.noPlaybook")}</div>
             ${it.playbook && it.playbook.steps ? `<ol class="kv" style="grid-template-columns:1fr;margin-top:var(--s-3)">${it.playbook.steps.slice(0, 3).map((s) => `<li>${esc(s.title)}</li>`).join("")}</ol>` : ""}
-            <div class="deck-foot"><span class="view-sub">按 Enter 或点「详情」翻回</span></div>
+            <div class="deck-foot"><span class="view-sub">${t("decide.backHint")}</span></div>
           </div>
         </div>
       </div>`);
@@ -866,17 +869,17 @@
 
     host.innerHTML = `
       <div style="text-align:center;margin-top:var(--s-3)">
-        <h2 class="view-title">这些平替，值得换吗？</h2>
-        <p class="view-sub" style="margin-top:var(--s-1)">左边保留，右边换掉。也可以用键盘。</p>
+        <h2 class="view-title">${t("decide.title")}</h2>
+        <p class="view-sub" style="margin-top:var(--s-1)">${t("decide.sub")}</p>
       </div>
       <div class="deck-stage" id="deckStage">${cards.join("")}</div>
       <div class="deck-controls">
-        <button class="btn" id="dKeep">← 保留</button>
-        <button class="btn btn-primary" id="dSwap">换掉 →</button>
-        <button class="btn" id="dDetail">详情</button>
-        <button class="btn btn-ghost" id="dUndo">撤销</button>
+        <button class="btn" id="dKeep">${t("decide.keep")}</button>
+        <button class="btn btn-primary" id="dSwap">${t("decide.swap")}</button>
+        <button class="btn" id="dDetail">${t("decide.detail")}</button>
+        <button class="btn btn-ghost" id="dUndo">${t("common.undo")}</button>
       </div>
-      <div class="tally"><span>已换 <b class="num">${S.decidedSwap.length}</b></span><span>已留 <b class="num">${S.decidedKeep.length}</b></span><span>剩余 <b class="num">${rest}</b></span></div>`;
+      <div class="tally"><span>${t("decide.tallySwap")} <b class="num">${S.decidedSwap.length}</b></span><span>${t("decide.tallyKeep")} <b class="num">${S.decidedKeep.length}</b></span><span>${t("decide.tallyRest")} <b class="num">${rest}</b></span></div>`;
 
     const top = $('.deck-card[data-d="0"]', host);
     bindDrag(top);
@@ -934,23 +937,23 @@
   }
 
   async function saveDecisions() {
-    const packages = S.decidedSwap.map((it) => ({ id: it.name, kind: "", category: "平替" }));
+    const packages = S.decidedSwap.map((it) => ({ id: it.name, kind: "", category: t("decide.presetCategory") }));
     try {
       const r = await api("/api/preset?action=save", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: "换用的平替", packages }),
+        body: JSON.stringify({ name: t("decide.presetName"), packages }),
       });
-      toast(`已存为安装清单（${r.total} 个）`);
+      toast(t("toast.presetSaved", { n: r.total }));
       await loadState();
       go("library", 1);
-    } catch (e) { toast("保存失败：" + e.message); }
+    } catch (e) { toast(t("toast.saveFailed", { msg: e.message })); }
   }
 
   /* ---------------- 自检视图 ---------------- */
   async function renderHealth() {
     const host = $("#healthBody");
     if (!host) return;
-    if (!S.health) host.innerHTML = `<div class="empty"><p>正在检查…</p></div>`;
+    if (!S.health) host.innerHTML = `<div class="empty"><p>${t("health.loading")}</p></div>`;
     try {
       const h = await api("/api/health");
       S.health = h;
@@ -959,25 +962,28 @@
       const tt = h.toollists_total || {};
       const llm = h.llm || {};
       const rows = [
-        chk(true, "系统", `${h.goos}/${h.goarch}`, ""),
-        chk(pm.ok === true, "包管理器" + (pm.name ? "：" + pm.name : ""), pm.ok ? "可用" : (pm.error || "不可用"), ""),
-        chk(ins.ok === true, "已装扫描", ins.ok ? `识别到 ${ins.count} 个` : (ins.error || "失败"), ""),
-        chk((tt.stale || 0) === 0, "软件清单", `${tt.lists} 份，${tt.items} 项`, (tt.stale ? `${tt.stale} 项待复核` : "全部新鲜")),
-        chk(true, "AI 补全", llm.configured ? (llm.model || "已配置") : "未配置（可选）", llm.configured ? "" : "在设置里填写"),
+        chk(true, t("health.system"), `${h.goos}/${h.goarch}`, ""),
+        chk(pm.ok === true, t("health.pkgManager") + (pm.name ? t("health.pkgManagerName", { name: pm.name }) : ""),
+          pm.ok ? t("health.available") : (pm.error || t("health.unavailable")), ""),
+        chk(ins.ok === true, t("health.installedScan"), ins.ok ? t("health.installedCount", { n: ins.count }) : (ins.error || t("health.failed")), ""),
+        chk((tt.stale || 0) === 0, t("health.lists"), t("health.listsSummary", { lists: tt.lists, items: tt.items }),
+          (tt.stale ? t("health.staleCount", { n: tt.stale }) : t("health.allFresh"))),
+        chk(true, t("health.ai"), llm.configured ? (llm.model || t("health.configured")) : t("health.aiNotConfigured"),
+          llm.configured ? "" : t("health.aiHint")),
       ];
       host.innerHTML = `
         <div class="checks stagger">${rows.join("")}</div>
-        <div class="listbar"><span class="view-sub">只读检查，不改动任何东西。</span>
+        <div class="listbar"><span class="view-sub">${t("health.footer")}</span>
           <span class="toolbar-spacer"></span>
-          <button class="btn" id="healthAgain">重新检查</button>
-          <button class="btn" id="healthCopy">复制诊断信息</button></div>`;
+          <button class="btn" id="healthAgain">${t("health.again")}</button>
+          <button class="btn" id="healthCopy">${t("health.copy")}</button></div>`;
       $$(".checks > *", host).forEach((n, i) => (n.style.animationDelay = i * 24 + "ms"));
       $("#healthAgain").onclick = () => { S.health = null; renderHealth(); };
       $("#healthCopy").onclick = () => {
-        navigator.clipboard.writeText(JSON.stringify(h, null, 2)).then(() => toast("诊断信息已复制"));
+        navigator.clipboard.writeText(JSON.stringify(h, null, 2)).then(() => toast(t("toast.diagCopied")));
       };
     } catch (e) {
-      host.innerHTML = `<div class="empty"><strong>自检失败</strong><p>${esc(e.message)}</p></div>`;
+      host.innerHTML = `<div class="empty"><strong>${t("health.failedTitle")}</strong><p>${esc(e.message)}</p></div>`;
     }
   }
   function chk(ok, label, detail, value) {
@@ -1002,28 +1008,28 @@
       <div class="poster" id="poster">
         <div class="poster-head">
           <div class="poster-title">${esc(c.title)}</div>
-          <div class="poster-sub num">${(c.items || []).length} 款</div>
+          <div class="poster-sub num">${esc(t("share.count", { n: (c.items || []).length }))}</div>
         </div>
         <div class="poster-sub" style="margin-top:var(--s-1)">${esc(c.audience || "")}</div>
         <div class="poster-grid">
           ${items.map((it) => `<div class="poster-item"><span class="poster-name">${esc(it.name)}</span>${licenseChip(it)}</div>`).join("")}
         </div>
-        ${(c.items || []).length > items.length ? `<div class="poster-sub" style="margin-top:var(--s-2)">还有 ${(c.items || []).length - items.length} 款…</div>` : ""}
+        ${(c.items || []).length > items.length ? `<div class="poster-sub" style="margin-top:var(--s-2)">${esc(t("share.more", { n: (c.items || []).length - items.length }))}</div>` : ""}
         <div class="poster-foot">
-          <div><div class="poster-brand">SwiftInstall</div><div class="poster-tag">只收免费或开源，免费版就够用</div></div>
+          <div><div class="poster-brand">SwiftInstall</div><div class="poster-tag">${t("share.tagline")}</div></div>
         </div>
       </div>
       <div class="listbar" style="justify-content:center">
         <select class="select" id="shareCat">${S.catalogs.map((x) => `<option value="${esc(x.id)}" ${x.id === c.id ? "selected" : ""}>${esc(x.title)}</option>`).join("")}</select>
-        <button class="btn btn-primary" id="sharePng">下载图片</button>
-        <button class="btn" id="shareCopy">复制文案</button>
+        <button class="btn btn-primary" id="sharePng">${t("share.download")}</button>
+        <button class="btn" id="shareCopy">${t("share.copy")}</button>
       </div>`;
     $("#shareCat").onchange = (e) => loadCatalog(e.target.value);
     $("#sharePng").onclick = () => downloadPoster(c);
     $("#shareCopy").onclick = () => {
-      const names = (c.items || []).slice(0, 10).map((i) => i.name).join("、");
-      const txt = `【${c.title}】${(c.items || []).length} 款只收免费或开源、免费版够用的工具，比如：${names} 等。完整清单见 SwiftInstall。`;
-      navigator.clipboard.writeText(txt).then(() => toast("文案已复制"));
+      const names = (c.items || []).slice(0, 10).map((i) => i.name).join(t("common.listSep"));
+      const txt = t("share.text", { title: c.title, n: (c.items || []).length, names });
+      navigator.clipboard.writeText(txt).then(() => toast(t("toast.textCopied")));
     };
   }
 
@@ -1042,7 +1048,7 @@
     g.fillText(c.title || "", pad, pad + 32);
     g.fillStyle = v("--muted", "#6e6a62");
     g.font = '400 22px -apple-system,"PingFang SC",sans-serif';
-    g.fillText(`${(c.items || []).length} 款，${c.audience || ""}`, pad, pad + 72);
+    g.fillText(t("share.posterMeta", { n: (c.items || []).length, audience: c.audience || "" }), pad, pad + 72);
 
     const colW = (W - pad * 2 - 48) / 2;
     (c.items || []).slice(0, 14).forEach((it, i) => {
@@ -1060,7 +1066,7 @@
     g.fillText("SwiftInstall", pad, H - pad - 28);
     g.fillStyle = v("--muted", "#6e6a62");
     g.font = '400 20px -apple-system,"PingFang SC",sans-serif';
-    g.fillText("只收免费或开源，免费版就够用", pad, H - pad);
+    g.fillText(t("share.tagline"), pad, H - pad);
 
     cv.toBlob((b) => {
       const a = document.createElement("a");
@@ -1068,23 +1074,26 @@
       a.download = `swiftinstall-${c.id}.png`;
       a.click();
       URL.revokeObjectURL(a.href);
-      toast("图片已下载");
+      toast(t("toast.imageSaved"));
     }, "image/png");
   }
 
   /* ---------------- 命令面板（唯一实现） ---------------- */
+  // 只存键，渲染/检索时再取当前语言，切换语言后无需重建。
   const CMDS = [
-    { t: "去清单", d: "查看与管理当前安装清单", k: "1", run: () => go("library") },
-    { t: "去发现", d: "浏览精选免费/开源清单", k: "2", run: () => go("discover") },
-    { t: "去体检", d: "扫描这台机器，看该装什么", k: "3", run: () => go("scan") },
-    { t: "去决策", d: "逐条决定要不要换", k: "4", run: () => go("decide") },
-    { t: "去自检", d: "环境是否就绪", k: "5", run: () => go("health") },
-    { t: "去分享", d: "把清单变成一张图", k: "6", run: () => go("share") },
-    { t: "刷新状态", d: "重新读取安装状态", run: () => loadStatus() },
-    { t: "检查更新", d: "看哪些已装软件有新版本", run: () => checkOutdated() },
-    { t: "检查应用更新", d: "看当前版本有没有新版", run: () => openUpdate() },
-    { t: "设置", d: "AI 补全与偏好", run: () => openSettings() },
+    { t: "cmdk.library", d: "cmdk.library.d", k: "1", run: () => go("library") },
+    { t: "cmdk.discover", d: "cmdk.discover.d", k: "2", run: () => go("discover") },
+    { t: "cmdk.scan", d: "cmdk.scan.d", k: "3", run: () => go("scan") },
+    { t: "cmdk.decide", d: "cmdk.decide.d", k: "4", run: () => go("decide") },
+    { t: "cmdk.health", d: "cmdk.health.d", k: "5", run: () => go("health") },
+    { t: "cmdk.share", d: "cmdk.share.d", k: "6", run: () => go("share") },
+    { t: "action.refresh", d: "cmdk.refresh.d", run: () => loadStatus() },
+    { t: "action.outdated", d: "cmdk.outdated.d", run: () => checkOutdated() },
+    { t: "cmdk.appUpdate", d: "cmdk.appUpdate.d", run: () => openUpdate() },
+    { t: "nav.settings", d: "cmdk.settings.d", run: () => openSettings() },
   ];
+  const cmdTitle = (c) => t(c.t);
+  const cmdDesc = (c) => t(c.d);
   let cmdkEl = null, cmdSel = 0, cmdShown = CMDS, recents = [];
 
   function fuzzy(hay, q) {
@@ -1105,10 +1114,10 @@
     if (cmdkEl) return;
     cmdkEl = document.createElement("div");
     cmdkEl.className = "cmdk-scrim";
-    cmdkEl.innerHTML = `<div class="cmdk" role="dialog" aria-modal="true" aria-label="命令">
-      <input id="cmdInput" placeholder="搜索命令" autocomplete="off" spellcheck="false">
+    cmdkEl.innerHTML = `<div class="cmdk" role="dialog" aria-modal="true" aria-label="${t("cmdk.aria")}">
+      <input id="cmdInput" placeholder="${t("cmdk.placeholder")}" autocomplete="off" spellcheck="false">
       <div class="cmdk-list" id="cmdList"></div>
-      <div class="cmdk-foot">↑↓ 选择　↵ 执行　esc 关闭</div></div>`;
+      <div class="cmdk-foot">${t("cmdk.foot")}</div></div>`;
     document.body.appendChild(cmdkEl);
     const input = $("#cmdInput", cmdkEl);
     cmdkEl.addEventListener("click", (e) => { if (e.target === cmdkEl) closeCmdk(); });
@@ -1135,7 +1144,7 @@
     else {
       const scored = [];
       CMDS.forEach((c) => {
-        const st = fuzzy(c.t, q), sd = fuzzy(c.d, q);
+        const st = fuzzy(cmdTitle(c), q), sd = fuzzy(cmdDesc(c), q);
         const sc = st >= 0 ? st : sd >= 0 ? sd - 300 : -1;
         if (sc >= 0) scored.push({ c, sc });
       });
@@ -1147,10 +1156,10 @@
   }
   function paintCmd() {
     const list = $("#cmdList", cmdkEl);
-    if (!cmdShown.length) { list.innerHTML = `<div class="cmdk-grp">没有匹配的命令</div>`; return; }
+    if (!cmdShown.length) { list.innerHTML = `<div class="cmdk-grp">${t("cmdk.noMatch")}</div>`; return; }
     list.innerHTML = cmdShown.map((c, i) =>
       `<button class="cmdk-item ${i === cmdSel ? "on" : ""}" data-i="${i}">
-        <span class="cmdk-main"><span>${esc(c.t)}</span><span class="cmdk-desc">${esc(c.d || "")}</span></span>
+        <span class="cmdk-main"><span>${esc(cmdTitle(c))}</span><span class="cmdk-desc">${esc(cmdDesc(c))}</span></span>
         <span class="k">${esc(c.k || "")}</span></button>`).join("");
     $$(".cmdk-item", list).forEach((b) => (b.onclick = () => { cmdSel = Number(b.dataset.i); execCmd(); }));
   }
@@ -1169,21 +1178,21 @@
     try { cfg = await api("/api/llm"); } catch (_) {}
     drawerEl = document.createElement("div");
     drawerEl.innerHTML = `<div class="drawer-scrim" data-close></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-label="设置">
-        <div class="drawer-head"><div style="flex:1"><div class="drawer-title">设置</div>
-          <div class="view-sub">AI 补全为可选能力</div></div>
-          <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="${t("nav.settings")}">
+        <div class="drawer-head"><div style="flex:1"><div class="drawer-title">${t("nav.settings")}</div>
+          <div class="view-sub">${t("settings.sub")}</div></div>
+          <button class="btn btn-ghost btn-icon" data-close aria-label="${t("common.close")}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="drawer-body">
           <form class="form" id="llmForm">
-            <label>接口地址<input class="input" id="llmBase" placeholder="https://api.openai.com/v1" value="${esc(cfg.base_url || "")}"></label>
-            <label>API Key<input class="input" id="llmKey" type="password" placeholder="${cfg.configured ? "已配置，留空保持不变" : "sk-…"}" value=""></label>
-            <label>模型<input class="input" id="llmModel" placeholder="gpt-4o-mini" value="${esc(cfg.model || "")}"></label>
+            <label>${t("settings.baseUrl")}<input class="input" id="llmBase" placeholder="https://api.openai.com/v1" value="${esc(cfg.base_url || "")}"></label>
+            <label>${t("settings.apiKey")}<input class="input" id="llmKey" type="password" placeholder="${cfg.configured ? t("settings.keyConfigured") : "sk-…"}" value=""></label>
+            <label>${t("settings.model")}<input class="input" id="llmModel" placeholder="gpt-4o-mini" value="${esc(cfg.model || "")}"></label>
           </form>
-          <p class="view-sub">用于给缺少简介的软件生成说明。不填也能正常安装、体检。</p>
+          <p class="view-sub">${t("settings.note")}</p>
         </div>
-        <div class="drawer-foot"><button class="btn" data-close>取消</button><span class="toolbar-spacer"></span>
-          <button class="btn btn-primary" id="llmSave">保存</button></div></aside>`;
+        <div class="drawer-foot"><button class="btn" data-close>${t("common.cancel")}</button><span class="toolbar-spacer"></span>
+          <button class="btn btn-primary" id="llmSave">${t("common.save")}</button></div></aside>`;
     document.body.appendChild(drawerEl);
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
     $("#llmSave", drawerEl).onclick = async () => {
@@ -1195,8 +1204,8 @@
       try {
         const r = await api("/api/llm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         closeDrawer();
-        toast(r.configured ? "已保存" : "已保存（配置还不完整）");
-      } catch (e) { toast("保存失败：" + e.message); }
+        toast(r.configured ? t("toast.saved") : t("toast.savedPartial"));
+      } catch (e) { toast(t("toast.saveFailed", { msg: e.message })); }
     };
   }
 
@@ -1205,11 +1214,11 @@
     closeDrawer();
     drawerEl = document.createElement("div");
     drawerEl.innerHTML = `<div class="drawer-scrim" data-close></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-label="应用更新">
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="${t("update.title")}">
         <div class="drawer-head">
           <div style="flex:1"><div class="drawer-title">${t("update.title")}</div>
             <div class="view-sub">${t("update.current", { v: esc(VERSION || "dev") })}</div></div>
-          <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
+          <button class="btn btn-ghost btn-icon" data-close aria-label="${t("common.close")}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
@@ -1217,7 +1226,7 @@
           <div class="view-sub">${t("update.checking")}</div>
         </div>
         <div class="drawer-foot">
-          <button class="btn" data-close>关闭</button>
+          <button class="btn" data-close>${t("common.close")}</button>
           <span class="toolbar-spacer"></span>
           <button class="btn btn-primary" id="updateCheck">${t("update.check")}</button>
         </div></aside>`;
@@ -1233,7 +1242,7 @@
           body.innerHTML = `
             <div class="plan-item"><span class="plan-ic on">↑</span>
               <div>${t("update.hasNew", { v: esc(String(u.latest || "").replace(/^v/, "")) })}
-                <div class="plan-desc">发布 ${esc((u.published || "").slice(0, 10))}</div></div></div>
+                <div class="plan-desc">${esc(t("update.published", { date: String(u.published || "").slice(0, 10) }))}</div></div></div>
             ${u.notes ? `<p class="view-sub" style="white-space:pre-wrap">${esc(u.notes)}</p>` : ""}`;
           const cta = $("#updateCheck", drawerEl);
           if (cta && u.url) {
@@ -1258,13 +1267,13 @@
     const cloud = HOST === "cloud";
     drawerEl = document.createElement("div");
     drawerEl.innerHTML = `<div class="drawer-scrim" data-close></div>
-      <aside class="drawer" role="dialog" aria-modal="true" aria-label="版本与云端服务">
+      <aside class="drawer" role="dialog" aria-modal="true" aria-label="${t("plan.aria")}">
         <div class="drawer-head">
           <div style="flex:1">
             <div class="drawer-title">${cloud ? t("nav.login") : t("plan.title")}</div>
             <div class="view-sub">${cloud ? t("plan.cloud.body") : t("plan.sub")}</div>
           </div>
-          <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
+          <button class="btn btn-ghost btn-icon" data-close aria-label="${t("common.close")}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
@@ -1291,22 +1300,24 @@
           </div>
         </div>
         <div class="drawer-foot">
-          <button class="btn" data-close>关闭</button>
+          <button class="btn" data-close>${t("common.close")}</button>
           <span class="toolbar-spacer"></span>
           <button class="btn btn-primary" id="planCta" ${cloud ? "" : "disabled"}>${cloud ? t("nav.login") : t("plan.cta.wait")}</button>
         </div></aside>`;
     document.body.appendChild(drawerEl);
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
     const cta = $("#planCta", drawerEl);
-    cta.onclick = () => toast("云端服务还在部署，当前版本以本地功能为准");
+    cta.onclick = () => toast(t("toast.cloudNotReady"));
   }
 
   async function checkOutdated() {
     try {
       const r = await api("/api/outdated");
       const list = (r.outdated || []).map((x) => (typeof x === "string" ? x : x.name)).filter(Boolean);
-      toast(list.length ? `${list.length} 个软件有新版本：${list.slice(0, 4).join("、")}` : "已安装的都是最新");
-    } catch (e) { toast("检查更新失败：" + e.message); }
+      toast(list.length
+        ? t("toast.outdated", { n: list.length, list: list.slice(0, 4).join(t("common.listSep")) })
+        : t("toast.allFresh"));
+    } catch (e) { toast(t("toast.outdatedFailed", { msg: e.message })); }
   }
 
   /* ---------------- 键盘 ---------------- */
@@ -1328,7 +1339,7 @@
     }
     if (typing || cmdOpen) return;
 
-    if (e.key === "?") { e.preventDefault(); toast("1–6 切换视图，←/→ 翻页，j/k 移动，空格勾选，⌘K 命令"); return; }
+    if (e.key === "?") { e.preventDefault(); toast(t("toast.shortcuts")); return; }
 
     if (/^[1-6]$/.test(e.key)) { e.preventDefault(); go(ORDER[Number(e.key) - 1]); return; }
 
@@ -1367,7 +1378,7 @@
   $("#settingsBtn").onclick = openSettings;
   const planBtn = $("#planBtn");
   if (planBtn) planBtn.onclick = openPlan;
-  $("#themeBtn").onclick = () => toast("主题跟随系统设置");
+  $("#themeBtn").onclick = () => toast(t("titlebar.themeHint"));
 
   const libSearch = $("#libSearch");
   if (libSearch) {
@@ -1395,8 +1406,8 @@
   const uninstallBtn = $("#uninstallBtn");
   if (uninstallBtn) uninstallBtn.onclick = () => {
     const ids = Array.from(S.selected).filter((id) => S.installed[id]);
-    if (!ids.length) { toast("所选的软件里没有已安装项"); return; }
-    if (!confirm(`卸载 ${ids.length} 个软件？`)) return;
+    if (!ids.length) { toast(t("toast.noInstalledSelected")); return; }
+    if (!confirm(t("confirm.uninstall", { n: ids.length }))) return;
     run("uninstall", ids);
   };
 
@@ -1418,7 +1429,7 @@
   const hostEl = $("#stHost"), verEl = $("#stVersion"), planEl = $("#planLabel");
   if (hostEl) hostEl.textContent = HOST_LABEL[HOST] || t("host.web");
   if (verEl) verEl.textContent = VERSION ? "v" + VERSION : "";
-  if (planEl) planEl.textContent = HOST === "cloud" ? "登录" : "免费版";
+  if (planEl) planEl.textContent = HOST === "cloud" ? t("nav.login") : t("plan.title");
 
   if (window.sisI18n) window.sisI18n.apply(document);
   document.addEventListener("sis:lang", () => render());
