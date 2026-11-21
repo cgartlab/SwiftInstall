@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **Windows 清单扩到 50 条（Round 08）**：新增 WinSCP、PuTTY、Wireshark、Proton VPN、OpenVPN、CPU-Z、HWiNFO、CrystalDiskInfo、Ventoy、Flow Launcher、AutoHotkey、SumatraPDF、calibre、Joplin、JabRef、ONLYOFFICE、Go。50 条对应 50 个唯一 winget id，全部先核验存在再写入；期间修正 `Wireshark.Wireshark`→`WiresharkFoundation.Wireshark`，放弃找不到可信 id 的 Zotero / balenaEtcher / TreeSize Free。
+- **Windows 清单扩到 52 条（Round 08）**：新增 WinSCP、PuTTY、Wireshark、Proton VPN、OpenVPN、CPU-Z、HWiNFO、CrystalDiskInfo、Ventoy、Flow Launcher、AutoHotkey、SumatraPDF、calibre、Joplin、JabRef、ONLYOFFICE、Go。52 条对应 52 个唯一 winget id，全部先核验存在再写入；修正 `Wireshark.Wireshark`→`WiresharkFoundation.Wireshark`，补入 balenaEtcher 与 TreeSize Free（我先前单次探测失败误判为 404），Zotero 两轮复核确不存在故不收。`toollist verify` 新增同一清单内安装标识重复检查。
 
 
 - **Windows 线起步（Round 07）**：新增 `sis toollist tokens --platform windows`，把 winget id 映射到 `microsoft/winget-pkgs` 的清单目录做存在性核验（区分 missing / error / rate-limited，退出码 0/1/2 分开）；`windows-essentials` 从 19 条扩到 33 条，新增条目全部先核验后写入（期间证伪了 `LibreOffice.LibreOffice` 与 `Signal.Signal`；`Python.Python.3.12` 因我探测路径写错被误判，核实后已收录）。CI 的 tokens 任务改为 brew + winget 一起跑。

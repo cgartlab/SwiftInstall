@@ -75,6 +75,26 @@ func Validate(c *Catalog) []Problem {
 
 	// 条目级
 	seenNames := make(map[string]int, len(c.Items))
+	// 安装标识在同一份清单里必须唯一：重复意味着"N 条 = N 个唯一 id"只是人工结论，
+	// 工具闸门看不见（QA 实测：把 VLC 改成 Git.Git 仍报 0 问题）。
+	seenID := map[string]string{}
+	for i := range c.Items {
+		it := &c.Items[i]
+		for _, key := range []struct{ kind, id string }{
+			{"brew", it.Brew}, {"winget", it.Winget},
+		} {
+			id := strings.TrimSpace(key.id)
+			if id == "" {
+				continue
+			}
+			mark := key.kind + ":" + id
+			if prev, ok := seenID[mark]; ok && prev != it.Name {
+				add("items", fmt.Sprintf("%s 安装标识 %q 重复（%s 与 %s）", key.kind, id, prev, it.Name))
+			}
+			seenID[mark] = it.Name
+		}
+	}
+
 	for i := range c.Items {
 		it := &c.Items[i]
 		where := itemWhere(i, it.Name)

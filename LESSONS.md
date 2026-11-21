@@ -47,3 +47,9 @@
 
 - 失误：给只读 handler 批量加 GET 守卫时误伤了 `/api/preset`（它支持 POST 保存预设），且只跑了单测没跑全量，导致回归入库 → 规则：改 HTTP 方法校验前先确认该 handler 是否 GET+POST；提交前必须跑 `go test ./...`（不仅目标用例）。
 - 失误：`/api/toollist/export` 用清单 id 直接拼 `Content-Disposition` 文件名 → 规则：输出文件名统一走 `safeFilename()` 净化（防头注入/路径字符）。
+
+## 内容核验（2026-11 起）
+
+- 失误：单次 `gh api` 探测失败（限流/瞬时错误）就断言 "winget id 不存在"，把 `JAMSoftware.TreeSize.Free`、`Balena.Etcher` 写进"证伪"表 → 规则：**一次探测失败不等于不存在**。写"证伪/404"前必须换一种方式或隔一段时间复现一次；否则只能写"未确认"。
+- 失误：把"我删掉了自己新加的重复条目"叙述成"与清单里已有的 X 重复"，其中 X 是猜的名字 → 规则：过程记录只写能当场复现的事实（同 id 出现次数、删了哪几行），**不补全自己没看到的名称**。
+- 失误：verify 只校验格式，`davinci-resolve` / `obs-studio` / `darktable` 这类"token 真实但装不了"一路绿灯 → 规则：内容条目必须跑 `sis toollist tokens`（brew + winget），格式 0 问题不代表能装。

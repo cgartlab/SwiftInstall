@@ -442,7 +442,7 @@ items:
     free_tier_enough: true
     why: 最轻的 SSH 客户端，串口与密钥也能用。
     verified_at: "2026-11-21"
-    sources: [https://www.putty.org]
+    sources: [https://www.chiark.greenend.org.uk/~sgtatham/putty/]
     maintenance: active
     privacy: local-only
 
@@ -632,6 +632,30 @@ items:
     why: 编译快、部署简单的语言，装完即用。
     verified_at: "2026-11-21"
     sources: [https://go.dev]
+    maintenance: active
+    privacy: local-only
+
+  - name: balenaEtcher
+    winget: Balena.Etcher
+    role: U 盘镜像写入
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 选镜像、选盘、写入，三步做完启动盘。
+    verified_at: "2026-11-21"
+    sources: [https://etcher.balena.io]
+    maintenance: active
+    privacy: local-only
+
+  - name: TreeSize Free
+    winget: JAMSoftware.TreeSize.Free
+    role: 磁盘占用分析
+    category: 系统
+    license: free
+    free_tier_enough: true
+    why: 按目录看清谁在吃空间，删之前先确认。
+    verified_at: "2026-11-21"
+    sources: [https://www.jam-software.com/treesize_free]
     maintenance: active
     privacy: local-only
 

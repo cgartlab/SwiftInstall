@@ -238,3 +238,24 @@ func TestValidateBuiltinCoversEveryEmbeddedCatalog(t *testing.T) {
 		}
 	}
 }
+
+// 同一清单内安装标识重复必须报错（QA 第八轮：改 VLC 为 Git.Git 仍报 0 问题）。
+func TestValidateDuplicateInstallID(t *testing.T) {
+	c := validCatalog()
+	c.Items = append(c.Items, Item{
+		Name: "Another", Role: "r", Category: "c", Why: "w",
+		License: "oss", VerifiedAt: "2020-01-02", Sources: []string{"https://example.com"},
+		Maintenance: "active", Privacy: "local-only",
+		Brew: c.Items[0].Brew, Winget: c.Items[0].Winget,
+	})
+	ps := Validate(c)
+	found := false
+	for _, p := range ps {
+		if strings.Contains(p.Msg, "重复") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("重复安装标识应当报错，got %v", ps)
+	}
+}

@@ -88,7 +88,7 @@ persistence without a concrete need.
 | 10 | 三宿主（桌面 / 本地网页 / 云端）+ 商业形态文档 | Done |
 | 11 | 内容可信化（12 份清单 / 252 项 / Playbook 47 组 / token 核验管线） | Done |
 | 12 | 分发闭环（dmg + SHA256 + 更新检查/下载 + 首启引导 + 产物验收） | Code done；端到端待首个含 dmg 的 release |
-| 13 | Windows 线（winget id 核验 + 清单 50 条） | 进行中 — see docs/ROADMAP.md |
+| 13 | Windows 线（winget id 核验 + 清单 52 条） | 进行中 — see docs/ROADMAP.md |
 
 ### Config precedence
 
