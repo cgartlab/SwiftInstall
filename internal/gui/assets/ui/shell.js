@@ -795,6 +795,7 @@
       from: (eq.from || [""])[0],
       fromRole: eq.from_role || "",
       name: eq.to.name,
+      id: eq.to.install_id || eq.to.name,
       license: eq.to.license,
       why: eq.why,
       playbook: eq.playbook || null,
@@ -937,7 +938,8 @@
   }
 
   async function saveDecisions() {
-    const packages = S.decidedSwap.map((it) => ({ id: it.name, kind: "", category: t("decide.presetCategory") }));
+    // 用服务端按平台算好的 install_id，避免把显示名当安装标识（brew install "Kdenlive" 会失败）
+    const packages = S.decidedSwap.map((it) => ({ id: it.id || it.name, kind: "", category: t("decide.presetCategory") }));
     try {
       const r = await api("/api/preset?action=save", {
         method: "POST", headers: { "Content-Type": "application/json" },

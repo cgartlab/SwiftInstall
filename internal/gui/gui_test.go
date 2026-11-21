@@ -139,3 +139,39 @@ func TestToollistJSONHasInstallID(t *testing.T) {
 		}
 	}
 }
+
+// 决策视图的平替目标也要有服务端算好的 install_id，否则保存的清单装不上。
+func TestToollistJSONEquivalencesHaveInstallID(t *testing.T) {
+	rec := httptest.NewRecorder()
+	testServer().handleToollist(rec, httptest.NewRequest(http.MethodGet, "/api/toollist?toollist=av", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	var cat struct {
+		Equivalences []struct {
+			To struct {
+				Brew      string `json:"brew"`
+				Winget    string `json:"winget"`
+				InstallID string `json:"install_id"`
+			} `json:"to"`
+		} `json:"equivalences"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cat); err != nil {
+		t.Fatal(err)
+	}
+	if len(cat.Equivalences) == 0 {
+		t.Fatal("没有平替数据")
+	}
+	for _, eq := range cat.Equivalences {
+		want := eq.To.Brew
+		if runtime.GOOS == "windows" && eq.To.Winget != "" {
+			want = eq.To.Winget
+		}
+		if want == "" {
+			want = eq.To.Winget
+		}
+		if eq.To.InstallID != want {
+			t.Fatalf("to.install_id = %q，期望 %q", eq.To.InstallID, want)
+		}
+	}
+}

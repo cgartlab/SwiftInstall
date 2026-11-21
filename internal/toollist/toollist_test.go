@@ -46,3 +46,27 @@ func TestInstallIDFor(t *testing.T) {
 		}
 	}
 }
+
+func TestToInstallIDFor(t *testing.T) {
+	cases := []struct {
+		name string
+		to   To
+		goos string
+		want string
+	}{
+		{"macOS brew", To{Brew: "kdenlive"}, "darwin", "kdenlive"},
+		{"Windows winget", To{Winget: "KDE.Kdenlive"}, "windows", "KDE.Kdenlive"},
+		{"Windows 双 ID 优先 winget", To{Brew: "kdenlive", Winget: "KDE.Kdenlive"}, "windows", "KDE.Kdenlive"},
+		{"macOS 双 ID 优先 brew", To{Brew: "kdenlive", Winget: "KDE.Kdenlive"}, "darwin", "kdenlive"},
+		{"空 goos 视作非 Windows", To{Brew: "kdenlive", Winget: "KDE.Kdenlive"}, "", "kdenlive"},
+		{"linux 视作非 Windows", To{Brew: "kdenlive", Winget: "KDE.Kdenlive"}, "linux", "kdenlive"},
+		// 已知限制：唯一可用的 ID 属于另一个平台时仍会返回它，
+		// 包管理器会失败。是否改成"返回空 + 标记不可装"见 ROADMAP。
+		{"Windows 只有 brew（已知限制）", To{Brew: "kdenlive"}, "windows", "kdenlive"},
+	}
+	for _, c := range cases {
+		if got := c.to.InstallIDFor(c.goos); got != c.want {
+			t.Errorf("%s: InstallIDFor(%q) = %q, want %q", c.name, c.goos, got, c.want)
+		}
+	}
+}

@@ -97,6 +97,23 @@
 {"current":"0.5.0","latest":"v0.4.0","has_update":false,"url":"…","published":"…","notes":"…"}
 ```
 
+
+### `GET /api/toollist?toollist=<id>`（GUI 用，不是 CLI）
+
+返回完整清单对象，**每条的 `items[]` 与 `equivalences[].to` 都多一个 `install_id`**，
+由服务端按当前平台算好：Windows 优先 `winget`，其余优先 `brew`。
+
+```json
+{"items":[{"name":"…","brew":"kdenlive","install_id":"kdenlive"}],
+ "equivalences":[{"to":{"name":"Kdenlive","brew":"kdenlive","install_id":"kdenlive"}}]}
+```
+
+约定：
+
+- 该字段**只出现在这个 HTTP 接口**；`sis toollist show --format json` 与 YAML 导出都不含，
+  避免把"平台相关"的值写进可分享的清单文件；
+- 前端保存安装清单时直接用它，不再自己判断 `brew`/`winget`。
+
 ## 稳定性（有测试保证）
 
 `internal/cli/json_golden_test.go` 对 7 条命令做**黄金快照**：只比对"字段树 + 类型"，不比对具体值。

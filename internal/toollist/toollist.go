@@ -66,6 +66,26 @@ type To struct {
 	Brew    string `yaml:"brew" json:"brew"`
 	Winget  string `yaml:"winget" json:"winget,omitempty"`
 	License string `yaml:"license" json:"license"`
+	// InstallIDValue 由服务端按当前平台填好（只出现在 JSON）。
+	InstallIDValue string `yaml:"-" json:"install_id,omitempty"`
+}
+
+// InstallIDFor 与 Item 同一套规则：Windows 优先 winget，其余优先 brew。
+func (to To) InstallIDFor(goos string) string {
+	brew := to.Brew
+	if brew == "homebrew" {
+		brew = ""
+	}
+	if goos == "windows" {
+		if to.Winget != "" {
+			return to.Winget
+		}
+		return brew
+	}
+	if brew != "" {
+		return brew
+	}
+	return to.Winget
 }
 
 // Step is one ordered instruction in a migration playbook.

@@ -612,6 +612,10 @@ func withInstallIDs(cat *toollist.Catalog, goos string) *toollist.Catalog {
 	for i := range out.Items {
 		out.Items[i].InstallIDValue = out.Items[i].InstallIDFor(goos)
 	}
+	out.Equivalences = append([]toollist.Equivalence(nil), cat.Equivalences...)
+	for i := range out.Equivalences {
+		out.Equivalences[i].To.InstallIDValue = out.Equivalences[i].To.InstallIDFor(goos)
+	}
 	return &out
 }
 
