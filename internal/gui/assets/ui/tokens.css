@@ -5,6 +5,7 @@
    ============================================================ */
 
 :root {
+  color-scheme: light;
   /* ---- 颜色：暖中性基底 + 唯一青瓷绿强调 ---- */
   --base: #f7f5f1;
   --surface: #ffffff;
@@ -77,8 +78,9 @@
   --shadow-pop: 0 20px 48px -12px rgb(26 25 23 / 24%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* 暗色：由 JS 写到 html[data-theme]（system / light / dark 三态） */
+:root[data-theme="dark"] {
+  color-scheme: dark;
     --base: #131211;
     --surface: #1a1917;
     --sunken: #100f0e;
@@ -98,7 +100,6 @@
     --warn-soft: #2a2118;
     --shadow-layer: 0 12px 32px -8px rgb(0 0 0 / 55%), 0 2px 8px -2px rgb(0 0 0 / 40%);
     --shadow-pop: 0 20px 48px -12px rgb(0 0 0 / 65%);
-  }
 }
 
 /* 降低透明度：浮层退回实底 */
@@ -109,9 +110,3 @@
   }
 }
 
-@media (prefers-color-scheme: dark) and (prefers-reduced-transparency: reduce) {
-  :root {
-    --shadow-layer: none;
-    --shadow-pop: none;
-  }
-}

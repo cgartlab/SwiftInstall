@@ -35,13 +35,17 @@ def parse(src, start_marker, end_marker):
 
 def used_keys():
     used = set()
+    prefixes = set()
     for path in UI_FILES:
         if not path.exists():
             continue
         src = path.read_text(encoding="utf-8")
         used.update(re.findall(r'\bt\(\s*"([^"]+)"', src))
         used.update(re.findall(r'data-i18n(?:-placeholder|-title)?="([^"]+)"', src))
-    return used
+        # 动态键：t("theme." + mode) 这种只能校验前缀下有键存在
+        prefixes.update(re.findall(r'\bt\(\s*"([^"]+\."\s*\+)', src))
+        prefixes.update(re.findall(r'\bt\(\s*"([^"]+)\"\s*\+', src))
+    return used, prefixes
 
 
 def main():
@@ -65,12 +69,22 @@ def main():
             print(f"✗ {lang} 有空值键:", ", ".join(empty), file=sys.stderr)
             fail = True
 
-    missing = sorted(used_keys() - set(zh))
+    used, prefixes = used_keys()
+    prefixes = {p.rstrip(".") + "." for p in prefixes if p}
+    missing = set()
+    for k in used:
+        if k in zh:
+            continue
+        # 允许 t("theme." + mode) 这类动态拼接：前缀下至少有一个键即可
+        if any(k.startswith(p) or p.startswith(k) for p in prefixes):
+            continue
+        missing.add(k)
+    missing = sorted(missing)
     if missing:
         print("✗ 界面用到但词表没有的键（会原样显示 key）:", ", ".join(missing), file=sys.stderr)
         fail = True
 
-    unused = sorted(set(zh) - used_keys())
+    unused = sorted(set(zh) - used)
     if unused:
         # 只提示，不失败：词表允许预留给后续使用
         print(f"note: {len(unused)} 个键当前未被引用（预留或已废弃）", file=sys.stderr)

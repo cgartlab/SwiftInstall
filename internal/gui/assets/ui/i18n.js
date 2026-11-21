@@ -27,6 +27,10 @@
       "titlebar.palette": "命令面板",
       "titlebar.theme": "切换主题",
       "titlebar.themeHint": "主题跟随系统设置",
+      "theme.system": "跟随系统",
+      "theme.light": "浅色",
+      "theme.dark": "深色",
+      "toast.theme": "主题：{mode}",
       "pager.prev": "上一个视图",
       "pager.next": "下一个视图",
 
@@ -330,6 +334,10 @@
       "titlebar.palette": "Command palette",
       "titlebar.theme": "Theme",
       "titlebar.themeHint": "Theme follows the system setting",
+      "theme.system": "System",
+      "theme.light": "Light",
+      "theme.dark": "Dark",
+      "toast.theme": "Theme: {mode}",
       "pager.prev": "Previous view",
       "pager.next": "Next view",
 

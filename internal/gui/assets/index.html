@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwiftInstall</title>
 <!--SIS_BOOT-->
+<script>
+(function () {
+  try {
+    var q = new URLSearchParams(location.search).get("theme");
+    var m = q || localStorage.getItem("sis.theme") || "system";
+    if (["light", "dark", "system"].indexOf(m) < 0) m = "system";
+    var dark = m === "dark" || (m === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme-mode", m);
+  } catch (e) {}
+})();
+</script>
 <link rel="stylesheet" href="ui/tokens.css">
 <link rel="stylesheet" href="ui/components.css">
 </head>

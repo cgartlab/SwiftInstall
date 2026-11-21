@@ -1491,7 +1491,42 @@
   $("#settingsBtn").onclick = openSettings;
   const planBtn = $("#planBtn");
   if (planBtn) planBtn.onclick = openPlan;
-  $("#themeBtn").onclick = () => toast(t("titlebar.themeHint"));
+  // 主题三态：system → light → dark。system 时跟随系统变化实时切换。
+  const THEME_MODES = ["system", "light", "dark"];
+  const themeDark = window.matchMedia("(prefers-color-scheme: dark)");
+  function currentThemeMode() {
+    const m = document.documentElement.getAttribute("data-theme-mode") || "system";
+    return THEME_MODES.includes(m) ? m : "system";
+  }
+  function applyTheme(mode) {
+    const dark = mode === "dark" || (mode === "system" && themeDark.matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme-mode", mode);
+    try { localStorage.setItem("sis.theme", mode); } catch (_) {}
+    const btn = $("#themeBtn");
+    if (btn) {
+      const label = t("theme." + mode);
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      const icons = {
+        light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+        dark: '<path d="M20 14.5A8 8 0 1 1 9.5 4a8 8 0 0 0 10.5 10.5z"/>',
+        system: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>',
+      };
+      const svg = btn.querySelector("svg");
+      if (svg) svg.innerHTML = icons[mode] || icons.system;
+    }
+  }
+  function cycleTheme() {
+    const next = THEME_MODES[(THEME_MODES.indexOf(currentThemeMode()) + 1) % THEME_MODES.length];
+    applyTheme(next);
+    toast(t("toast.theme", { mode: t("theme." + next) }));
+  }
+  themeDark.addEventListener("change", () => {
+    if (currentThemeMode() === "system") applyTheme("system");
+  });
+  applyTheme(currentThemeMode());
+  $("#themeBtn").onclick = cycleTheme;
 
   const libSearch = $("#libSearch");
   if (libSearch) {
