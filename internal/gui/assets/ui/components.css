@@ -353,7 +353,7 @@ a:hover { text-decoration: underline; }
 }
 .row:hover { background: var(--sunken); }
 .row:active { background: var(--line); }
-.row[aria-selected="true"] { background: var(--accent-soft); }
+.row[aria-current="true"] { background: var(--accent-soft); }
 .row.kb { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .row input[type="checkbox"] {
   width: 15px;

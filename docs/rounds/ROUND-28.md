@@ -37,6 +37,15 @@ make verify                    全绿
 截图（demo manifest）           行内 ↗ 与状态 pill 对齐
 ```
 
+## QA 第二十九轮
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| **P1** | 焦点在 `↗` 上按 Enter，被行的 keydown 拦截，打开详情而不是官网 | `row.onkeydown` 加 `if (e.target !== row) return;`——只处理行自身的键盘事件 |
+| P2 | `.row` 是 `role="button"`，内部却有可聚焦的复选框与链接，读屏会把整行读成一个按钮 | 改为 `role="listitem"` + `aria-current`；`.rows` 标 `role="list"` |
+| P2 | 默认清单 43 个包里只有 16 个有 `↗`——因为 `python@3.12`、`node`、`go` 等 CLI 工具不在内置清单里 | 这是**有意行为**：宁缺毋错，不给未收录的软件猜官网。补了 `@version` 后缀回退；新增测试断言"未收录则省略字段" |
+| P3 | `/api/state` 因 homepage 增大 14.5% | 可接受（43 包 +597 B），全量约 +3.5 KB |
+
 ## 说明
 
 搜索视图的结果来自 Homebrew/npm/GitHub 实时查询，不属于内置清单，暂不注入官网；

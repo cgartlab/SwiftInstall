@@ -225,3 +225,36 @@ func TestStatePackagesHaveHomepage(t *testing.T) {
 		}
 	}
 }
+
+// 未收录在内置清单里的包不应带 homepage（宁缺毋错，不猜链接）。
+func TestStateHomepageOmittedWhenNotCurated(t *testing.T) {
+	m := &manifest.Manifest{Packages: []manifest.Package{
+		{ID: "git"},
+		{ID: "definitely-not-in-any-catalog"},
+	}}
+	srv := &server{opts: Options{Manifest: m, Backend: fakeBackend{}}}
+	rec := httptest.NewRecorder()
+	srv.handleState(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+
+	var out struct {
+		Packages []struct {
+			ID       string `json:"id"`
+			Homepage string `json:"homepage"`
+		} `json:"packages"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range out.Packages {
+		switch p.ID {
+		case "git":
+			if p.Homepage == "" {
+				t.Error("git 应收录且有官网")
+			}
+		default:
+			if p.Homepage != "" {
+				t.Errorf("%s 未收录，不应有 homepage，got %q", p.ID, p.Homepage)
+			}
+		}
+	}
+}

@@ -855,7 +855,14 @@ func curatedHomepage(id string) string {
 			}
 		}
 	})
-	return homepageMap[id]
+	if h, ok := homepageMap[id]; ok {
+		return h
+	}
+	// Homebrew 允许带版本后缀（python@3.12、node@20）：按基础 token 再试一次。
+	if i := strings.Index(id, "@"); i > 0 {
+		return homepageMap[id[:i]]
+	}
+	return ""
 }
 
 // handleSearch queries every available source (Homebrew + npm + github) in

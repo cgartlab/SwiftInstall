@@ -298,7 +298,7 @@
       html += `<div class="group-head">${esc(cat)}<span class="count num">${items.length}</span></div><div class="rows stagger">`;
       items.forEach((p) => {
         const on = !!S.installed[p.id];
-        html += `<div class="row" data-id="${esc(p.id)}" role="button" tabindex="0" aria-selected="${String(p.id === S.detailId)}">
+        html += `<div class="row" data-id="${esc(p.id)}" role="listitem" tabindex="0" aria-current="${String(p.id === S.detailId)}">
           <input type="checkbox" ${S.selected.has(p.id) ? "checked" : ""} aria-label="${esc(t("action.selectItem", { name: p.id }))}">
           ${icon(ICONS[p.id], p.id)}
           <span class="row-main">
@@ -333,6 +333,8 @@
       $$(".row-site", row).forEach((a) => (a.onclick = (e) => e.stopPropagation()));
       row.onclick = () => openDetail(id);
       row.onkeydown = (e) => {
+        // 行内的官网链接/复选框有自己的键盘行为；只有焦点在行本身时才打开详情。
+        if (e.target !== row) return;
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(id); }
       };
     });
@@ -371,8 +373,8 @@
     col.innerHTML = "";
     const main = $(".main");
     if (main) main.classList.remove("detail-open");
-    const sel = $('.row[aria-selected="true"]');
-    if (sel) sel.removeAttribute("aria-selected");
+    const sel = $('.row[aria-current="true"]');
+    if (sel) sel.removeAttribute("aria-current");
     if (location.hash.indexOf("#/library/") === 0) history.replaceState(null, "", "#/library");
   }
 
@@ -390,7 +392,7 @@
     col.hidden = false;
     col.setAttribute("aria-label", t("detail.aria", { name: id }));
     $(".main").classList.add("detail-open");
-    $$("#libList .row").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.id === id)));
+    $$("#libList .row").forEach((r) => r.setAttribute("aria-current", String(r.dataset.id === id)));
 
     col.innerHTML = `
       <div class="drawer-head">
