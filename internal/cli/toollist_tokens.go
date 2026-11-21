@@ -31,7 +31,9 @@ func newToollistTokensCmd() *cobra.Command {
 brew cask 被 Homebrew 禁用、token 改名；winget id 在 winget-pkgs 里根本没有清单。
 
 - macOS：查 Homebrew API（missing / disabled / deprecated）
-- Windows：查 microsoft/winget-pkgs 的清单目录（missing / rate-limited）
+- Windows：查 microsoft/winget-pkgs 的清单目录（missing / error / rate-limited / invalid）
+
+退出码：0 全部可用；1 有标识不可用（内容问题）；2 核验未完成（网络或限流，不代表内容有问题）。
 
 需要联网，默认不进 CI 的 PR 门禁，放在定时任务或发布前检查。
 winget 部分可设 GITHUB_TOKEN 提升限额。`,
@@ -117,14 +119,7 @@ winget 部分可设 GITHUB_TOKEN 提升限额。`,
 			// 退出码语义：
 			//   1 = 内容有问题（id/token 不存在、被禁用）
 			//   2 = 核验没做完（网络失败、限流）——不代表内容有问题
-			missing, incomplete := len(brew.Issues), 0
-			for _, is := range wing.Issues {
-				if is.Status == "missing" {
-					missing++
-				} else {
-					incomplete++
-				}
-			}
+			_, missing, incomplete := tokenExitStatus(brew.Issues, wing.Issues)
 			if missing > 0 {
 				return exitWith(1, "有 %d 个安装标识不可用", missing)
 			}
@@ -137,4 +132,27 @@ winget 部分可设 GITHUB_TOKEN 提升限额。`,
 	cmd.Flags().String("format", "table", "输出格式：table | json | silent")
 	cmd.Flags().String("platform", "all", "检查范围：all | macos | windows")
 	return cmd
+}
+
+// tokenExitStatus 把两类结果折算成退出码需要的计数：
+// code=1 有不可用项；code=2 只有未完成核验；code=0 全通过。
+// invalid 属于内容问题（清单字段写错），与 missing 同归一类。
+func tokenExitStatus(brew []toollist.TokenIssue, wing []toollist.WingetIssue) (code, missing, incomplete int) {
+	missing = len(brew)
+	for _, is := range wing {
+		switch is.Status {
+		case "missing", "invalid":
+			missing++
+		default:
+			incomplete++
+		}
+	}
+	switch {
+	case missing > 0:
+		return 1, missing, incomplete
+	case incomplete > 0:
+		return 2, missing, incomplete
+	default:
+		return 0, 0, 0
+	}
 }

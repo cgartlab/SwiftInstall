@@ -94,7 +94,7 @@ func CheckWingetTokens(ctx context.Context, apiBase string, cats map[string]*Cat
 func probeWinget(ctx context.Context, c *http.Client, apiBase, id string) (status, detail string) {
 	parts := strings.Split(id, ".")
 	if len(parts) < 2 {
-		return "missing", fmt.Sprintf("winget id %q 不是 Publisher.Package 形式", id)
+		return "invalid", fmt.Sprintf("winget id %q 不是 Publisher.Package 形式", id)
 	}
 	publisher := parts[0]
 	letter := strings.ToLower(string([]rune(publisher)[0]))
@@ -112,6 +112,14 @@ func probeWinget(ctx context.Context, c *http.Client, apiBase, id string) (statu
 	for _, path := range candidates {
 		url := fmt.Sprintf("%s/repos/microsoft/winget-pkgs/contents/manifests/%s", apiBase, path)
 		code, remaining, err := head(ctx, c, url)
+		if err != nil {
+			// 瞬时抖动重试一次，避免一次网络波动就把整批标成"未完成"。
+			select {
+			case <-ctx.Done():
+			case <-time.After(300 * time.Millisecond):
+			}
+			code, remaining, err = head(ctx, c, url)
+		}
 		if err != nil {
 			netErr, netDetail = "error", fmt.Sprintf("请求 GitHub 失败: %v", err)
 			continue

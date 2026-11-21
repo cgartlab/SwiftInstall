@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **Windows 线起步（Round 07）**：新增 `sis toollist tokens --platform windows`，把 winget id 映射到 `microsoft/winget-pkgs` 的清单目录做存在性核验（区分 missing 与 GitHub 限流）；`windows-essentials` 从 19 条扩到 33 条，新增条目全部先核验后写入（期间证伪了 `LibreOffice.LibreOffice`、`Signal.Signal`、`Python.Python.3.12`）。CI 的 tokens 任务改为 brew + winget 一起跑。
+- **Windows 线起步（Round 07）**：新增 `sis toollist tokens --platform windows`，把 winget id 映射到 `microsoft/winget-pkgs` 的清单目录做存在性核验（区分 missing / error / rate-limited，退出码 0/1/2 分开）；`windows-essentials` 从 19 条扩到 33 条，新增条目全部先核验后写入（期间证伪了 `LibreOffice.LibreOffice` 与 `Signal.Signal`；`Python.Python.3.12` 因我探测路径写错被误判，核实后已收录）。CI 的 tokens 任务改为 brew + winget 一起跑。
 
 
 - **i18n 收尾 + 发布验收（Round 06）**：界面文案全部抽出（zh-CN / en 各 270 键，102 处硬编码清零），5 个视图在 `?lang=en` 下无残留中文界面串。新增 `scripts/verify-release.sh`：检查 release 是否含双架构 dmg + `SHA256SUMS`，`--download` 时下载并核对 SHA256；脚本要求 `SHA256SUMS` 同时覆盖两个架构，`--download` 会下载并校验两份；check-only 模式不再宣称"可用于自动更新"。已接入 release workflow 的 `verify` job 与 `make verify-release`。对 `v0.4.0` 实跑正确报出"缺少 dmg / SHA256SUMS"。

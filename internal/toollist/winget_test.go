@@ -93,10 +93,8 @@ func TestCheckWingetTokensClassifiesFailures(t *testing.T) {
 			{Name: "Server", Winget: "Err.Server"},
 			{Name: "Forbidden", Winget: "Forbidden.Odd"},
 			{Name: "TooMany", Winget: "Too.Many"},
-			{Name: "Dead", Winget: "Dead.Host"},
 		}},
 	}
-	// 让 Dead.Host 打到一个已关闭的端口，触发连接错误
 	issues, _ := CheckWingetTokens(context.Background(), srv.URL, cats)
 	got := map[string]string{}
 	for _, is := range issues {
@@ -110,5 +108,38 @@ func TestCheckWingetTokensClassifiesFailures(t *testing.T) {
 	}
 	if got["Too.Many"] != "rate-limited" {
 		t.Fatalf("429 应为 rate-limited，got %+v", got)
+	}
+}
+
+// 连接层失败必须报 error，而不是"不存在"。
+func TestCheckWingetTokensNetworkFailureIsError(t *testing.T) {
+	cats := map[string]*Catalog{
+		"win": {ID: "win", Platform: PlatformWindows, Items: []Item{
+			{Name: "A", Winget: "Some.Pkg"},
+			{Name: "B", Winget: "Other.Pkg"},
+		}},
+	}
+	issues, checked := CheckWingetTokens(context.Background(), "http://127.0.0.1:1", cats)
+	if checked != 2 {
+		t.Fatalf("checked = %d, want 2", checked)
+	}
+	if len(issues) != 2 {
+		t.Fatalf("issues = %d, want 2", len(issues))
+	}
+	for _, is := range issues {
+		if is.Status != "error" {
+			t.Fatalf("网络不可达应为 error，got %+v", is)
+		}
+	}
+}
+
+// 不是 Publisher.Package 形式应报 invalid（内容问题），不是 missing。
+func TestCheckWingetTokensInvalidID(t *testing.T) {
+	cats := map[string]*Catalog{
+		"win": {ID: "win", Platform: PlatformWindows, Items: []Item{{Name: "Bad", Winget: "nopublisher"}}},
+	}
+	issues, _ := CheckWingetTokens(context.Background(), "http://127.0.0.1:1", cats)
+	if len(issues) != 1 || issues[0].Status != "invalid" {
+		t.Fatalf("单段 id 应为 invalid，got %+v", issues)
 	}
 }

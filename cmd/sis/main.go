@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 
@@ -26,6 +27,10 @@ func main() {
 	if err := cli.Execute(Version, Commit, Date); err != nil {
 		var ee *cli.ExitError
 		if errors.As(err, &ee) {
+			// 退出码之外还要有原因，否则 JSON / silent 模式下排障只能靠猜。
+			if ee.Err != nil {
+				fmt.Fprintln(os.Stderr, ee.Err)
+			}
 			os.Exit(ee.Code)
 		}
 		os.Stderr.WriteString(err.Error() + "\n")

@@ -17,10 +17,10 @@ macOS 上无法运行 `winget search`，但 winget 的清单都在 `microsoft/wi
 |---|---|
 | `internal/toollist/winget.go` | `CheckWingetTokens`：把 `Publisher.Package[.Sub]` 映射成 `manifests/<首字母>/<Publisher>/<Package>/<Sub>`，并发查询 GitHub contents API |
 | CLI | `sis toollist tokens --platform all\|macos\|windows`；JSON 输出 `{"brew":{...},"winget":{...}}` |
-| 错误分类 | `missing`（目录不存在）与 `rate-limited`（403 且额度为 0，提示设 `GITHUB_TOKEN`）分开报 |
+| 错误分类 | `missing`（两个候选路径都 404）/ `error`（网络失败、5xx、非限流 403）/ `rate-limited`（403 额度为 0 或 429）/ `invalid`（不是 Publisher.Package 形式） |
 | 测试 | 路径映射、缺失、限流、平台过滤、无 winget 字段不计入 |
 | CI | `tokens.yml` 的检查步骤注入 `GITHUB_TOKEN`，每周一自动跑 brew + winget |
-| 清单 | `windows-essentials.yaml` **19 → 33 条**，新增 13 条全部先核验存在再写入 |
+| 清单 | `windows-essentials.yaml` **19 → 33 条**，新增 14 条全部先核验存在再写入 |
 
 新增条目：PowerShell 7、VSCodium、Node.js、WinMerge、ShareX、Rufus、Notepad++、Sublime Text 4、
 LibreOffice、qBittorrent、WireGuard、Tailscale、Google Chrome、Python 3.12。
@@ -40,11 +40,14 @@ LibreOffice、qBittorrent、WireGuard、Tailscale、Google Chrome、Python 3.12�
 go test ./...                          13 包全绿
 regression                             PASS=28 FAIL=0
 sis toollist verify --all --strict     13 份 0 问题
-sis toollist tokens（带 token）
+sis toollist tokens（带 token；退出码 0=全通过 / 1=有不可用 / 2=核验未完成）
   brew token：检查 252 个，问题 0 个
   winget id ：检查  33 个，问题 0 个
 GOOS=windows GOARCH=amd64 go build ./...  通过
 ```
+
+**退出码语义**：`0` 全部通过；`1` 有 id/token 不存在（内容问题）；`2` 核验没做完（网络/限流，不代表内容有问题）。
+`--format json` 按平台裁剪：`--platform all` 输出 `{"brew":{...},"winget":{...}}`，单平台只输出对应键。
 
 ## 这轮**没有**验证的（不要当成已完成）
 
