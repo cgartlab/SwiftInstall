@@ -304,6 +304,7 @@
           <span class="row-main">
             <span class="row-name">${esc(p.id)}</span>
             ${p.kind === "cask" || p.kind === "winget" ? `<span class="chip row-kind">${esc(t(KIND[p.kind]))}</span>` : ""}
+            ${p.homepage ? `<a class="row-site" href="${esc(p.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(t("detail.site"))} · ${esc(domainOf(p.homepage))}" aria-label="${esc(t("detail.site"))}: ${esc(p.id)}">↗</a>` : ""}
           </span>
           <span class="pill ${on ? "pill-on" : "pill-off"}"><span class="dot"></span>${on ? t("status.installed") : t("status.missing")}</span>
         </div>`;
@@ -328,6 +329,8 @@
         updateSelBar();
       };
       cb.onclick = (e) => e.stopPropagation();
+      // 官网是行内的独立链接：点它不能顺带打开详情。
+      $$(".row-site", row).forEach((a) => (a.onclick = (e) => e.stopPropagation()));
       row.onclick = () => openDetail(id);
       row.onkeydown = (e) => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(id); }

@@ -889,3 +889,14 @@ html[data-host="cloud"] .host-badge::before { background: var(--warn); }
 }
 .steps b { display: block; font-size: var(--fs-m); font-weight: 600; }
 .steps span:not(.step-n) { display: block; margin-top: 2px; font-size: var(--fs-s); color: var(--muted); }
+
+/* 列表行里的官网入口：默认低调，悬停/聚焦时显示强调色。 */
+.row-site{
+  margin-left:auto;margin-right:8px;flex:0 0 auto;
+  width:22px;height:22px;border-radius:6px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;line-height:1;text-decoration:none;
+  color:var(--muted);opacity:.7;transition:opacity .15s,background .15s,color .15s;
+}
+.row:hover .row-site,.row-site:focus-visible{opacity:1}
+.row-site:hover{background:var(--accent-soft);color:var(--accent)}

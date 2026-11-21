@@ -202,3 +202,26 @@ func TestToollistJSONHasHomepage(t *testing.T) {
 		}
 	}
 }
+
+// 列表行需要官网入口：/api/state 的每个包都应带清单里的 homepage。
+func TestStatePackagesHaveHomepage(t *testing.T) {
+	rec := httptest.NewRecorder()
+	testServer().handleState(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+	var out struct {
+		Packages []struct {
+			ID       string `json:"id"`
+			Homepage string `json:"homepage"`
+		} `json:"packages"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Packages) == 0 {
+		t.Fatal("没有 packages")
+	}
+	for _, p := range out.Packages {
+		if !strings.HasPrefix(p.Homepage, "https://") {
+			t.Errorf("%s 缺少 https homepage: %q", p.ID, p.Homepage)
+		}
+	}
+}

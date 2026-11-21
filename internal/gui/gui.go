@@ -291,6 +291,7 @@ type pkgView struct {
 	Category string `json:"category,omitempty"`
 	Kind     string `json:"kind,omitempty"`
 	Optional bool   `json:"optional"`
+	Homepage string `json:"homepage,omitempty"`
 }
 
 // requireGET enforces that a read-only handler is only reached via GET.
@@ -309,7 +310,10 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 	m := s.currentManifest()
 	pkgs := make([]pkgView, 0, len(m.Packages))
 	for _, p := range m.Packages {
-		pkgs = append(pkgs, pkgView{ID: p.ID, Category: p.Category, Kind: p.Kind, Optional: p.Optional})
+		pkgs = append(pkgs, pkgView{
+			ID: p.ID, Category: p.Category, Kind: p.Kind, Optional: p.Optional,
+			Homepage: curatedHomepage(p.ID),
+		})
 	}
 	host := s.opts.Host
 	if host == "" {
