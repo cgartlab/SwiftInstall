@@ -700,7 +700,7 @@ equivalences:
     sources: [https://www.gimp.org/]
     playbook:
       summary: "GIMP 接日常修图与 PSD 查看，复杂工程留在 Photoshop"
-      data_fidelity: "GIMP 3.2 能打开 .psd 与 .psb，图层、组与蒙版按可编辑对象读入，导出 PNG/JPEG/TIFF 像素不变。丢的是 Photoshop 专有对象：智能对象只剩当前像素，链接源文件回不来；调整图层与图层样式不会成为可编辑滤镜，只留烘焙像素；CMYK 稿要先转 RGB，部分混合模式与矢量蒙版被栅格化；文本层缺字体会回退；动作、画笔与 Camera Raw 参数无导入入口。Windows 侧：.psd 默认程序在「设置→默认应用」按扩展名改，右键「打开方式」只生效一次，记录在注册表 FileExts；winget install --id GIMP.GIMP --exact。"
+      data_fidelity: "GIMP 3.2 能打开 .psd 与 .psb，图层、组与蒙版按可编辑对象读入，导出 PNG/JPEG/TIFF 像素不变。丢的是 Photoshop 专有对象：智能对象只剩当前像素，链接源文件回不来；调整图层不会成为可编辑滤镜；图层样式在 3.2 起已能按渲染结果导入投影、内阴影与外发光三类，但仍不可编辑；CMYK 稿要先转 RGB，部分混合模式与矢量蒙版被栅格化；文本层缺字体会回退；动作、画笔与 Camera Raw 参数无导入入口。Windows 侧：.psd 默认程序在「设置→默认应用」按扩展名改，右键「打开方式」只生效一次，记录在注册表 FileExts；winget install --id GIMP.GIMP --exact。"
       steps:
         - title: "用 winget 安装 GIMP"
           detail: "winget install --id GIMP.GIMP --exact；首次启动按提示完成语言与主题设置。"
@@ -816,7 +816,7 @@ equivalences:
       steps:
         - title: "在 Evernote 导出 ENEX"
           detail: "桌面端右键笔记本→导出，选 ENEX（含附件）；只有 .exb 本地库时先升级客户端再导出。"
-          source_url: https://evernote.com/
+          source_url: https://joplinapp.org/help/apps/import_export/
         - title: "用 winget 安装 Joplin"
           detail: "winget install --id Joplin.Joplin --exact，先建好本地配置再导入。"
           source_url: https://joplinapp.org/
@@ -844,7 +844,7 @@ equivalences:
       steps:
         - title: "从 EndNote 导出"
           detail: "选 File→Export，格式用 RIS 或 EndNote XML；只要 PubMed 记录时导 .nbib（MEDLINE）。"
-          source_url: https://endnote.com/
+          source_url: https://support.clarivate.com/Endnote/s/
         - title: "用 winget 安装 JabRef"
           detail: "winget install --id JabRef.JabRef --exact；启动后新建 .bib 库。"
           source_url: https://docs.jabref.org/
@@ -868,7 +868,7 @@ equivalences:
     sources: [https://www.libreoffice.org/]
     playbook:
       summary: "LibreOffice 接管 docx/xlsx/pptx，复杂宏与 SmartArt 回 Office"
-      data_fidelity: "docx/xlsx/pptx 是开放格式，LibreOffice 能打开并另存回原格式，正文与样式大体保留。走样的是专有结构：VBA 宏不能原样运行、SmartArt 被拆成普通形状且存回 docx 后不再是 SmartArt、Calibri 被 Carlito 替代改变行距。365 云端协作与 Publisher/Access 无对等组件。Windows 侧：.docx/.xlsx/.pptx 默认程序在「设置→默认应用」逐个改，关联写在注册表 FileExts；winget install --id TheDocumentFoundation.LibreOffice --exact。"
+      data_fidelity: "docx/xlsx/pptx 是开放格式，LibreOffice 能打开并另存回原格式，正文与样式大体保留。走样的是专有结构：VBA 宏不能原样运行、SmartArt 被拆成普通形状且存回 docx 后不再是 SmartArt、Calibri 被度量兼容的 Carlito 顶替，行距通常不变、字形有细微差异。365 云端协作与 Publisher/Access 无对等组件。Windows 侧：.docx/.xlsx/.pptx 默认程序在「设置→默认应用」逐个改，关联写在注册表 FileExts；winget install --id TheDocumentFoundation.LibreOffice --exact。"
       steps:
         - title: "用 winget 安装 LibreOffice"
           detail: "winget install --id TheDocumentFoundation.LibreOffice --exact。"

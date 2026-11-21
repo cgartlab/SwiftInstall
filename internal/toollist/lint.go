@@ -64,11 +64,28 @@ func Lint(catalogID string, c *Catalog) []LintIssue {
 			add(where, "warn", fmt.Sprintf("data_fidelity 只有 %d 字，建议补到 %d 字以上", n, goodFidelityRunes))
 		}
 
-		normalized := normalizeForVagueCheck(body)
-		for _, p := range vaguePhrases {
-			if strings.Contains(normalized, p) {
-				add(where, "error", fmt.Sprintf("data_fidelity 含空话「%s」：换成具体的核对对象或直接说明会丢什么", p))
+		// 空话检查套用到所有用户会读的文字，不只是 data_fidelity。
+		for _, field := range []struct{ name, text string }{
+			{"data_fidelity", body},
+			{"summary", eq.Playbook.Summary},
+		} {
+			normalized := normalizeForVagueCheck(field.text)
+			for _, p := range vaguePhrases {
+				if strings.Contains(normalized, p) {
+					add(where, "error", fmt.Sprintf("%s 含空话「%s」：换成具体的核对对象或直接说明会丢什么", field.name, p))
+				}
 			}
+		}
+		for j, st := range eq.Playbook.Steps {
+			normalized := normalizeForVagueCheck(st.Detail)
+			for _, p := range vaguePhrases {
+				if strings.Contains(normalized, p) {
+					add(fmt.Sprintf("%s.steps[%d]", where, j), "error",
+						fmt.Sprintf("步骤说明含空话「%s」：写成可照做的动作", p))
+				}
+			}
+			// 站点根目录不报警：本项目的来源标准允许"官方首页"（见 docs/I18N 之外的编辑规范），
+			// 实测 82 条合法来源都是官网首页，报警会淹没有效信息。
 		}
 	}
 	return out

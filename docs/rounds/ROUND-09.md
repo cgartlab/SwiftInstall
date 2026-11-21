@@ -49,7 +49,24 @@ tokens --platform windows      52 / 52
 
 顺带把 macOS 侧唯一一条 97 字的 Magnet 说明补到 120 字以上，闸门不再长期黄灯。
 
-## 四、未验证
+## 四、QA 第九轮追加修复
+
+**P1（最重要）：整块删掉 `playbook:`，verify 与 lint 会双双变绿。**
+因为两者都以 `Playbook != nil` 为前提，删掉就没有对象可查。已加测试闸门：
+
+- `TestBuiltinPlaybookCoverage`：所有内置清单的每一组平替都必须有 playbook（删掉一块 → 54/55 → 失败，已实测）；
+- `TestWindowsPlaybookGroups`：Windows 侧固定 8 组，防止"删到只剩几组"也算通过。
+
+**P2**：空话检查从只查 `data_fidelity` 扩展到 `summary` 与每一步 `detail`；匹配前去掉空白与零宽字符。
+
+**内容修正**：
+- GIMP 3.2 起已能按渲染结果导入投影 / 内阴影 / 外发光三类图层样式（仍不可编辑），原文写成"全丢"是滞后；
+- Carlito 是度量兼容字体，行距通常不变，改为"字形有细微差异"；
+- Evernote / EndNote 的第一步来源从营销首页换到 Joplin 导入文档与 Clarivate 支持站。
+
+**被否决的一条建议**：给"步骤来源指向站点根目录"加警告——实测 82 条命中，而官方首页本就是本项目接受的来源标准，报警只会淹没有效信息。已撤掉并在代码里注明原因。
+
+## 五、未验证
 
 - 这些迁移步骤**没有在真实 Windows 上执行过**（无机器）：`winget install`、`.enl` 导出、VBA 兼容性都只是按官方文档写的。
 - SumatraPDF 的表单填写能力要 3.7 预发布版才有，文中已注明；稳定版 3.6.1 只能看表单。
