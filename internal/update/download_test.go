@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // servingAsset is one file a fake release exposes both as metadata and as a
@@ -485,8 +486,8 @@ func TestDownloadInterruptedCleansPart(t *testing.T) {
 
 	dir := t.TempDir()
 	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", dir)
-	if err == nil {
-		t.Fatal("中断的下载应报错")
+	if err == nil || !strings.Contains(err.Error(), "写入") {
+		t.Fatalf("中断应报写入失败（证明走到了 io.Copy 失败分支），got %v", err)
 	}
 	noPartFiles(t, dir)
 	if _, statErr := os.Stat(filepath.Join(dir, name)); statErr == nil {
@@ -568,5 +569,195 @@ func TestDownloadAmbiguousAssets(t *testing.T) {
 	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
 	if err == nil || !strings.Contains(err.Error(), "无法确定") {
 		t.Fatalf("同名候选应报错，got %v", err)
+	}
+}
+
+// dlServer 构造一个只服务单个 tag 的假 release；asset/sums 的具体响应由调用方决定。
+func dlServer(t *testing.T, tag, assetName string, asset, sums http.HandlerFunc) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	var ts *httptest.Server
+	mux.HandleFunc("/repos/o/r/releases/tags/"+tag, func(w http.ResponseWriter, r *http.Request) {
+		var out struct {
+			TagName string `json:"tag_name"`
+			Assets  []struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			} `json:"assets"`
+		}
+		out.TagName = tag
+		assetURL := ""
+		if asset != nil {
+			assetURL = ts.URL + "/assets/" + assetName
+		}
+		out.Assets = append(out.Assets,
+			struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			}{Name: assetName, URL: assetURL},
+			struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			}{Name: "SHA256SUMS", URL: ts.URL + "/assets/SHA256SUMS"})
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	if asset != nil {
+		mux.HandleFunc("/assets/"+assetName, asset)
+	}
+	mux.HandleFunc("/assets/SHA256SUMS", sums)
+	ts = httptest.NewServer(mux)
+	t.Cleanup(ts.Close)
+	return ts
+}
+
+// 资产返回 500：报错、不落盘（否则会把错误页当成 dmg 存下来）。
+func TestDownloadAssetHTTPError(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	ts := dlServer(t, "v1.2.3", name,
+		func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte("boom"))
+		},
+		func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(sumsFor(name, []byte("x"))) })
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", dir)
+	if err == nil || !strings.Contains(err.Error(), "HTTP 500") {
+		t.Fatalf("应报 HTTP 500，got %v", err)
+	}
+	noPartFiles(t, dir)
+	if _, statErr := os.Stat(filepath.Join(dir, name)); statErr == nil {
+		t.Fatal("错误响应不应落盘")
+	}
+}
+
+// SHA256SUMS 下载失败：必须在下载 dmg 之前就失败。
+func TestDownloadChecksumsHTTPError(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	var assetHits int
+	ts := dlServer(t, "v1.2.3", name,
+		func(w http.ResponseWriter, r *http.Request) {
+			assetHits++
+			_, _ = w.Write([]byte("dmg"))
+		},
+		func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte("nope"))
+		})
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", dir)
+	if err == nil || !strings.Contains(err.Error(), "下载 SHA256SUMS 失败") {
+		t.Fatalf("应报校验和下载失败，got %v", err)
+	}
+	if assetHits != 0 {
+		t.Fatalf("校验和拿不到时不应下载资产，实际请求了 %d 次", assetHits)
+	}
+	noPartFiles(t, dir)
+}
+
+// browser_download_url 为空时给可读错误，而不是 "unsupported protocol"。
+func TestDownloadEmptyAssetURL(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	ts := dlServer(t, "v1.2.3", name, nil,
+		func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(sumsFor(name, []byte("x"))) })
+
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "缺少下载地址") {
+		t.Fatalf("应报缺少下载地址，got %v", err)
+	}
+}
+
+// 用户按下 Ctrl+C（ctx 取消）时：报写入失败、清理 .part。
+func TestDownloadContextCanceledCleansPart(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	body := bytes.Repeat([]byte("x"), 64*1024)
+	started := make(chan struct{})
+	ts := dlServer(t, "v1.2.3", name,
+		func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Length", "10485760")
+			_, _ = w.Write(body)
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+			close(started) // 客户端已经开始读 body，此时再取消才算"写入中途"
+			<-r.Context().Done()
+		},
+		func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(sumsFor(name, body)) })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		<-started
+		// 等客户端读完响应头、进入 io.Copy，才能命中"写入中途取消"这条分支。
+		time.Sleep(100 * time.Millisecond)
+		cancel()
+	}()
+	dir := t.TempDir()
+	_, err := Download(ctx, ts.URL, "o/r", "1.2.3", "arm64", dir)
+	if err == nil || !strings.Contains(err.Error(), "写入") {
+		t.Fatalf("取消应报写入失败，got %v", err)
+	}
+	noPartFiles(t, dir)
+}
+
+// 校验和文件超过 maxManifestBytes 时拒绝，防止内存放大。
+func TestDownloadChecksumsTooLarge(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	ts := dlServer(t, "v1.2.3", name,
+		func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("dmg")) },
+		func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write(bytes.Repeat([]byte("a"), maxManifestBytes+1024))
+		})
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "上限") {
+		t.Fatalf("应拒绝超大校验和文件，got %v", err)
+	}
+}
+
+// 非回环 http 的 API 地址必须拒绝（TestDownloadRejectsBadArch 用的是回环，绕过了这条）。
+func TestDownloadRejectsNonHTTPSAPIBase(t *testing.T) {
+	_, err := Download(context.Background(), "http://example.com", "o/r", "1.2.3", "arm64", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "必须是 https") {
+		t.Fatalf("应拒绝非 https API 地址，got %v", err)
+	}
+}
+
+// 目录已存在但不可写：命中"创建临时文件"分支，且不留 .part。
+func TestDownloadUnwritableExistingDir(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root 无视目录权限")
+	}
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	body := []byte("dmg-bytes")
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: body},
+		{name: "SHA256SUMS", body: sumsFor(name, body)},
+	}, nil, nil)
+
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", dir)
+	if err == nil || !strings.Contains(err.Error(), "创建临时文件") {
+		t.Fatalf("应报创建临时文件失败，got %v", err)
+	}
+	noPartFiles(t, dir)
+}
+
+// release 响应不是 JSON 时给出可读错误，而不是把解析错误抛给用户。
+func TestDownloadInvalidReleaseJSON(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/repos/o/r/releases/tags/v1.2.3", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("<html>not json</html>"))
+	})
+	ts := httptest.NewServer(mux)
+	defer ts.Close()
+
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "解析") {
+		t.Fatalf("应报解析失败，got %v", err)
 	}
 }
