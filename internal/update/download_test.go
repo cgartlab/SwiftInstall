@@ -382,3 +382,67 @@ func TestDownloadRejectsPathTraversalAssetName(t *testing.T) {
 		t.Fatalf("不应写出任何文件，got %v", entries)
 	}
 }
+
+// newSelfContainedRelease 返回一个最小可用的假 release（JSON + SHA256SUMS + 资产体）。
+func newSelfContainedRelease(t *testing.T, assetName string, body []byte) *httptest.Server {
+	t.Helper()
+	mux := http.NewServeMux()
+	var ts *httptest.Server
+	ts = httptest.NewServer(mux)
+	mux.HandleFunc("/repos/o/r/releases/tags/v1.0.0", func(w http.ResponseWriter, r *http.Request) {
+		out := map[string]any{
+			"tag_name": "v1.0.0",
+			"assets": []map[string]string{
+				{"name": assetName, "browser_download_url": ts.URL + "/a"},
+				{"name": "SHA256SUMS", "browser_download_url": ts.URL + "/sums"},
+			},
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(body) })
+	mux.HandleFunc("/sums", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sha256Hex(body) + "  " + assetName + "\n"))
+	})
+	return ts
+}
+
+// 目标文件已存在时不静默覆盖。
+func TestDownloadRefusesOverwrite(t *testing.T) {
+	body := []byte("new dmg payload")
+	srv := newSelfContainedRelease(t, "SwiftInstall-1.0.0-arm64.dmg", body)
+	defer srv.Close()
+
+	dir := t.TempDir()
+	existing := filepath.Join(dir, "SwiftInstall-1.0.0-arm64.dmg")
+	if err := os.WriteFile(existing, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Download(context.Background(), srv.URL, "o/r", "v1.0.0", "arm64", dir)
+	if err == nil || !strings.Contains(err.Error(), "已存在") {
+		t.Fatalf("期望拒绝覆盖，got err=%v", err)
+	}
+	if b, _ := os.ReadFile(existing); string(b) != "old" {
+		t.Fatalf("既有文件被改动: %q", b)
+	}
+}
+
+// 超过体积上限要中止并清理。
+func TestDownloadEnforcesMaxAssetBytes(t *testing.T) {
+	old := maxAssetBytes
+	maxAssetBytes = 8
+	t.Cleanup(func() { maxAssetBytes = old })
+
+	body := []byte("0123456789ABCDEF") // 16 字节 > 8
+	srv := newSelfContainedRelease(t, "SwiftInstall-1.0.0-arm64.dmg", body)
+	defer srv.Close()
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), srv.URL, "o/r", "v1.0.0", "arm64", dir)
+	if err == nil || !strings.Contains(err.Error(), "最大体积") {
+		t.Fatalf("期望体积上限报错，got err=%v", err)
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 0 {
+		t.Fatalf("超限后不应留下文件，got %v", entries)
+	}
+}

@@ -86,7 +86,9 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 	}
 
 	client := &http.Client{
-		Timeout: downloadRequestTimeout,
+		// 不设 Client.Timeout：它会连大文件 body 读取一起掐断，
+		// 13 MB 的 dmg 在慢网下必然超时。API/清单请求各自用 ctx 限时，
+		// 产物下载只受调用方 ctx（CLI 给 15 分钟）约束。
 		// 下载的是可执行产物，禁止重定向到 http 或未知协议。
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
@@ -146,6 +148,9 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 	}
 
 	dest := filepath.Join(abs, name)
+	if _, statErr := os.Stat(dest); statErr == nil {
+		return result, fmt.Errorf("目标文件已存在: %s（请先移走，或用 --dir 指定其他目录）", dest)
+	}
 	actual, err := downloadToFile(ctx, client, asset.BrowserDownloadURL, dest)
 	if err != nil {
 		return result, err
@@ -180,6 +185,8 @@ func tagCandidates(version string) []string {
 // a candidate means "this spelling does not exist", so the next one is tried;
 // any other failure is returned immediately.
 func fetchRelease(ctx context.Context, client *http.Client, base, repo, version string) (releaseDetail, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, downloadRequestTimeout)
+	defer cancel()
 	var lastStatus int
 	for _, tag := range tagCandidates(version) {
 		endpoint := base + "/repos/" + repo + "/releases/tags/" + url.PathEscape(tag)
@@ -238,10 +245,21 @@ func pickDMG(assets []releaseAsset, goarch, version string) (releaseAsset, error
 	}
 	if len(matches) > 1 {
 		want := "-" + strings.ToLower(strings.TrimPrefix(strings.TrimPrefix(version, "v"), "V")) + "-"
+		var exact []releaseAsset
 		for _, a := range matches {
 			if strings.Contains(strings.ToLower(a.Name), want) {
-				return a, nil
+				exact = append(exact, a)
 			}
+		}
+		switch len(exact) {
+		case 1:
+			return exact[0], nil
+		case 0:
+			return releaseAsset{}, fmt.Errorf("release %s 有 %d 个 %s 的 dmg，无法确定用哪个（%s）",
+				version, len(matches), goarch, assetNames(matches))
+		default:
+			return releaseAsset{}, fmt.Errorf("release %s 有 %d 个同名候选，无法确定用哪个（%s）",
+				version, len(exact), assetNames(exact))
 		}
 	}
 	return matches[0], nil
@@ -315,7 +333,10 @@ func downloadToFile(ctx context.Context, client *http.Client, rawURL, dest strin
 		return "", fmt.Errorf("创建临时文件 %s 失败: %w", part, err)
 	}
 	h := sha256.New()
-	_, copyErr := io.Copy(io.MultiWriter(f, h), resp.Body)
+	written, copyErr := io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, maxAssetBytes+1))
+	if copyErr == nil && written > maxAssetBytes {
+		copyErr = fmt.Errorf("超过最大体积 %d 字节", int64(maxAssetBytes))
+	}
 	closeErr := f.Close()
 	if copyErr != nil {
 		os.Remove(part)
@@ -334,6 +355,8 @@ func downloadToFile(ctx context.Context, client *http.Client, rawURL, dest strin
 
 // fetchBytes downloads a small metadata file (SHA256SUMS) into memory.
 func fetchBytes(ctx context.Context, client *http.Client, rawURL string, limit int64) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, downloadRequestTimeout)
+	defer cancel()
 	if strings.TrimSpace(rawURL) == "" {
 		return nil, errors.New("缺少下载地址")
 	}
@@ -402,3 +425,7 @@ func isLoopbackHost(host string) bool {
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
 }
+
+// maxAssetBytes 是单个产物的体积上限（512 MB）。异常 release 不该写满磁盘。
+// 用变量而非常量，便于测试里调小。
+var maxAssetBytes int64 = 512 << 20
