@@ -4,8 +4,27 @@
 # 退出码 0 表示可以推 tag；非 0 表示有阻塞项。
 set -euo pipefail
 
+usage() {
+  cat <<'TXT'
+用法: scripts/preflight-release.sh [version]
+  version  target version, e.g. 0.5.0 or 0.5.0-rc1 (default: VERSION file)
+  -h, --help  show this help
+
+本地检查 7 项，全部通过才建议推 tag；不会执行任何 git 命令。
+TXT
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  "") ;;
+esac
 version="${1:-$(cat VERSION)}"
 norm="${version#v}"
+if ! printf '%s' "$norm" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'; then
+  echo "✗ 版本号格式不合法: $version（期望 0.5.0 或 0.5.0-rc1）" >&2
+  usage >&2
+  exit 2
+fi
 fail=0
 step() { printf '\n== %s ==\n' "$1"; }
 bad() { echo "✗ $1" >&2; fail=1; }
@@ -67,6 +86,9 @@ if make dmg >/tmp/preflight-dmg.log 2>&1; then
       bad "Info.plist 版本 $plist ≠ 目标 $norm"
     fi
     # 不要用 `codesign | grep -q`：pipefail 下 grep 提前退出会让 codesign 收 SIGPIPE。
+    # 本地产物校验和：只覆盖 dist 里的 dmg，避免残留旧版本记录被误用。
+    ( cd dist && shasum -a 256 SwiftInstall-*.dmg > SHA256SUMS )
+    echo "  ✓ 已重算 dist/SHA256SUMS（$(wc -l < dist/SHA256SUMS | tr -d ' ') 个文件）"
     cs_out="$(codesign -dv "$app" 2>&1 || true)"
     case "$cs_out" in
       *Signature=adhoc*) echo "  ✓ ad-hoc 签名（符合无 Developer ID 的分发策略）" ;;

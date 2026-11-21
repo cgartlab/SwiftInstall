@@ -6,65 +6,55 @@
 
 ## [0.5.0] - 2026-11-21
 
-首个"内容 + 分发"完整的版本：12 份 macOS 清单 / 252 条 + 1 份 Windows 清单 / 52 条，
-47 + 8 组平替全部带迁移指导；dmg + SHA256 + 更新检查/下载 + 首启引导；
-公开清单站（含 sitemap / feed / 分享图）。
+首个"内容 + 分发"完整、但仍未端到端验证的版本：12 份 macOS 清单 / 252 条 + 1 份 Windows 清单 / 52 条，
+47 + 8 组平替全部带迁移指导；dmg + SHA256 + 更新检查/下载 + 首启引导；公开清单站（含 sitemap / feed / 分享图）。
+**端到端验证待首个含 dmg 的 release；公开站尚未部署**（见 `docs/STATUS.md`）。
 
-- **发布前置检查（Round 15）**：`scripts/preflight-release.sh` + `docs/RELEASE-CHECKLIST.md`。7 项检查：版本一致性、`make verify`、brew/winget 标识（网络失败单独判为"未完成"）、dmg 与 plist 版本及 ad-hoc 签名、站点产物与清单一致、未验证项复核、结论。修复 brew 侧把网络失败误报成 252 个 token 不可用的缺陷（与 winget 同款，补测试）。
-
-
-- **状态口径（Round 14）**：新增 `docs/STATUS.md` 作为唯一状态来源，每条状态带证据命令与"缺什么条件"，并单列 7 项明确未验证的内容（真实安装、dmg 端到端、Windows 运行时、迁移指导可执行性、部署、英文校对等）；`ROADMAP.md` 顶部指向它。新增 `scripts/check-docs.sh`（ROADMAP 必须指向 STATUS、过期数字不许回流、条目数与命令输出一致，已进 `make verify`）；新增 `make verify`：一次跑完 build / vet / test -race / regression / verify / lint / 文档一致性检查。
-
+### 新增
 
 - **静态站收尾（Round 13）**：新增 `robots.txt`（带 Sitemap 地址）与静态 `404.html`；`make site` / `make site-og` 固定带上 `--base-url` 与 `--now`（默认日期固定为 2026-11-21），避免漏参数把 canonical 抹掉、或产物跨日全量 diff。QA 复核后补：404 页不再输出悬空 og:image、`make site` 不再删掉已存在的 og 标记、无 base-url 时清理旧 sitemap。
 
-
 - **分享图（Round 12）**：`sis toollist site --og-image` 用本机 Chrome/Chromium 把 HTML 卡片渲成 1200×630 PNG（每份清单一张，含标题、受众、前 6 个软件与统计），页面自动带 `og:image`；支持 `--chrome` / `SIS_CHROME` 指定浏览器。不引入 Go 绘图依赖与内嵌字体。QA 复核后补：索引页也有分享图、无 Chrome 时不落盘、长标题最多 3 行不挤掉统计。
-
-
-- **静态站补 SEO 基建（Round 11）**：`sis toollist site` 新增 `--base-url`，生成 `sitemap.xml` 与 `feed.xml`；每页加 `og:*` 与 canonical；条目在其它清单中出现时显示「也出现在」跨清单推荐（最多 3 个）。修复分类名变量遮蔽文件名导致的自指链接，并加测试。QA 复核后又补：长 token 换行（360px 不再横向滚动）、保留文件名 index/feed/sitemap、XML 转义、playbook.summary 渲染、`--now` 可复现构建、拒绝覆盖符号链接。
-
 
 - **静态清单站（Round 10）**：新增 `sis toollist site --out docs/catalog`，把 13 份清单渲染成无 JS、无外部资源的静态 HTML（索引页 + 每份清单页，含分类分组、许可徽标、可折叠的迁移指导），单页 7–19 KB，可直接放 GitHub Pages 或本地打开。生成器带转义测试。
 
-
 - **迁移指导质量闸门 + Windows 侧补齐（Round 09）**：新增 `sis toollist lint --all`，检查 `data_fidelity` 是否短到说不清（<90 字为错误）以及是否使用「基本兼容/需核对」这类空话。Windows 侧 3 组升级到 286–297 字（RAR 不能造、PSD 图层丢失、密码库附件与通行密钥丢失），新增 Beyond Compare→WinMerge、Acrobat→SumatraPDF、Evernote→Joplin、EndNote→JabRef、Office→LibreOffice 五组平替；Windows 8 组平替均为 286–297 字的迁移说明。
-
-
-- **Windows 清单扩到 52 条（Round 08）**：新增 WinSCP、PuTTY、Wireshark、Proton VPN、OpenVPN、CPU-Z、HWiNFO、CrystalDiskInfo、Ventoy、Flow Launcher、AutoHotkey、SumatraPDF、calibre、Joplin、JabRef、ONLYOFFICE、Go。52 条对应 52 个唯一 winget id，全部先核验存在再写入；修正 `Wireshark.Wireshark`→`WiresharkFoundation.Wireshark`，补入 balenaEtcher 与 TreeSize Free（我先前单次探测失败误判为 404），Zotero 两轮复核确不存在故不收。`toollist verify` 新增同一清单内安装标识重复检查。
-
 
 - **Windows 线起步（Round 07）**：新增 `sis toollist tokens --platform windows`，把 winget id 映射到 `microsoft/winget-pkgs` 的清单目录做存在性核验（区分 missing / error / rate-limited，退出码 0/1/2 分开）；`windows-essentials` 从 19 条扩到 33 条，新增条目全部先核验后写入（期间证伪了 `LibreOffice.LibreOffice` 与 `Signal.Signal`；`Python.Python.3.12` 因我探测路径写错被误判，核实后已收录）。CI 的 tokens 任务改为 brew + winget 一起跑。
 
-
-- **i18n 收尾 + 发布验收（Round 06）**：界面文案全部抽出（zh-CN / en 各 270 键，102 处硬编码清零），5 个视图在 `?lang=en` 下无残留中文界面串。新增 `scripts/verify-release.sh`：检查 release 是否含双架构 dmg + `SHA256SUMS`，`--download` 时下载并核对 SHA256；脚本要求 `SHA256SUMS` 同时覆盖两个架构，`--download` 会下载并校验两份；check-only 模式不再宣称"可用于自动更新"。已接入 release workflow 的 `verify` job 与 `make verify-release`。对 `v0.4.0` 实跑正确报出"缺少 dmg / SHA256SUMS"。
-
-
 - **界面文案 i18n（Round 05）**：新增 `ui/i18n.js` 统一管理界面文案（zh-CN / en 两份同键表，缺键回退中文并露出 key）；抽取侧栏、视图标题、筛选与操作栏、空态、首启三步、计划与更新抽屉、宿主标识、安装状态徽标。**默认中文，`?lang=en` 显式切换**（不跟随浏览器语言，避免"英文界面 + 中文内容"的混合体）。规则见 `docs/I18N.md`。
-
 
 - **P2 分发闭环（Round 04）**：`sis update --download` 下载对应架构 dmg 并用同一 release 的 `SHA256SUMS` 校验（`.part` 临时文件、校验失败删除、资产缺失列出可用项），与 `--fail-if-outdated` 互斥；界面新增首启三步引导（体检 → 挑清单 → 安装），空清单时隐藏筛选栏。14 组旧 Playbook 返工到 214–295 字并区分同源重复的受众视角。**已知外部依赖**：GitHub 现有 `v0.4.0` 无 dmg 资产，下载链路需下一个用新工作流产出的 tag 才能端到端验证。
 
-
-- **P1 内容可信化完成（Round 03）**：清单达 **12 份 / 252 条 / 47 组平替**，**Playbook 覆盖 47/47**，其中本轮新增的 33 组明确"什么数据能过去、什么过不去"（如 Lightroom 的 `.lrcat`、Parallels 的 `.pvm`、云盘占位符静默丢文件）。新增 `internal/update` + `sis update` + `GET /api/update`（semver 含预发布、`--fail-if-outdated`、`/api/update` 405/502），界面新增「检查应用更新」。修复第二轮 QA 的 P2/P3：VLC/yt-dlp 隐私纠正、12 组平替补 `free_tier_enough` 并升级为平替必填、Raycast/Itsycal license 统一、Ice 源站、XnViewMP 商用说明、未知 id 文案统一、空切片输出 `[]`。
-
-- **新增 `sis toollist tokens`**：并发核验 Homebrew token 是否真实可装（missing / disabled / deprecated），配定时 CI（每周一 + 手动）。一上线即抓出 4 个装不上的条目（`davinci-resolve` 已删除、`obs-studio` 改名 `obs`、`darktable` 被禁用、`homebrew` 自我循环），已全部修复。
-- **P1 内容可信化（Round 02）**：清单扩到 **12 份 / 202 条 / 47 组平替**（新增摄影、音视频、效率、隐私进阶）；存量 146 条补齐 `maintenance` / `privacy` 并升级为必填，`privacy` 新增 `self-hostable` 枚举。CLI/接口修复：`verify --all` 与位置参数互斥、`--format json` 统一为 `{"catalogs":[...]}`、未知 id 报错不再暴露内部路径、导入接口跑校验并返回 400 + `problems`。前端新增发现页加载/空/出错三态、空清单状态与导入失败回显；删除测试里与 `Validate` 重复维护的 category 白名单。
-
-
 - **P1 内容可信化（Round 01）**：新增清单校验层 `internal/toollist/validate.go`（必填字段、license/维护/隐私枚举、`verified_at` 格式与未来日期、`sources` 必须 http(s)、同名去重、freemium 付费墙说明、Playbook 数据保真必填），`sis toollist verify` 增加 `--strict` 与 `--all` 并接入回归门禁（PASS=28）。新增 3 份清单 students / writing / remote（41 条、12 组平替），当前 8 份 / 127 项 / 26 组平替。发现页展示「免费版够用 / 受限」、平替对照、维护与隐私标注、核验月份与「待复核」徽标。新增 `docs/ROADMAP.md`、`docs/DECISIONS.md`、`docs/DEVELOPMENT-PROCESS.md`、`docs/rounds/ROUND-01.md`。
 
+- **原生 macOS 应用（M1）**：新增 `internal/desktop`（Wails v2 + 系统 WebKit），`make app` 产出 13 MB 的 `SwiftInstall.app`，双击即开原生窗口；`.app` 内无参数启动走 GUI、终端仍走 CLI（单二进制双身份）。不监听端口——`gui.NewHandler()` 直接挂进 WebView 的 AssetServer，无 localhost、无 CORS。新增 `internal/desktop/desktop_stub.go` 保证 Linux/Windows CI 不引入 GTK 依赖；`packaging/macos/` 提供 Info.plist（最低 macOS 13、`sis://` 深链接）与图标。决策与 Magpie 解剖见 `docs/design/NATIVE-APP-PLAN.md`。
+
+### 变更
+
+- **状态口径（Round 14）**：新增 `docs/STATUS.md` 作为唯一状态来源，每条状态带证据命令与"缺什么条件"，并单列 7 项明确未验证的内容（真实安装、dmg 端到端、Windows 运行时、迁移指导可执行性、部署、英文校对等）；`ROADMAP.md` 顶部指向它。新增 `scripts/check-docs.sh`（ROADMAP 必须指向 STATUS、过期数字不许回流、条目数与命令输出一致，已进 `make verify`）；新增 `make verify`：一次跑完 build / vet / test -race / regression / verify / lint / 文档一致性检查。
+
+- **i18n 收尾 + 发布验收（Round 06）**：界面文案全部抽出（zh-CN / en 各 270 键，102 处硬编码清零），5 个视图在 `?lang=en` 下无残留中文界面串。新增 `scripts/verify-release.sh`：检查 release 是否含双架构 dmg + `SHA256SUMS`，`--download` 时下载并核对 SHA256；脚本要求 `SHA256SUMS` 同时覆盖两个架构，`--download` 会下载并校验两份；check-only 模式不再宣称"可用于自动更新"。已接入 release workflow 的 `verify` job 与 `make verify-release`。对 `v0.4.0` 实跑正确报出"缺少 dmg / SHA256SUMS"。
 
 - **核心文档重构：新增 `docs/ROADMAP.md` 作为唯一开发路线图（P0–P5 + 验收门槛 + 北极星指标 + 不做什么）**；`POSITIONING.md` 按 2026-11 实测重写竞品矩阵（Applite 7.1k★、Cork/CaskHub/BrewUI、UniGetUI、Ninite Updater 免费、MacUpdater 停更、Setapp 定价）；`PRODUCT_BLUEPRINT.md` 的竞品与路线图章节改为引用，消除三处重复；README 增加「现在到哪了」，AGENTS.md 增加文档地图与 Wave 8–11 状态。
 
 - **一套 UI 三种宿主（桌面 / 本地网页 / 云端）**：`gui.indexHandler()` 在返回 `index.html` 时注入 `window.__SIS_HOST__` 与版本号，前端按 `html[data-host]` 只切换窗口装饰与账号入口，组件与令牌完全共用。`sis gui --host cloud` 可预览云端形态（侧栏「登录」、徽标「云端」）。新增侧栏「免费版 / 登录」计划抽屉，明确区分本地核心功能与尚未开放的云端增强；`/api/state` 增加 `host`、`version`；新增 `TestIndexInjectsHostAndVersion` 覆盖三种宿主。商业形态与接口契约见 `docs/design/COMMERCIAL-ARCH.md`。
 
+### 修复
 
-- **原生 macOS 应用（M1）**：新增 `internal/desktop`（Wails v2 + 系统 WebKit），`make app` 产出 13 MB 的 `SwiftInstall.app`，双击即开原生窗口；`.app` 内无参数启动走 GUI、终端仍走 CLI（单二进制双身份）。不监听端口——`gui.NewHandler()` 直接挂进 WebView 的 AssetServer，无 localhost、无 CORS。新增 `internal/desktop/desktop_stub.go` 保证 Linux/Windows CI 不引入 GTK 依赖；`packaging/macos/` 提供 Info.plist（最低 macOS 13、`sis://` 深链接）与图标。决策与 Magpie 解剖见 `docs/design/NATIVE-APP-PLAN.md`。
+- **发布前置检查（Round 15）**：`scripts/preflight-release.sh` + `docs/RELEASE-CHECKLIST.md`。7 项检查：版本一致性、`make verify`、brew/winget 标识（网络失败单独判为"未完成"）、dmg 与 plist 版本及 ad-hoc 签名、站点产物与清单一致、未验证项复核、结论。修复 brew 侧把网络失败误报成 252 个 token 不可用的缺陷（与 winget 同款，补测试）。
+
+- **静态站补 SEO 基建（Round 11）**：`sis toollist site` 新增 `--base-url`，生成 `sitemap.xml` 与 `feed.xml`；每页加 `og:*` 与 canonical；条目在其它清单中出现时显示「也出现在」跨清单推荐（最多 3 个）。修复分类名变量遮蔽文件名导致的自指链接，并加测试。QA 复核后又补：长 token 换行（360px 不再横向滚动）、保留文件名 index/feed/sitemap、XML 转义、playbook.summary 渲染、`--now` 可复现构建、拒绝覆盖符号链接。
+
+- **Windows 清单扩到 52 条（Round 08）**：新增 WinSCP、PuTTY、Wireshark、Proton VPN、OpenVPN、CPU-Z、HWiNFO、CrystalDiskInfo、Ventoy、Flow Launcher、AutoHotkey、SumatraPDF、calibre、Joplin、JabRef、ONLYOFFICE、Go。52 条对应 52 个唯一 winget id，全部先核验存在再写入；修正 `Wireshark.Wireshark`→`WiresharkFoundation.Wireshark`，补入 balenaEtcher 与 TreeSize Free（我先前单次探测失败误判为 404），Zotero 两轮复核确不存在故不收。`toollist verify` 新增同一清单内安装标识重复检查。
+
+- **P1 内容可信化完成（Round 03）**：清单达 **12 份 / 252 条 / 47 组平替**，**Playbook 覆盖 47/47**，其中本轮新增的 33 组明确"什么数据能过去、什么过不去"（如 Lightroom 的 `.lrcat`、Parallels 的 `.pvm`、云盘占位符静默丢文件）。新增 `internal/update` + `sis update` + `GET /api/update`（semver 含预发布、`--fail-if-outdated`、`/api/update` 405/502），界面新增「检查应用更新」。修复第二轮 QA 的 P2/P3：VLC/yt-dlp 隐私纠正、12 组平替补 `free_tier_enough` 并升级为平替必填、Raycast/Itsycal license 统一、Ice 源站、XnViewMP 商用说明、未知 id 文案统一、空切片输出 `[]`。
+
+- **新增 `sis toollist tokens`**：并发核验 Homebrew token 是否真实可装（missing / disabled / deprecated），配定时 CI（每周一 + 手动）。一上线即抓出 4 个装不上的条目（`davinci-resolve` 已删除、`obs-studio` 改名 `obs`、`darktable` 被禁用、`homebrew` 自我循环），已全部修复。
+
+- **P1 内容可信化（Round 02）**：清单扩到 **12 份 / 202 条 / 47 组平替**（新增摄影、音视频、效率、隐私进阶）；存量 146 条补齐 `maintenance` / `privacy` 并升级为必填，`privacy` 新增 `self-hostable` 枚举。CLI/接口修复：`verify --all` 与位置参数互斥、`--format json` 统一为 `{"catalogs":[...]}`、未知 id 报错不再暴露内部路径、导入接口跑校验并返回 400 + `problems`。前端新增发现页加载/空/出错三态、空清单状态与导入失败回显；删除测试里与 `Validate` 重复维护的 category 白名单。
 
 - **GUI 重做为单一外壳（UI Shell）**：6 个风格各异的独立页面（index/audit/toollists/swap/health/share）收进一个 `index.html` + `ui/tokens.css` + `ui/components.css` + `ui/shell.js`。侧栏 6 个视图（清单/发现/体检/决策/自检/分享），支持侧栏点击、数字键 1–6、工具栏 ‹ ›、←/→ 与 ⌘K 切换；视图切换带方向感动效、侧栏滑动指示条、列表 22ms 错峰、统计数字滚动、决策卡 spring 回弹、抽屉滑入。统一令牌（4 级字号、6 档间距、4 档圆角、单一青瓷绿强调色），`--faint` 对比度修正到 ≥4.5:1；去掉毛玻璃与装饰投影，阴影只给浮起层。删除两套分叉的 ⌘K 与 8 个旧资产文件；所有视图路由统一返回外壳。新增 `docs/design/UI-SHELL.md` 与 `UI-REDESIGN-PLAN.md`。
-
-暂无。
 
 ## [0.4.0] - 2026-11-16
 
