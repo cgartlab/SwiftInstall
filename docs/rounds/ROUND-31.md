@@ -47,6 +47,17 @@ HOME=临时目录 sis gui --port 7838
 | P3 | `preset.Save` 允许空清单，写出一个**启动器自己会拒绝**的预设 | `Save` 拒绝空预设，与 `manifest.Validate` 对齐 |
 | P3 | `--preset work` 启动时底栏显示绝对路径 | 显示 `preset: work`，与 session 内切换一致 |
 
+## QA 第三十四轮
+
+上一轮修完后 QA 继续加压，确认 race 修掉了，同时提出三条 P3 与一个建议：
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| P3 | `--preset X -f Y` 同时给出时，`-f` 被静默忽略，来源又退回路径 | 直接报错「只能指定一个清单来源」；补测试 |
+| P3 | `handleState` 分三次加锁读，切预设瞬间可能出现「旧清单 + 新来源」 | 新增 `snapshot()`，一次 RLock 取全 `{manifest, source, firstRun}` |
+| P3 | 注释错位（`currentSource` 的注释挂在了 `currentFirstRun` 上） | 归位 |
+| 建议 | 把 QA 的并发测试收进仓库 | 加强为 8 写（保存/切换/大清单替换）× 8 读（state/presets）；**已用父提交反向验证会报 DATA RACE**，修复后归零 |
+
 ## 未做
 
 - 清单加载失败的错误页：GUI 根本不会启动，属于 CLI 启动期错误，不在 GUI 状态里。

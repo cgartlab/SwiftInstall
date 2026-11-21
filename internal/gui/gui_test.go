@@ -11,6 +11,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"runtime"
 	"strings"
+	"sync"
 )
 
 // fakeBackend implements backend.Backend plus backend.InstalledSetProvider so
@@ -289,22 +290,51 @@ func TestStateFirstRunClearedAfterPreset(t *testing.T) {
 	}
 }
 
-// 保存预设与前端状态轮询并发时，FirstRun 的读写必须在同一把锁下（-race 会抓）。
+// 保存/切换预设与前端状态轮询并发时，manifest/source/first_run 的读写必须一致加锁。
+// 这个用例在修复前的提交上会触发 DATA RACE（已用父提交 92791e2 反向验证）。
 func TestConcurrentStateAndPresetSave(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	srv := &server{opts: Options{Manifest: &manifest.Manifest{}, FirstRun: true, Backend: fakeBackend{}}}
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for i := 0; i < 20; i++ {
-			rec := httptest.NewRecorder()
-			srv.handleState(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
-		}
-	}()
-	for i := 0; i < 20; i++ {
-		body := strings.NewReader(`{"name":"race","packages":[{"id":"git"}]}`)
-		rec := httptest.NewRecorder()
-		srv.handlePreset(rec, httptest.NewRequest(http.MethodPost, "/api/preset?action=save", body))
+
+	big := &manifest.Manifest{}
+	for i := 0; i < 200; i++ {
+		big.Packages = append(big.Packages, manifest.Package{ID: "pkg-" + strings.Repeat("x", 4)})
 	}
-	<-done
+
+	var wg sync.WaitGroup
+	// 写：三条写路径（保存、切换、直接 loadPreset）+ 大清单替换
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			for j := 0; j < 10; j++ {
+				name := "race-" + string(rune('a'+i))
+				body := strings.NewReader(`{"name":"` + name + `","packages":[{"id":"git"}]}`)
+				rec := httptest.NewRecorder()
+				srv.handlePreset(rec, httptest.NewRequest(http.MethodPost, "/api/preset?action=save", body))
+
+				rec = httptest.NewRecorder()
+				srv.handlePreset(rec, httptest.NewRequest(http.MethodGet, "/api/preset?name="+name, nil))
+
+				srv.manMu.Lock()
+				srv.opts.Manifest = big
+				srv.opts.FirstRun = false
+				srv.manMu.Unlock()
+			}
+		}(i)
+	}
+	// 读：state 与 presets 轮询
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 30; j++ {
+				rec := httptest.NewRecorder()
+				srv.handleState(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+				rec = httptest.NewRecorder()
+				srv.handlePresets(rec, httptest.NewRequest(http.MethodGet, "/api/presets", nil))
+			}
+		}()
+	}
+	wg.Wait()
 }

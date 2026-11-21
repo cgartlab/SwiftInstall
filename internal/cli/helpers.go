@@ -31,7 +31,12 @@ func resolveManifest() string {
 // manifestPathFrom resolves the effective manifest path for a command, in this
 // order of precedence: --preset (a saved preset) > --file > auto-discovery.
 func manifestPathFrom(cmd *cobra.Command) (string, error) {
-	if name, _ := cmd.Flags().GetString("preset"); name != "" {
+	name, _ := cmd.Flags().GetString("preset")
+	if name != "" && cmd.Flags().Changed("file") {
+		// 两个来源同时给时以前会静默忽略 -f，容易让人以为装的是另一份清单。
+		return "", fmt.Errorf("只能指定一个清单来源：-f <文件> 或 --preset <名称>")
+	}
+	if name != "" {
 		p, err := preset.Path(name)
 		if err != nil {
 			return "", err

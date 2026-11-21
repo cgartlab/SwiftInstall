@@ -92,7 +92,6 @@ func (s *server) currentManifest() *manifest.Manifest {
 	return s.opts.Manifest
 }
 
-// currentSource returns the display source for the current manifest.
 // currentFirstRun 与 Manifest/Source 使用同一把锁：loadPreset 会在运行时把它改为 false。
 func (s *server) currentFirstRun() bool {
 	s.manMu.RLock()
@@ -100,10 +99,25 @@ func (s *server) currentFirstRun() bool {
 	return s.opts.FirstRun
 }
 
+// currentSource returns the display source for the current manifest.
 func (s *server) currentSource() string {
 	s.manMu.RLock()
 	defer s.manMu.RUnlock()
 	return s.opts.Source
+}
+
+// sessionSnapshot 是一次加锁取到的会话状态，避免 handleState 分三次读、
+// 恰好在预设切换中间时出现"旧清单 + 新来源"的撕裂。
+type sessionSnapshot struct {
+	manifest *manifest.Manifest
+	source   string
+	firstRun bool
+}
+
+func (s *server) snapshot() sessionSnapshot {
+	s.manMu.RLock()
+	defer s.manMu.RUnlock()
+	return sessionSnapshot{manifest: s.opts.Manifest, source: s.opts.Source, firstRun: s.opts.FirstRun}
 }
 
 // loadPreset swaps the session's manifest to a saved preset and updates the
@@ -316,7 +330,8 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
 	}
-	m := s.currentManifest()
+	snap := s.snapshot()
+	m := snap.manifest
 	pkgs := make([]pkgView, 0, len(m.Packages))
 	for _, p := range m.Packages {
 		pkgs = append(pkgs, pkgView{
@@ -332,8 +347,8 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 		"backend":   s.opts.Backend.Name(),
 		"host":      host,
 		"version":   s.opts.Version,
-		"source":    s.currentSource(),
-		"first_run": s.currentFirstRun(),
+		"source":    snap.source,
+		"first_run": snap.firstRun,
 		"packages":  pkgs,
 		"settings": map[string]any{
 			"skip_existing": s.opts.SkipExisting,

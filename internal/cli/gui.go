@@ -100,7 +100,7 @@ func runGUI(cmd *cobra.Command, args []string, version string) error {
 	defer stop()
 
 	source := manifestPath
-	if pn, _ := cmd.Flags().GetString("preset"); pn != "" && !cmd.Flags().Changed("file") {
+	if pn, _ := cmd.Flags().GetString("preset"); pn != "" {
 		// 与 session 内切换保持一致：显示 preset: <name> 而不是绝对路径。
 		source = "preset: " + pn
 	}
