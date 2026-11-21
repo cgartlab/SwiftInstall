@@ -73,3 +73,23 @@ func TestGenerateEscapesContent(t *testing.T) {
 		t.Fatal("应当看到转义后的文本")
 	}
 }
+
+// 清单 id 不能把文件写到输出目录之外。
+func TestGenerateSanitizesID(t *testing.T) {
+	cats := sample()
+	cats[0].ID = "../evil"
+	dir := t.TempDir()
+	files, err := Generate(cats, Options{OutDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		rel, err := filepath.Rel(dir, f)
+		if err != nil || strings.HasPrefix(rel, "..") {
+			t.Fatalf("生成路径越界: %s", f)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "evil.html")); err == nil {
+		t.Fatal("不应在上级目录生成文件")
+	}
+}

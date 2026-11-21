@@ -73,6 +73,27 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 	return written, nil
 }
 
+// safeName 把清单 id 变成安全的文件名：只允许字母数字与 - _ .，
+// 其余一律替换成 -，避免 id 里出现 ../ 之类写到输出目录之外。
+func safeName(id string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(id)) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		case r == '.':
+			b.WriteRune('-')
+		default:
+			b.WriteRune('-')
+		}
+	}
+	out := strings.Trim(b.String(), "-")
+	if out == "" {
+		return "catalog"
+	}
+	return out
+}
+
 func countPlaybooks(c *toollist.Catalog) int {
 	n := 0
 	for i := range c.Equivalences {
@@ -97,7 +118,7 @@ func renderIndex(pages []catalogPage, opt Options) error {
 		fmt.Fprintf(&b, `<li><a href="%s.html"><strong>%s</strong>
 <span class="meta">%s · %d 个软件 · %d 组平替</span>
 <span class="sub">%s</span></a></li>`,
-			template.HTMLEscapeString(p.ID), template.HTMLEscapeString(p.Title),
+			template.HTMLEscapeString(safeName(p.ID)), template.HTMLEscapeString(p.Title),
 			plat, p.Items, p.Equivs, template.HTMLEscapeString(p.Audience))
 	}
 	b.WriteString(`</ul>`)
@@ -160,7 +181,7 @@ func renderCatalog(c *toollist.Catalog, opt Options) ([]string, error) {
 	}
 
 	b.WriteString(pageFoot(opt))
-	path := filepath.Join(opt.OutDir, c.ID+".html")
+	path := filepath.Join(opt.OutDir, safeName(c.ID)+".html")
 	return []string{path}, os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
