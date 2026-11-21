@@ -2,6 +2,7 @@ package site
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -44,5 +45,34 @@ func TestOGImageRender(t *testing.T) {
 	st, err := os.Stat(png)
 	if err != nil || st.Size() < 1000 {
 		t.Fatalf("图片异常: %v size=%d", err, st.Size())
+	}
+}
+
+// 索引页也有分享图，否则 index.html 会引用一个不存在的文件。
+func TestOGIndexImage(t *testing.T) {
+	chrome, err := FindChrome()
+	if err != nil {
+		t.Skip("本机没有 Chrome/Chromium，跳过渲染测试")
+	}
+	cats := sample()
+	out := t.TempDir()
+	png, err := OGIndexImage(cats, OGOptions{OutDir: out, ChromePath: chrome})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := os.Stat(png)
+	if err != nil || st.Size() < 1000 {
+		t.Fatalf("索引分享图异常: %v size=%d", err, st.Size())
+	}
+	if filepath.Base(png) != "index-og.png" {
+		t.Fatalf("文件名应为 index-og.png，got %s", png)
+	}
+}
+
+// 长标题不能把统计行挤出画布：至少保证 HTML 里有 clamp 规则。
+func TestOGHTMLLongTitleClamped(t *testing.T) {
+	html := ogHTML(&toollist.Catalog{ID: "x", Title: strings.Repeat("很长的标题", 30), Updated: "2026-11"})
+	if !strings.Contains(html, "-webkit-line-clamp:3") {
+		t.Fatal("缺少标题行数限制，长标题会裁掉底部统计")
 	}
 }

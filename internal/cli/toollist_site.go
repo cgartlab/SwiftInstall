@@ -55,21 +55,24 @@ func newToollistSiteCmd() *cobra.Command {
 				}
 				cats = append(cats, c)
 			}
+			// 先确认浏览器可用，再落盘：否则会产出"带 og:image 却没有图"的页面。
+			chromePath := ""
+			if ogImage {
+				if chrome != "" {
+					chromePath = chrome
+				} else {
+					p, err := site.FindChrome()
+					if err != nil {
+						return err
+					}
+					chromePath = p
+				}
+			}
 			files, err := site.Generate(cats, site.Options{OutDir: out, Title: title, BaseURL: base, Now: now, OGImages: ogImage})
 			if err != nil {
 				return err
 			}
 			if ogImage {
-				chromePath, err := site.FindChrome()
-				if err != nil && chrome == "" {
-					return err
-				}
-				if chrome != "" {
-					chromePath = chrome
-				}
-				if chromePath == "" {
-					return fmt.Errorf("找不到 Chrome/Chromium；用 --chrome 指定")
-				}
 				for _, c := range cats {
 					png, err := site.OGImage(c, site.OGOptions{OutDir: out, ChromePath: chromePath})
 					if err != nil {
@@ -77,6 +80,11 @@ func newToollistSiteCmd() *cobra.Command {
 					}
 					files = append(files, png)
 				}
+				png, err := site.OGIndexImage(cats, site.OGOptions{OutDir: out, ChromePath: chromePath})
+				if err != nil {
+					return err
+				}
+				files = append(files, png)
 			}
 			fmt.Printf("已生成 %d 个页面到 %s\n", len(files), out)
 			for _, f := range files {
