@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -84,7 +85,22 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 		return result, errors.New("version 不能为空")
 	}
 
-	client := &http.Client{Timeout: downloadRequestTimeout}
+	client := &http.Client{
+		Timeout: downloadRequestTimeout,
+		// 下载的是可执行产物，禁止重定向到 http 或未知协议。
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return fmt.Errorf("重定向次数过多")
+			}
+			if req.URL.Scheme != "https" && !(req.URL.Scheme == "http" && isLoopbackHost(req.URL.Hostname())) {
+				return fmt.Errorf("拒绝重定向到非 https 地址: %s", req.URL.Redacted())
+			}
+			return nil
+		},
+	}
+	if u, err := url.Parse(base); err != nil || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname()))) {
+		return result, fmt.Errorf("API 地址必须是 https://（仅本机回环允许 http），得到 %q", base)
+	}
 	rel, tag, err := fetchRelease(ctx, client, base, repo, version)
 	if err != nil {
 		return result, err
@@ -122,7 +138,12 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 		return result, fmt.Errorf("创建下载目录 %q 失败: %w", abs, err)
 	}
 
-	dest := filepath.Join(abs, asset.Name)
+	// 资产名来自远端，必须当不可信输入：只允许纯文件名，防止 ../ 越界写盘。
+	name := filepath.Base(strings.TrimSpace(asset.Name))
+	if name != asset.Name || name == "." || name == ".." || name == "" || strings.ContainsAny(name, `/\\`) {
+		return result, fmt.Errorf("资产名 %q 不安全（含路径分隔符或非法文件名），拒绝保存", asset.Name)
+	}
+	dest := filepath.Join(abs, name)
 	actual, err := downloadToFile(ctx, client, asset.BrowserDownloadURL, dest)
 	if err != nil {
 		return result, err
@@ -369,4 +390,13 @@ func assetNames(assets []releaseAsset) string {
 		names = append(names, a.Name)
 	}
 	return strings.Join(names, ", ")
+}
+
+// isLoopbackHost 只放行本机回环（测试与本地镜像用），其余一律要求 https。
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
