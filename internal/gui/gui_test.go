@@ -258,3 +258,33 @@ func TestStateHomepageOmittedWhenNotCurated(t *testing.T) {
 		}
 	}
 }
+
+// 保存并切换到自己的清单后，不再显示"首次启动"。
+func TestStateFirstRunClearedAfterPreset(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	m := &manifest.Manifest{}
+	srv := &server{opts: Options{Manifest: m, Source: "", FirstRun: true, Backend: fakeBackend{}}}
+
+	body := strings.NewReader(`{"name":"my-list","packages":[{"id":"git","category":"Dev"}]}`)
+	rec := httptest.NewRecorder()
+	srv.handlePreset(rec, httptest.NewRequest(http.MethodPost, "/api/preset?action=save", body))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("save 失败: %d %s", rec.Code, rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	srv.handleState(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+	var out struct {
+		FirstRun bool   `json:"first_run"`
+		Source   string `json:"source"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.FirstRun {
+		t.Error("切换到预设后 first_run 仍为 true")
+	}
+	if !strings.Contains(out.Source, "my-list") {
+		t.Errorf("source 未指向预设: %q", out.Source)
+	}
+}

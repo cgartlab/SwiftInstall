@@ -109,6 +109,8 @@ func (s *server) loadPreset(name string) (*manifest.Manifest, error) {
 	s.manMu.Lock()
 	s.opts.Manifest = m
 	s.opts.Source = "preset: " + name
+	// 用户已经有自己的清单，不再是首次启动：底栏不该继续显示"首次启动 · 环境体检"。
+	s.opts.FirstRun = false
 	s.manMu.Unlock()
 	return m, nil
 }
