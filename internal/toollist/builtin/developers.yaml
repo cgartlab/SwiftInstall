@@ -13,6 +13,7 @@ items:
   # 开发
   - name: Visual Studio Code
     brew: visual-studio-code
+    homepage: https://code.visualstudio.com/
     role: 代码编辑器
     category: 开发
     license: free
@@ -25,6 +26,7 @@ items:
 
   - name: Neovim
     brew: neovim
+    homepage: https://neovim.io/
     role: 终端编辑器
     category: 开发
     license: oss
@@ -37,6 +39,7 @@ items:
 
   - name: iTerm2
     brew: iterm2
+    homepage: https://iterm2.com/
     role: 终端
     category: 开发
     license: free
@@ -49,6 +52,7 @@ items:
 
   - name: Warp
     brew: warp
+    homepage: https://www.warp.dev/terminal
     role: 终端（AI）
     category: 开发
     license: freemium
@@ -61,6 +65,7 @@ items:
 
   - name: Git
     brew: git
+    homepage: https://git-scm.com
     role: 版本控制
     category: 开发
     license: oss
@@ -73,6 +78,7 @@ items:
 
   - name: GitHub CLI
     brew: gh
+    homepage: https://cli.github.com/
     role: 版本控制 / 协作
     category: 开发
     license: oss
@@ -85,6 +91,7 @@ items:
 
   - name: Docker Desktop
     brew: docker
+    homepage: https://www.docker.com/
     role: 容器
     category: 开发
     license: freemium
@@ -97,6 +104,7 @@ items:
 
   - name: Bruno
     brew: bruno
+    homepage: https://www.usebruno.com/
     role: API 调试
     category: 开发
     license: oss
@@ -110,6 +118,7 @@ items:
 
   - name: HTTPie
     brew: httpie
+    homepage: https://httpie.io/
     role: API 调试（CLI）
     category: 开发
     license: oss
@@ -122,6 +131,7 @@ items:
 
   - name: DBeaver Community
     brew: dbeaver-community
+    homepage: https://dbeaver.io/
     role: 数据库
     category: 开发
     license: oss
@@ -137,6 +147,7 @@ items:
 
   - name: Stats
     brew: stats
+    homepage: https://github.com/exelban/stats
     role: 系统监控
     category: 系统
     license: oss
@@ -150,6 +161,7 @@ items:
   # 效率
   - name: Mos
     brew: mos
+    homepage: https://mos.caldis.me/
     role: 鼠标增强
     category: 效率
     license: oss
@@ -162,6 +174,7 @@ items:
 
   - name: Rectangle
     brew: rectangle
+    homepage: https://rectangleapp.com/
     role: 窗口管理
     category: 效率
     license: oss
@@ -174,6 +187,7 @@ items:
 
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
     license: freemium
@@ -186,6 +200,7 @@ items:
 
   - name: Maccy
     brew: maccy
+    homepage: https://maccy.app/
     role: 剪贴板管理
     category: 效率
     license: oss
@@ -199,6 +214,7 @@ items:
   # 网络
   - name: mkcert
     brew: mkcert
+    homepage: https://github.com/FiloSottile/mkcert
     role: 本地 HTTPS 证书
     category: 网络
     license: oss
@@ -211,6 +227,7 @@ items:
 
   - name: RustDesk
     brew: rustdesk
+    homepage: https://rustdesk.com/
     role: 远程桌面
     category: 网络
     license: oss
@@ -224,6 +241,7 @@ items:
   # 开发
   - name: Zed
     brew: zed
+    homepage: https://zed.dev/
     role: 代码编辑器
     category: 开发
     license: oss
@@ -237,6 +255,7 @@ items:
 
   - name: lazygit
     brew: lazygit
+    homepage: https://github.com/jesseduffield/lazygit/
     role: Git 终端界面
     category: 开发
     license: oss
@@ -249,6 +268,7 @@ items:
 
   - name: ripgrep
     brew: ripgrep
+    homepage: https://github.com/BurntSushi/ripgrep
     role: 代码搜索 / 正则
     category: 开发
     license: oss
@@ -261,6 +281,7 @@ items:
 
   - name: jq
     brew: jq
+    homepage: https://jqlang.github.io/jq/
     role: JSON 处理
     category: 开发
     license: oss
@@ -273,6 +294,7 @@ items:
 
   - name: hyperfine
     brew: hyperfine
+    homepage: https://github.com/sharkdp/hyperfine
     role: 基准测试
     category: 开发
     license: oss
@@ -285,6 +307,7 @@ items:
 
   - name: Insomnia
     brew: insomnia
+    homepage: https://insomnia.rest/
     role: API 调试
     category: 开发
     license: freemium
@@ -297,6 +320,7 @@ items:
 
   - name: Sequel Ace
     brew: sequel-ace
+    homepage: https://github.com/Sequel-Ace/Sequel-Ace
     role: MySQL 客户端
     category: 开发
     license: oss
@@ -311,6 +335,7 @@ items:
   # 运行 / 观测
   - name: OrbStack
     brew: orbstack
+    homepage: https://orbstack.dev/
     role: 容器 / Linux 虚拟机
     category: 系统
     license: freemium
@@ -324,6 +349,7 @@ items:
 
   - name: k9s
     brew: k9s
+    homepage: https://k9scli.io/
     role: Kubernetes 终端界面
     category: 系统
     license: oss
@@ -336,6 +362,7 @@ items:
 
   - name: lnav
     brew: lnav
+    homepage: https://lnav.org/
     role: 日志查看
     category: 系统
     license: oss
@@ -352,6 +379,7 @@ equivalences:
     to:
       name: Bruno
       brew: bruno
+      homepage: https://www.usebruno.com/
       license: oss
     free_tier_enough: true
     why: "Bruno 开源、离线优先，集合以文件保存在仓库里；Postman 的云端与协作限制在免费版上可被绕过。"
@@ -377,6 +405,7 @@ equivalences:
     to:
       name: DBeaver Community
       brew: dbeaver-community
+      homepage: https://dbeaver.io/
       license: oss
     free_tier_enough: true
     why: "DBeaver 社区版开源、跨库，覆盖日常查询与管理，免费即可用。"

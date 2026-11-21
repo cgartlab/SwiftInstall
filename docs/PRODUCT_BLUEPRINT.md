@@ -5,6 +5,21 @@
 
 ---
 
+
+### 官网链接（`homepage`）硬规则
+
+每条清单条目、每个平替目标都必须有 `homepage`，且满足：
+
+1. **必须是官方来源**：项目官网，或项目的官方仓库（GitHub/GitLab）；
+2. **必须 https**，不能带用户名密码；
+3. **禁止第三方下载站**：MacUpdate、Softpedia、FileHippo、Uptodown、CNET、MajorGeeks、
+   PortableApps、APKPure 等一律不允许（校验器会直接报错）；
+4. 不要放登录页、结算页、网盘链接；
+5. 界面上**显示域名**（如「官网 · raycast.com」），让用户一眼能核对是不是官方站点。
+
+来源优先级：Homebrew `homepage` 字段 → winget manifest `PackageUrl` → 项目官方仓库。
+内置清单由 `TestBuiltinHomepageCoverage` 强制覆盖，`make links` 与每周 CI 负责可达性。
+
 ## 1. 一句话定位
 
 **「动态软件清单。」**

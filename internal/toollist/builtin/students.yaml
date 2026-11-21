@@ -13,6 +13,7 @@ items:
   # 学习 / 文档
   - name: LibreOffice
     brew: libreoffice
+    homepage: https://www.libreoffice.org/
     role: 办公套件
     category: 文件
     license: oss
@@ -26,6 +27,7 @@ items:
 
   - name: Skim
     brew: skim
+    homepage: https://skim-app.sourceforge.io/
     role: PDF 阅读 / 批注
     category: 文件
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: Anki
     brew: anki
+    homepage: https://apps.ankiweb.net/
     role: 记忆卡片 / 背单词
     category: 效率
     license: oss
@@ -51,6 +54,7 @@ items:
 
   - name: Calibre
     brew: calibre
+    homepage: https://calibre-ebook.com/
     role: 电子书管理
     category: 文件
     license: oss
@@ -64,6 +68,7 @@ items:
   # 论文 / 写作
   - name: JabRef
     brew: jabref
+    homepage: https://www.jabref.org/
     role: 文献管理 / BibTeX
     category: 写作
     license: oss
@@ -77,6 +82,7 @@ items:
 
   - name: BasicTeX
     brew: basictex
+    homepage: https://www.tug.org/mactex/morepackages.html
     role: LaTeX 排版
     category: 写作
     license: free
@@ -90,6 +96,7 @@ items:
   # 工具
   - name: ItsyCal
     brew: itsycal
+    homepage: https://www.mowglii.com/itsycal/
     role: 菜单栏日历
     category: 效率
     license: free
@@ -102,6 +109,7 @@ items:
 
   - name: AltTab
     brew: alt-tab
+    homepage: https://alt-tab.app/
     role: 窗口切换
     category: 效率
     license: oss
@@ -114,6 +122,7 @@ items:
 
   - name: Easydict
     brew: easydict
+    homepage: https://github.com/tisfeng/Easydict/
     role: 划词翻译
     category: 效率
     license: oss
@@ -127,6 +136,7 @@ items:
 
   - name: Hidden Bar
     brew: hiddenbar
+    homepage: https://github.com/consolelabs/hidden/
     role: 菜单栏收纳
     category: 系统
     license: oss
@@ -140,6 +150,7 @@ items:
 
   - name: AppCleaner
     brew: appcleaner
+    homepage: https://freemacsoft.net/appcleaner/
     role: 卸载 / 清理
     category: 系统
     license: free
@@ -153,6 +164,7 @@ items:
 
   - name: Bitwarden
     brew: bitwarden
+    homepage: https://bitwarden.com/
     role: 密码管理
     category: 安全
     license: oss
@@ -167,6 +179,7 @@ items:
   # 课程 / 实验
   - name: Thonny
     brew: thonny
+    homepage: https://thonny.org/
     role: Python 入门
     category: 开发
     license: oss
@@ -179,6 +192,7 @@ items:
 
   - name: UTM
     brew: utm
+    homepage: https://mac.getutm.app/
     role: 虚拟机
     category: 系统
     license: oss
@@ -196,6 +210,7 @@ equivalences:
     to:
       name: LibreOffice
       brew: libreoffice
+      homepage: https://www.libreoffice.org/
       license: oss
     free_tier_enough: true
     why: 文档、表格、幻灯片全覆盖，格式兼容应付课程作业够用。
@@ -221,6 +236,7 @@ equivalences:
     to:
       name: JabRef
       brew: jabref
+      homepage: https://www.jabref.org/
       license: oss
     free_tier_enough: true
     why: 开源文献库管理，BibTeX 和常见引用格式都能导出。
@@ -246,6 +262,7 @@ equivalences:
     to:
       name: UTM
       brew: utm
+      homepage: https://mac.getutm.app/
       license: oss
     free_tier_enough: true
     why: 免费在 Apple 芯片上跑 Windows、Linux，学习测试够用。
@@ -271,6 +288,7 @@ equivalences:
     to:
       name: Skim
       brew: skim
+      homepage: https://skim-app.sourceforge.io/
       license: oss
     free_tier_enough: true
     why: 阅读、高亮、批注都免费，改 PDF 内容不是每天要做的事。

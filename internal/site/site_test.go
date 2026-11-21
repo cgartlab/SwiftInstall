@@ -15,11 +15,11 @@ func sample() []*toollist.Catalog {
 		{
 			ID: "demo", Title: "演示清单", Audience: "测试用", Platform: "macos", Updated: "2026-11",
 			Items: []toollist.Item{
-				{Name: "Audacity", Role: "录音", Category: "音频", License: "oss", Why: "开源录音"},
-				{Name: "VLC", Role: "播放", Category: "视频", License: "oss", Why: "什么都能播"},
+				{Name: "Audacity", Role: "录音", Category: "音频", License: "oss", Why: "开源录音", Homepage: "https://www.audacityteam.org/"},
+				{Name: "VLC", Role: "播放", Category: "视频", License: "oss", Why: "什么都能播", Homepage: "https://www.videolan.org/vlc/"},
 			},
 			Equivalences: []toollist.Equivalence{{
-				From: []string{"Adobe Audition"}, To: toollist.To{Name: "Audacity", License: "oss"},
+				From: []string{"Adobe Audition"}, To: toollist.To{Name: "Audacity", License: "oss", Homepage: "https://www.audacityteam.org/"},
 				Why: "免费够用",
 				Playbook: &toollist.Playbook{
 					Summary:      "迁移",
@@ -278,5 +278,20 @@ func TestGenerateRobotsAnd404(t *testing.T) {
 	}
 	if !strings.Contains(string(nf), "页面不存在") || !strings.Contains(string(nf), "index.html") {
 		t.Fatalf("404 页内容不对: %s", nf)
+	}
+}
+
+func TestCatalogPageShowsHomepage(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Generate(sample(), Options{OutDir: dir, BaseURL: "https://example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	page, _ := os.ReadFile(filepath.Join(dir, "demo.html"))
+	body := string(page)
+	if !strings.Contains(body, "官网 · audacityteam.org") {
+		t.Fatalf("页面缺少官网链接（显示域名）：%s", body[:400])
+	}
+	if !strings.Contains(body, `rel="noopener noreferrer"`) {
+		t.Fatal("官网链接缺少 rel=noopener noreferrer")
 	}
 }

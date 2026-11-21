@@ -13,6 +13,7 @@ items:
   # 笔记 / 知识库
   - name: Obsidian
     brew: obsidian
+    homepage: https://obsidian.md/
     role: 笔记 / 知识库
     category: 写作
     license: free
@@ -26,6 +27,7 @@ items:
 
   - name: Logseq
     brew: logseq
+    homepage: https://github.com/logseq/logseq
     role: 大纲笔记 / 双链
     category: 写作
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: Joplin
     brew: joplin
+    homepage: https://joplinapp.org/
     role: 笔记 / 待办
     category: 写作
     license: oss
@@ -51,6 +54,7 @@ items:
 
   - name: AppFlowy
     brew: appflowy
+    homepage: https://www.appflowy.io/
     role: 文档 / 看板 / 数据库
     category: 写作
     license: oss
@@ -65,6 +69,7 @@ items:
   # 写作 / 编辑
   - name: Zettlr
     brew: zettlr
+    homepage: https://www.zettlr.com/
     role: Markdown 长文写作
     category: 写作
     license: oss
@@ -78,6 +83,7 @@ items:
 
   - name: CotEditor
     brew: coteditor
+    homepage: https://coteditor.com/
     role: 纯文本编辑
     category: 写作
     license: oss
@@ -91,6 +97,7 @@ items:
 
   - name: Espanso
     brew: espanso
+    homepage: https://espanso.org/
     role: 文本片段替换
     category: 效率
     license: oss
@@ -105,6 +112,7 @@ items:
   # 排版 / 出版
   - name: Pandoc
     brew: pandoc
+    homepage: https://pandoc.org/
     role: 文档格式转换
     category: 写作
     license: oss
@@ -117,6 +125,7 @@ items:
 
   - name: Typst
     brew: typst
+    homepage: https://typst.app/
     role: 排版
     category: 写作
     license: oss
@@ -129,6 +138,7 @@ items:
 
   - name: Quarto
     brew: quarto
+    homepage: https://www.quarto.org/
     role: 技术出版 / 报告
     category: 写作
     license: oss
@@ -142,6 +152,7 @@ items:
   # 文献 / 引用
   - name: Zotero
     brew: zotero
+    homepage: https://www.zotero.org/
     role: 文献管理
     category: 写作
     license: oss
@@ -155,6 +166,7 @@ items:
 
   - name: BibDesk
     brew: bibdesk
+    homepage: https://bibdesk.sourceforge.io/
     role: BibTeX 管理
     category: 写作
     license: oss
@@ -171,6 +183,7 @@ equivalences:
     to:
       name: Obsidian
       brew: obsidian
+      homepage: https://obsidian.md/
       license: free
     free_tier_enough: true
     why: 笔记变成本地 Markdown 文件，导出和迁移不再被锁住。
@@ -196,6 +209,7 @@ equivalences:
     to:
       name: Zettlr
       brew: zettlr
+      homepage: https://www.zettlr.com/
       license: oss
     free_tier_enough: true
     why: 免费写 Markdown，长文结构管理与导出够用。
@@ -221,6 +235,7 @@ equivalences:
     to:
       name: Zotero
       brew: zotero
+      homepage: https://www.zotero.org/
       license: oss
     free_tier_enough: true
     why: 文献收集、引用插入和同步都免费，插件生态成熟。
@@ -246,6 +261,7 @@ equivalences:
     to:
       name: Espanso
       brew: espanso
+      homepage: https://espanso.org/
       license: oss
     free_tier_enough: true
     why: 文本片段替换免费开源，在几乎所有应用里生效。

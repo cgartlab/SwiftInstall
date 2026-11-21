@@ -36,6 +36,7 @@
 ### `sis toollist show <id> --format json`
 
 完整清单对象：`id / title / audience / curator / updated / platform / standard / items / equivalences`。
+条目的 `homepage` 是逐条核验过的官方站点（https）；`equivalences[].to.homepage` 同理。
 空数组一律输出 `[]`，不会是 `null`。
 
 ### `sis toollist verify --all --format json`

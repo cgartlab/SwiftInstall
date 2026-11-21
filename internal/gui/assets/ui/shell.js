@@ -355,6 +355,11 @@
     if (drawerEl) { drawerEl.remove(); drawerEl = null; }
   }
 
+  // 只显示域名，用户能一眼看出是不是官方站点。
+  function domainOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; }
+  }
+
   function closeDetail() {
     const col = $("#detailCol");
     if (!col) return;
@@ -372,6 +377,10 @@
     const col = $("#detailCol");
     if (!col) return;
     const p = S.packages.find((x) => x.id === id) || { id };
+    // 官网来自清单本身，离线可用；不依赖 /api/info 的 Homebrew 查询。
+    const item = (S.catalog && S.catalog.items || []).find(
+      (x) => x.brew === id || x.winget === id || x.name === id,
+    );
     const on = !!S.installed[id];
 
     S.detailId = id;
@@ -395,6 +404,7 @@
         <dl class="kv">
           <dt>${t("detail.kind")}</dt><dd>${esc(KIND[p.kind] ? t(KIND[p.kind]) : t("detail.auto"))}</dd>
           <dt>${t("detail.status")}</dt><dd>${on ? t("status.installed") : t("status.missing")}</dd>
+          ${item && item.homepage ? `<dt>${t("detail.site")}</dt><dd><a class="ext-link" href="${esc(item.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(item.homepage)}">${esc(domainOf(item.homepage))}</a></dd>` : ""}
         </dl>
         <div id="detailInfo" class="view-sub">${t("detail.loading")}</div>
       </div>
@@ -416,7 +426,10 @@
       const rows = [];
       if (info.desc) rows.push(`<p>${esc(info.desc)}</p>`);
       if (info.version) rows.push(`<dl class="kv"><dt>${t("detail.version")}</dt><dd class="mono">${esc(info.version)}</dd></dl>`);
-      if (info.homepage) rows.push(`<a href="${esc(info.homepage)}" target="_blank" rel="noopener">${t("detail.homepage")}</a>`);
+      // 清单里已有官网就不重复；否则用 /api/info 的（服务端已优先返回清单值）。
+      if (info.homepage && !(item && item.homepage)) {
+        rows.push(`<dl class="kv"><dt>${t("detail.site")}</dt><dd><a class="ext-link" href="${esc(info.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(info.homepage)}">${esc(domainOf(info.homepage))}</a></dd></dl>`);
+      }
       box.innerHTML = rows.join("") || `<span class="view-sub">${t("detail.noInfo")}</span>`;
     } catch (e) {
       const box = $("#detailInfo");

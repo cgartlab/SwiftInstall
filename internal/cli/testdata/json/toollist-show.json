@@ -9,6 +9,7 @@
       "brew": "string",
       "category": "string",
       "free_tier_enough": "bool",
+      "homepage": "string",
       "license": "string",
       "maintenance": "string",
       "name": "string",

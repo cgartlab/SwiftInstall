@@ -8,14 +8,14 @@
 | 线 | 状态 | 证据 | 缺什么 |
 |---|---|---|---|
 | P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 含测试的 14 个包全绿（共 17 个包）；`regression.sh` PASS=28 | — |
-| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0 | — |
+| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0；304 条 + 55 组平替均有官网（覆盖测试 + `make links`） | — |
 | P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出 5.7 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过 | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
 | P2 自建 Homebrew tap | ⬜ 不做 | — | 分发改为 dmg + GitHub Releases（见 ROADMAP P2 表） |
 | P2 发布说明 | ✅ 草稿就绪 | `docs/RELEASE-NOTES-0.5.0.md`（preflight 会检查存在） | 推 tag 时贴进 GitHub Release |
 | P3 商业化（账号 / 云端 / 买断） | ⬜ 未开始 | — | 等 P2 收敛后排期 |
 | P4 Windows | ⚠️ 内容完成，**真机未验证** | 52 条 + 52 个唯一 winget id；8 组迁移指导；`GOOS=windows` 编译通过 | **需要一台 Windows 机器/虚拟机**跑安装、卸载、GUI |
 | P5 增长（公开清单页） | ⚠️ 产物完成，**未部署** | 32 个文件（13 页 + 索引 + 404 + sitemap + feed + robots + 14 张分享图）；`make site-og` 可复现 | **需要决定部署方式**（Pages / Cloudflare） |
-| 体验：i18n | ✅ 完成 | zh/en 各 270 键、键集一致；`?lang=en` 下无残留中文界面串 | 语言切换进设置项未做 |
+| 体验：i18n | ✅ 完成 | zh/en 各 272 键、键集一致；`?lang=en` 下无残留中文界面串 | 语言切换进设置项未做 |
 | 体验：设计统一 | ✅ 完成 | 单一外壳 + 设计令牌；`web-*.png` 截图 | — |
 
 ## 二、明确"未验证"的清单

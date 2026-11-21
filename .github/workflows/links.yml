@@ -1,0 +1,24 @@
+name: Homepage links
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"   # 每周一 02:00 UTC（北京时间 10:00）
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check every homepage is reachable
+        run: |
+          set +e
+          python3 scripts/check-homepages.py
+          code=$?
+          if [ "$code" -eq 1 ]; then
+            echo "::error::存在死链或跳转到第三方下载站"
+            exit 1
+          fi
+          if [ "$code" -eq 2 ]; then
+            echo "::warning::部分链接未核实（网络问题），未判定为失败"
+          fi

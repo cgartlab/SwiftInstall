@@ -13,6 +13,7 @@ items:
   # 启动 / 窗口
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 命令面板
     category: 效率
     license: freemium
@@ -26,6 +27,7 @@ items:
 
   - name: Rectangle
     brew: rectangle
+    homepage: https://rectangleapp.com/
     role: 窗口吸附 / 分屏
     category: 窗口
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: Amethyst
     brew: amethyst
+    homepage: https://ianyh.com/amethyst/
     role: 自动平铺窗口
     category: 窗口
     license: oss
@@ -52,6 +55,7 @@ items:
 
   - name: AltTab
     brew: alt-tab
+    homepage: https://alt-tab.app/
     role: 窗口缩略图切换
     category: 窗口
     license: oss
@@ -65,6 +69,7 @@ items:
   # 键盘 / 输入
   - name: Karabiner-Elements
     brew: karabiner-elements
+    homepage: https://karabiner-elements.pqrs.org/
     role: 键位映射 / 组合键
     category: 自动化
     license: oss
@@ -78,6 +83,7 @@ items:
 
   - name: Espanso
     brew: espanso
+    homepage: https://espanso.org/
     role: 文本扩展 / 片段替换
     category: 自动化
     license: oss
@@ -92,6 +98,7 @@ items:
   # 自动化
   - name: Hammerspoon
     brew: hammerspoon
+    homepage: https://www.hammerspoon.org/
     role: 脚本自动化
     category: 自动化
     license: oss
@@ -105,6 +112,7 @@ items:
 
   - name: Watchexec
     brew: watchexec
+    homepage: https://watchexec.github.io/
     role: 文件变化触发命令
     category: 自动化
     license: oss
@@ -118,6 +126,7 @@ items:
 
   - name: Taskwarrior
     brew: task
+    homepage: https://taskwarrior.org/
     role: 任务 / 待办
     category: 日程
     license: oss
@@ -132,6 +141,7 @@ items:
   # 剪贴板 / 截图
   - name: Maccy
     brew: maccy
+    homepage: https://maccy.app/
     role: 剪贴板历史
     category: 效率
     license: oss
@@ -145,6 +155,7 @@ items:
 
   - name: Shottr
     brew: shottr
+    homepage: https://shottr.cc/
     role: 截图 / 标注
     category: 效率
     license: free
@@ -159,6 +170,7 @@ items:
   # 日程 / 时间
   - name: ItsyCal
     brew: itsycal
+    homepage: https://www.mowglii.com/itsycal/
     role: 菜单栏日历
     category: 日程
     license: free
@@ -171,6 +183,7 @@ items:
 
   - name: MeetingBar
     brew: meetingbar
+    homepage: https://github.com/leits/MeetingBar
     role: 会议提醒 / 一键入会
     category: 日程
     license: oss
@@ -183,6 +196,7 @@ items:
 
   - name: ActivityWatch
     brew: activitywatch
+    homepage: https://activitywatch.net/
     role: 时间追踪
     category: 效率
     license: oss
@@ -197,6 +211,7 @@ items:
   # 系统
   - name: Ice
     brew: jordanbaird-ice
+    homepage: https://icemenubar.app/
     role: 菜单栏管理
     category: 系统
     license: oss
@@ -210,6 +225,7 @@ items:
 
   - name: KeepingYouAwake
     brew: keepingyouawake
+    homepage: https://keepingyouawake.app/
     role: 防休眠
     category: 系统
     license: oss
@@ -223,6 +239,7 @@ items:
 
   - name: MonitorControl
     brew: monitorcontrol
+    homepage: https://github.com/MonitorControl/MonitorControl
     role: 外接显示器亮度 / 音量
     category: 系统
     license: oss
@@ -235,6 +252,7 @@ items:
 
   - name: AppCleaner
     brew: appcleaner
+    homepage: https://freemacsoft.net/appcleaner/
     role: 卸载残留清理
     category: 系统
     license: free
@@ -248,6 +266,7 @@ items:
 
   - name: OnyX
     brew: onyx
+    homepage: https://www.titanium-software.fr/en/onyx.html
     role: 系统维护 / 参数调整
     category: 系统
     license: free
@@ -260,6 +279,7 @@ items:
 
   - name: Logseq
     brew: logseq
+    homepage: https://github.com/logseq/logseq
     role: 大纲笔记 / 知识库
     category: 知识
     license: oss
@@ -277,6 +297,7 @@ equivalences:
     to:
       name: Rectangle
       brew: rectangle
+      homepage: https://rectangleapp.com/
       license: oss
     free_tier_enough: true
     why: "快捷键吸附窗口，开源免费，功能覆盖 Magnet 的常用布局。"
@@ -302,6 +323,7 @@ equivalences:
     to:
       name: Maccy
       brew: maccy
+      homepage: https://maccy.app/
       license: oss
     free_tier_enough: true
     why: "剪贴板历史、搜索与快捷粘贴都有，开源且免费。"
@@ -327,6 +349,7 @@ equivalences:
     to:
       name: Hammerspoon
       brew: hammerspoon
+      homepage: https://www.hammerspoon.org/
       license: oss
     free_tier_enough: true
     why: "Lua 脚本能实现窗口、键鼠与应用控制；写几次即够日常用。"
@@ -352,6 +375,7 @@ equivalences:
     to:
       name: Espanso
       brew: espanso
+      homepage: https://espanso.org/
       license: oss
     free_tier_enough: true
     why: "缩写展开、变量、跨应用生效，开源免费无订阅。"
@@ -377,6 +401,7 @@ equivalences:
     to:
       name: Ice
       brew: jordanbaird-ice
+      homepage: https://icemenubar.app/
       license: oss
     free_tier_enough: true
     why: "隐藏与分组菜单栏图标，开源免费，够日常整理。"
@@ -402,6 +427,7 @@ equivalences:
     to:
       name: Shottr
       brew: shottr
+      homepage: https://shottr.cc/
       license: free
     free_tier_enough: true
     why: "截图、标注、滚动长截图免费可用；需要录屏再配 OBS。"

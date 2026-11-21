@@ -13,6 +13,7 @@ items:
   # 媒体
   - name: Kdenlive
     brew: kdenlive
+    homepage: https://kdenlive.org/
     role: 视频剪辑 / 多轨
     category: 媒体
     license: oss
@@ -26,6 +27,7 @@ items:
 
   - name: OBS Studio
     brew: obs
+    homepage: https://obsproject.com/
     role: 录制 / 直播
     category: 媒体
     license: oss
@@ -38,6 +40,7 @@ items:
 
   - name: HandBrake
     brew: handbrake
+    homepage: https://handbrake.fr/
     role: 视频转码
     category: 媒体
     license: oss
@@ -50,6 +53,7 @@ items:
 
   - name: Shotcut
     brew: shotcut
+    homepage: https://www.shotcut.org/
     role: 视频剪辑（轻量）
     category: 媒体
     license: oss
@@ -62,6 +66,7 @@ items:
 
   - name: Audacity
     brew: audacity
+    homepage: https://www.audacityteam.org/
     role: 音频录制 / 编辑
     category: 媒体
     license: oss
@@ -74,6 +79,7 @@ items:
 
   - name: IINA
     brew: iina
+    homepage: https://iina.io/
     role: 视频播放
     category: 媒体
     license: oss
@@ -87,6 +93,7 @@ items:
   # 设计
   - name: Blender
     brew: blender
+    homepage: https://www.blender.org/
     role: 3D 创作
     category: 设计
     license: oss
@@ -99,6 +106,7 @@ items:
 
   - name: GIMP
     brew: gimp
+    homepage: https://www.gimp.org/
     role: 位图编辑
     category: 设计
     license: oss
@@ -112,6 +120,7 @@ items:
 
   - name: Inkscape
     brew: inkscape
+    homepage: https://inkscape.org/
     role: 矢量编辑
     category: 设计
     license: oss
@@ -125,6 +134,7 @@ items:
 
   - name: Krita
     brew: krita
+    homepage: https://krita.org/
     role: 数字绘画
     category: 设计
     license: oss
@@ -138,6 +148,7 @@ items:
 
   - name: Figma
     brew: figma
+    homepage: https://www.figma.com/
     role: 界面 / 协作
     category: 设计
     license: freemium
@@ -151,6 +162,7 @@ items:
   # 写作
   - name: Obsidian
     brew: obsidian
+    homepage: https://obsidian.md/
     role: 脚本 / 笔记
     category: 写作
     license: free
@@ -164,6 +176,7 @@ items:
   # 文件
   - name: LocalSend
     brew: localsend
+    homepage: https://localsend.org/
     role: 素材传输
     category: 文件
     license: oss
@@ -176,6 +189,7 @@ items:
 
   - name: Keka
     brew: keka
+    homepage: https://www.keka.io/
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -189,6 +203,7 @@ items:
   # 效率
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
     license: freemium
@@ -202,6 +217,7 @@ items:
   # 字幕 / 转码
   - name: LosslessCut
     brew: losslesscut
+    homepage: https://losslesscut.app/
     role: 无损剪切 / 分段
     category: 媒体
     license: oss
@@ -214,6 +230,7 @@ items:
 
   - name: FFmpeg
     brew: ffmpeg
+    homepage: https://ffmpeg.org/
     role: 转码 / 批处理
     category: 媒体
     license: oss
@@ -226,6 +243,7 @@ items:
 
   - name: Gifski
     brew: gifski
+    homepage: https://gif.ski/
     role: GIF 编码
     category: 媒体
     license: oss
@@ -238,6 +256,7 @@ items:
 
   - name: MacWhisper
     brew: macwhisper
+    homepage: https://goodsnooze.gumroad.com/l/macwhisper
     role: 字幕转写
     category: 媒体
     license: freemium
@@ -250,6 +269,7 @@ items:
 
   - name: MediaInfo
     brew: media-info
+    homepage: https://mediaarea.net/
     role: 素材参数检查
     category: 媒体
     license: oss
@@ -263,6 +283,7 @@ items:
   # 录屏
   - name: Kap
     brew: kap
+    homepage: https://getkap.co/
     role: 轻量录屏
     category: 媒体
     license: oss
@@ -275,6 +296,7 @@ items:
 
   - name: Cap
     brew: cap
+    homepage: https://cap.so/
     role: 录屏 / 分享
     category: 媒体
     license: oss
@@ -288,6 +310,7 @@ items:
   # 音频
   - name: BlackHole 2ch
     brew: blackhole-2ch
+    homepage: https://existential.audio/blackhole/
     role: 虚拟音频路由
     category: 媒体
     license: oss
@@ -301,6 +324,7 @@ items:
   # 素材
   - name: ExifTool
     brew: exiftool
+    homepage: https://exiftool.org
     role: 元数据批处理
     category: 文件
     license: oss
@@ -314,6 +338,7 @@ items:
   # 配色
   - name: Pika
     brew: pika
+    homepage: https://superhighfives.com/pika
     role: 取色 / 配色
     category: 设计
     license: oss
@@ -330,6 +355,7 @@ equivalences:
     to:
       name: Kdenlive
       brew: kdenlive
+      homepage: https://kdenlive.org/
       license: oss
     free_tier_enough: true
     why: "Kdenlive 开源免费，多轨剪辑、代理与字幕够日常项目用，无需订阅。"
@@ -355,6 +381,7 @@ equivalences:
     to:
       name: GIMP
       brew: gimp
+      homepage: https://www.gimp.org/
       license: oss
     free_tier_enough: true
     why: "GIMP 开源免费，覆盖修图、合成、批处理的大部分日常需求。"
@@ -380,6 +407,7 @@ equivalences:
     to:
       name: Inkscape
       brew: inkscape
+      homepage: https://inkscape.org/
       license: oss
     free_tier_enough: true
     why: "Inkscape 开源免费，SVG 工作流成熟，适合图标与插画。"

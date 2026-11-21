@@ -796,6 +796,10 @@ func (s *server) handleInfo(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
 		return
 	}
+	// 内置清单里的官网是我们逐条核验过的；优先于包管理器返回的 homepage。
+	if curated := curatedHomepage(name); curated != "" {
+		info.Homepage = curated
+	}
 
 	// If the package has no description (common for fonts and some casks),
 	// ask the configured LLM to write one and cache it. This is the first
@@ -808,6 +812,43 @@ func (s *server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, info)
+}
+
+var (
+	homepageOnce sync.Once
+	homepageMap  map[string]string
+)
+
+// curatedHomepage 返回内置清单里该安装标识对应的官网（brew token 或 winget id）。
+// 用户点进去必须是真的官方站点，所以清单值优先于包管理器信息。
+func curatedHomepage(id string) string {
+	homepageOnce.Do(func() {
+		homepageMap = map[string]string{}
+		for _, platform := range []string{"macos", "windows"} {
+			names, err := toollist.AvailableNamesFor(platform)
+			if err != nil {
+				continue
+			}
+			for _, n := range names {
+				c, err := toollist.LoadBuiltinNamedFor(n, platform)
+				if err != nil {
+					continue
+				}
+				for _, it := range c.Items {
+					if strings.TrimSpace(it.Homepage) == "" {
+						continue
+					}
+					if it.Brew != "" {
+						homepageMap[it.Brew] = it.Homepage
+					}
+					if it.Winget != "" {
+						homepageMap[it.Winget] = it.Homepage
+					}
+				}
+			}
+		}
+	})
+	return homepageMap[id]
 }
 
 // handleSearch queries every available source (Homebrew + npm + github) in

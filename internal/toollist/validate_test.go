@@ -283,3 +283,53 @@ func TestValidateWindowsRequiresWinget(t *testing.T) {
 		t.Fatalf("Windows 条目缺 winget 应报错，实际 problems=%+v", problems)
 	}
 }
+
+// 官网字段：必填、https、不能指向第三方下载站。
+func TestValidateHomepage(t *testing.T) {
+	base := func(home string) *Catalog {
+		return &Catalog{
+			ID: "h", Title: "H", Audience: "a", Curator: "c",
+			Updated: "2026-11", Platform: PlatformMacOS,
+			Items: []Item{{
+				Name: "X", Brew: "x", Role: "r", Category: "c", License: "oss",
+				Why: "w", VerifiedAt: "2026-11-21", Homepage: home,
+				Sources:     []string{"https://example.com"},
+				Maintenance: "active", Privacy: "local-only",
+			}},
+			Equivalences: []Equivalence{{
+				From: []string{"A"}, To: To{Name: "B", Brew: "b", License: "oss", Homepage: home},
+				FreeTierEnough: true, Why: "w", VerifiedAt: "2026-11-21",
+				Sources: []string{"https://example.com"},
+			}},
+		}
+	}
+	cases := []struct {
+		name string
+		home string
+		want string // 期望命中的问题片段，空表示应通过
+	}{
+		{"合法 https", "https://example.org/", ""},
+		// 通用校验允许缺失（用户导入的清单不应被阻塞）；内置清单的覆盖由
+		// TestBuiltinHomepageCoverage 强制。
+		{"缺失（通用校验放行）", "", ""},
+		{"http", "http://example.org/", "必须用 https"},
+		{"第三方下载站", "https://www.macupdate.com/app/x", "第三方下载站"},
+		{"带凭据", "https://user:pass@example.org/", "不能带用户名"},
+	}
+	for _, c := range cases {
+		problems := Validate(base(c.home))
+		got := ""
+		for _, p := range problems {
+			if c.want != "" && strings.Contains(p.Msg, c.want) {
+				got = c.want
+			}
+		}
+		if c.want == "" {
+			if len(problems) != 0 {
+				t.Errorf("%s: 不应有问题，got %+v", c.name, problems)
+			}
+		} else if got == "" {
+			t.Errorf("%s: 未报出 %q，problems=%+v", c.name, c.want, problems)
+		}
+	}
+}

@@ -13,6 +13,7 @@ items:
   # 效率
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
     license: freemium
@@ -25,6 +26,7 @@ items:
 
   - name: Rectangle
     brew: rectangle
+    homepage: https://rectangleapp.com/
     role: 窗口管理
     category: 效率
     license: oss
@@ -37,6 +39,7 @@ items:
 
   - name: Maccy
     brew: maccy
+    homepage: https://maccy.app/
     role: 剪贴板历史
     category: 效率
     license: oss
@@ -49,6 +52,7 @@ items:
 
   - name: Mos
     brew: mos
+    homepage: https://mos.caldis.me/
     role: 鼠标增强
     category: 效率
     license: oss
@@ -62,6 +66,7 @@ items:
   # 系统
   - name: Stats
     brew: stats
+    homepage: https://github.com/exelban/stats
     role: 系统监控
     category: 系统
     license: oss
@@ -74,6 +79,7 @@ items:
 
   - name: Ice
     brew: jordanbaird-ice
+    homepage: https://icemenubar.app/
     role: 菜单栏管理
     category: 系统
     license: oss
@@ -86,6 +92,7 @@ items:
 
   - name: PearCleaner
     brew: pearcleaner
+    homepage: https://itsalin.com/appInfo/?id=pearcleaner
     role: 卸载 / 清理
     category: 系统
     license: oss
@@ -99,6 +106,7 @@ items:
   # 文件
   - name: Keka
     brew: keka
+    homepage: https://www.keka.io/
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -111,6 +119,7 @@ items:
 
   - name: LocalSend
     brew: localsend
+    homepage: https://localsend.org/
     role: 传文件到手机 / 电脑
     category: 文件
     license: oss
@@ -124,6 +133,7 @@ items:
   # 媒体
   - name: IINA
     brew: iina
+    homepage: https://iina.io/
     role: 视频播放
     category: 媒体
     license: oss
@@ -137,6 +147,7 @@ items:
   # 网络
   - name: Firefox
     brew: firefox
+    homepage: https://www.mozilla.org/firefox/
     role: 浏览器
     category: 网络
     license: free
@@ -149,6 +160,7 @@ items:
 
   - name: NetNewsWire
     brew: netnewswire
+    homepage: https://netnewswire.com/
     role: RSS 阅读
     category: 网络
     license: oss
@@ -162,6 +174,7 @@ items:
   # 写作
   - name: Obsidian
     brew: obsidian
+    homepage: https://obsidian.md/
     role: 笔记
     category: 写作
     license: free
@@ -176,6 +189,7 @@ items:
   # 截图 / 窗口
   - name: Shottr
     brew: shottr
+    homepage: https://shottr.cc/
     role: 截图 / 标注
     category: 效率
     license: free
@@ -189,6 +203,7 @@ items:
 
   - name: AltTab
     brew: alt-tab
+    homepage: https://alt-tab.app/
     role: 窗口切换
     category: 效率
     license: oss
@@ -201,6 +216,7 @@ items:
 
   - name: Clipy
     brew: clipy
+    homepage: https://clipy-app.com/
     role: 剪贴板历史
     category: 效率
     license: oss
@@ -213,6 +229,7 @@ items:
 
   - name: ItsyCal
     brew: itsycal
+    homepage: https://www.mowglii.com/itsycal/
     role: 菜单栏日历
     category: 效率
     license: free
@@ -226,6 +243,7 @@ items:
   # 输入 / 显示
   - name: Squirrel
     brew: squirrel-app
+    homepage: https://rime.im/
     role: 输入法
     category: 系统
     license: oss
@@ -238,6 +256,7 @@ items:
 
   - name: Karabiner-Elements
     brew: karabiner-elements
+    homepage: https://karabiner-elements.pqrs.org/
     role: 键盘改键
     category: 系统
     license: oss
@@ -250,6 +269,7 @@ items:
 
   - name: f.lux
     brew: flux-app
+    homepage: https://justgetflux.com/
     role: 色温 / 护眼
     category: 系统
     license: free
@@ -262,6 +282,7 @@ items:
 
   - name: MonitorControl
     brew: monitorcontrol
+    homepage: https://github.com/MonitorControl/MonitorControl
     role: 外接显示器调节
     category: 系统
     license: oss
@@ -275,6 +296,7 @@ items:
   # 文件
   - name: The Unarchiver
     brew: the-unarchiver
+    homepage: https://theunarchiver.com/
     role: 解压
     category: 文件
     license: free
@@ -287,6 +309,7 @@ items:
 
   - name: GrandPerspective
     brew: grandperspective
+    homepage: https://grandperspectiv.sourceforge.net/
     role: 磁盘占用可视化
     category: 文件
     license: oss

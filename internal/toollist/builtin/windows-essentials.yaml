@@ -13,6 +13,7 @@ items:
   # 效率 / 文件
   - name: Microsoft PowerToys
     winget: Microsoft.PowerToys
+    homepage: https://github.com/microsoft/PowerToys
     role: 窗口 / 快捷键 / 批量重命名
     category: 效率
     license: oss
@@ -25,6 +26,7 @@ items:
 
   - name: Everything
     winget: voidtools.Everything
+    homepage: https://www.voidtools.com/
     role: 文件名秒搜
     category: 文件
     license: free
@@ -37,6 +39,7 @@ items:
 
   - name: 7-Zip
     winget: 7zip.7zip
+    homepage: https://7-zip.org/download.html
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -50,6 +53,7 @@ items:
   # 开发
   - name: Windows Terminal
     winget: Microsoft.WindowsTerminal
+    homepage: https://docs.microsoft.com/windows/terminal
     role: 终端
     category: 开发
     license: oss
@@ -62,6 +66,7 @@ items:
 
   - name: Visual Studio Code
     winget: Microsoft.VisualStudioCode
+    homepage: https://code.visualstudio.com/
     role: 代码 / 文本编辑
     category: 开发
     license: free
@@ -74,6 +79,7 @@ items:
 
   - name: Git
     winget: Git.Git
+    homepage: https://gitforwindows.org/
     role: 版本控制
     category: 开发
     license: oss
@@ -87,6 +93,7 @@ items:
   # 设计
   - name: GIMP
     winget: GIMP.GIMP
+    homepage: https://www.gimp.org/downloads/
     role: 位图编辑
     category: 设计
     license: oss
@@ -99,6 +106,7 @@ items:
 
   - name: Inkscape
     winget: Inkscape.Inkscape
+    homepage: https://inkscape.org/release/
     role: 矢量编辑 / SVG
     category: 设计
     license: oss
@@ -111,6 +119,7 @@ items:
 
   - name: Blender
     winget: BlenderFoundation.Blender
+    homepage: https://www.blender.org/
     role: 3D 创作
     category: 设计
     license: oss
@@ -124,6 +133,7 @@ items:
   # 媒体
   - name: OBS Studio
     winget: OBSProject.OBSStudio
+    homepage: https://obsproject.com/
     role: 录制 / 直播
     category: 媒体
     license: oss
@@ -136,6 +146,7 @@ items:
 
   - name: VLC
     winget: VideoLAN.VLC
+    homepage: https://www.videolan.org/vlc/
     role: 视频播放
     category: 媒体
     license: oss
@@ -148,6 +159,7 @@ items:
 
   - name: Audacity
     winget: Audacity.Audacity
+    homepage: https://www.audacityteam.org/
     role: 音频录制 / 编辑
     category: 媒体
     license: oss
@@ -160,6 +172,7 @@ items:
 
   - name: HandBrake
     winget: HandBrake.HandBrake
+    homepage: https://handbrake.fr/
     role: 视频转码
     category: 媒体
     license: oss
@@ -173,6 +186,7 @@ items:
   # 网络
   - name: Firefox
     winget: Mozilla.Firefox
+    homepage: https://www.mozilla.org/firefox/
     role: 浏览器
     category: 网络
     license: oss
@@ -185,6 +199,7 @@ items:
 
   - name: Thunderbird
     winget: Mozilla.Thunderbird
+    homepage: https://www.thunderbird.net/
     role: 邮件客户端
     category: 网络
     license: oss
@@ -197,6 +212,7 @@ items:
 
   - name: LocalSend
     winget: LocalSend.LocalSend
+    homepage: https://localsend.org/
     role: 局域网文件传输
     category: 网络
     license: oss
@@ -210,6 +226,7 @@ items:
   # 写作
   - name: Obsidian
     winget: Obsidian.Obsidian
+    homepage: https://obsidian.md/
     role: 笔记 / 写作
     category: 写作
     license: free
@@ -223,6 +240,7 @@ items:
   # 安全
   - name: KeePassXC
     winget: KeePassXCTeam.KeePassXC
+    homepage: https://keepassxc.org/
     role: 密码管理
     category: 安全
     license: oss
@@ -235,6 +253,7 @@ items:
 
   - name: Bitwarden
     winget: Bitwarden.Bitwarden
+    homepage: https://bitwarden.com/
     role: 密码管理 / 同步
     category: 安全
     license: freemium
@@ -248,6 +267,7 @@ items:
   # 命令行 / 开发
   - name: PowerShell 7
     winget: Microsoft.PowerShell
+    homepage: https://microsoft.com/PowerShell
     role: 命令行 / 脚本
     category: 开发
     license: oss
@@ -260,6 +280,7 @@ items:
 
   - name: VSCodium
     winget: VSCodium.VSCodium
+    homepage: https://vscodium.com/
     role: 代码编辑器（去遥测版 VS Code）
     category: 开发
     license: oss
@@ -272,6 +293,7 @@ items:
 
   - name: Node.js
     winget: OpenJS.NodeJS
+    homepage: https://nodejs.org/
     role: 前端运行时
     category: 开发
     license: oss
@@ -284,6 +306,7 @@ items:
 
   - name: Python 3.12
     winget: Python.Python.3.12
+    homepage: https://www.python.org/
     role: Python 运行时
     category: 开发
     license: oss
@@ -297,6 +320,7 @@ items:
   # 文件 / 系统
   - name: WinMerge
     winget: WinMerge.WinMerge
+    homepage: https://winmerge.org/
     role: 文件与目录对比
     category: 文件
     license: oss
@@ -310,6 +334,7 @@ items:
 
   - name: ShareX
     winget: ShareX.ShareX
+    homepage: https://getsharex.com/
     role: 截图 / 录屏 / 上传
     category: 效率
     license: oss
@@ -322,6 +347,7 @@ items:
 
   - name: Rufus
     winget: Rufus.Rufus
+    homepage: https://rufus.ie/
     role: 启动 U 盘制作
     category: 系统
     license: oss
@@ -335,6 +361,7 @@ items:
   # 文本 / 办公
   - name: Notepad++
     winget: Notepad++.Notepad++
+    homepage: https://notepad-plus-plus.org/
     role: 文本编辑器
     category: 文本
     license: oss
@@ -347,6 +374,7 @@ items:
 
   - name: Sublime Text 4
     winget: SublimeHQ.SublimeText.4
+    homepage: https://www.sublimetext.com/
     role: 代码 / 文本编辑
     category: 文本
     license: freemium
@@ -360,6 +388,7 @@ items:
 
   - name: LibreOffice
     winget: TheDocumentFoundation.LibreOffice
+    homepage: https://www.libreoffice.org/
     role: 办公套件
     category: 办公
     license: oss
@@ -374,6 +403,7 @@ items:
   # 网络
   - name: qBittorrent
     winget: qBittorrent.qBittorrent
+    homepage: https://www.qbittorrent.org/
     role: BT 下载
     category: 网络
     license: oss
@@ -386,6 +416,7 @@ items:
 
   - name: WireGuard
     winget: WireGuard.WireGuard
+    homepage: https://www.wireguard.com/install/
     role: VPN 隧道
     category: 网络
     license: oss
@@ -398,6 +429,7 @@ items:
 
   - name: Tailscale
     winget: Tailscale.Tailscale
+    homepage: https://tailscale.com/download
     role: 异地组网
     category: 网络
     license: freemium
@@ -411,6 +443,7 @@ items:
 
   - name: Google Chrome
     winget: Google.Chrome
+    homepage: https://www.google.com/chrome/
     role: 浏览器
     category: 网络
     license: free
@@ -424,6 +457,7 @@ items:
   # 网络 / 远程
   - name: WinSCP
     winget: WinSCP.WinSCP
+    homepage: https://winscp.net/
     role: SFTP / SCP 客户端
     category: 网络
     license: oss
@@ -436,6 +470,7 @@ items:
 
   - name: PuTTY
     winget: PuTTY.PuTTY
+    homepage: https://www.chiark.greenend.org.uk/~sgtatham/putty/
     role: SSH / Telnet 客户端
     category: 网络
     license: oss
@@ -448,6 +483,7 @@ items:
 
   - name: Wireshark
     winget: WiresharkFoundation.Wireshark
+    homepage: https://www.wireshark.org/
     role: 抓包分析
     category: 网络
     license: oss
@@ -460,6 +496,7 @@ items:
 
   - name: Proton VPN
     winget: Proton.ProtonVPN
+    homepage: https://protonvpn.com/
     role: VPN
     category: 网络
     license: freemium
@@ -473,6 +510,7 @@ items:
 
   - name: OpenVPN
     winget: OpenVPNTechnologies.OpenVPN
+    homepage: https://openvpn.net/community/
     role: VPN 客户端
     category: 网络
     license: oss
@@ -486,6 +524,7 @@ items:
   # 系统 / 硬件
   - name: CPU-Z
     winget: CPUID.CPU-Z
+    homepage: https://www.cpuid.com/softwares/cpu-z.html
     role: 硬件信息
     category: 系统
     license: free
@@ -498,6 +537,7 @@ items:
 
   - name: HWiNFO
     winget: REALiX.HWiNFO
+    homepage: https://www.hwinfo.com/download/
     role: 温度 / 传感器监控
     category: 系统
     license: freemium
@@ -511,6 +551,7 @@ items:
 
   - name: CrystalDiskInfo
     winget: CrystalDewWorld.CrystalDiskInfo
+    homepage: https://crystalmark.info/en/software/crystaldiskinfo/
     role: 硬盘健康
     category: 系统
     license: oss
@@ -523,6 +564,7 @@ items:
 
   - name: Ventoy
     winget: Ventoy.Ventoy
+    homepage: https://www.ventoy.net/
     role: 多合一启动盘
     category: 系统
     license: oss
@@ -536,6 +578,7 @@ items:
   # 效率 / 文档
   - name: Flow Launcher
     winget: Flow-Launcher.Flow-Launcher
+    homepage: https://github.com/Flow-Launcher/Flow.Launcher
     role: 快捷启动 / 搜索
     category: 效率
     license: oss
@@ -549,6 +592,7 @@ items:
 
   - name: AutoHotkey
     winget: AutoHotkey.AutoHotkey
+    homepage: https://www.autohotkey.com/
     role: 键盘 / 自动化脚本
     category: 效率
     license: oss
@@ -561,6 +605,7 @@ items:
 
   - name: SumatraPDF
     winget: SumatraPDF.SumatraPDF
+    homepage: https://github.com/sumatrapdfreader/sumatrapdf
     role: PDF / 电子书阅读
     category: 文档
     license: oss
@@ -574,6 +619,7 @@ items:
 
   - name: calibre
     winget: calibre.calibre
+    homepage: https://calibre-ebook.com/
     role: 电子书管理
     category: 文档
     license: oss
@@ -586,6 +632,7 @@ items:
 
   - name: Joplin
     winget: Joplin.Joplin
+    homepage: https://joplinapp.org/
     role: 笔记 / 待办
     category: 文档
     license: oss
@@ -599,6 +646,7 @@ items:
 
   - name: JabRef
     winget: JabRef.JabRef
+    homepage: https://www.jabref.org/
     role: 文献管理
     category: 文档
     license: oss
@@ -612,6 +660,7 @@ items:
 
   - name: ONLYOFFICE
     winget: ONLYOFFICE.DesktopEditors
+    homepage: https://www.onlyoffice.com/en/desktop.aspx
     role: 办公套件
     category: 办公
     license: oss
@@ -625,6 +674,7 @@ items:
 
   - name: Go
     winget: GoLang.Go
+    homepage: https://go.dev/dl/
     role: Go 语言工具链
     category: 开发
     license: oss
@@ -637,6 +687,7 @@ items:
 
   - name: balenaEtcher
     winget: Balena.Etcher
+    homepage: https://etcher.balena.io/
     role: U 盘镜像写入
     category: 系统
     license: oss
@@ -649,6 +700,7 @@ items:
 
   - name: TreeSize Free
     winget: JAMSoftware.TreeSize.Free
+    homepage: https://www.jam-software.com/treesize_free
     role: 磁盘占用分析
     category: 系统
     license: free
@@ -665,6 +717,7 @@ equivalences:
     to:
       name: 7-Zip
       winget: 7zip.7zip
+      homepage: https://7-zip.org/download.html
       license: oss
     free_tier_enough: true
     why: 7-Zip 开源免费，覆盖 rar / zip / 7z 常用格式，个人使用没有付费提示。
@@ -693,6 +746,7 @@ equivalences:
     to:
       name: GIMP
       winget: GIMP.GIMP
+      homepage: https://www.gimp.org/downloads/
       license: oss
     free_tier_enough: true
     why: 修图、抠图、图层合成等日常需求 GIMP 免费覆盖，文件可导出为开放的 PNG / JPEG。
@@ -721,6 +775,7 @@ equivalences:
     to:
       name: KeePassXC
       winget: KeePassXCTeam.KeePassXC
+      homepage: https://keepassxc.org/
       license: oss
     free_tier_enough: true
     why: 免费开源、离线可用，密码库是本地文件，不依赖厂商订阅或云端。
@@ -749,6 +804,7 @@ equivalences:
     to:
       name: WinMerge
       winget: WinMerge.WinMerge
+      homepage: https://winmerge.org/
       license: oss
     free_tier_enough: true
     why: "目录与文本差异对比免费，过滤器与合并可替代 BC。"
@@ -777,6 +833,7 @@ equivalences:
     to:
       name: SumatraPDF
       winget: SumatraPDF.SumatraPDF
+      homepage: https://github.com/sumatrapdfreader/sumatrapdf
       license: oss
     free_tier_enough: true
     why: "PDF 阅读、批注与页面操作免费，打开快、体积小。"
@@ -805,6 +862,7 @@ equivalences:
     to:
       name: Joplin
       winget: Joplin.Joplin
+      homepage: https://joplinapp.org/
       license: oss
     free_tier_enough: true
     why: "Markdown 笔记可自建同步，ENEX 导入带走正文与附件。"
@@ -833,6 +891,7 @@ equivalences:
     to:
       name: JabRef
       winget: JabRef.JabRef
+      homepage: https://www.jabref.org/
       license: oss
     free_tier_enough: true
     why: "BibTeX 文献库，RIS 与 EndNote XML 导入，引用排版免费。"
@@ -861,6 +920,7 @@ equivalences:
     to:
       name: LibreOffice
       winget: TheDocumentFoundation.LibreOffice
+      homepage: https://www.libreoffice.org/
       license: oss
     free_tier_enough: true
     why: "文档 / 表格 / 演示都有，docx 日常办公够用。"

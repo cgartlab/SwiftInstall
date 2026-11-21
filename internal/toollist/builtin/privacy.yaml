@@ -13,6 +13,7 @@ items:
   # 网络
   - name: Firefox
     brew: firefox
+    homepage: https://www.mozilla.org/firefox/
     role: 浏览器
     category: 网络
     license: free
@@ -25,6 +26,7 @@ items:
     privacy: telemetry-opt-in
   - name: LibreWolf
     brew: librewolf
+    homepage: https://librewolf.net/
     role: 隐私浏览器
     category: 网络
     license: oss
@@ -36,6 +38,7 @@ items:
     privacy: local-only
   - name: Signal
     brew: signal
+    homepage: https://signal.org/
     role: 私密通讯
     category: 网络
     license: free
@@ -47,6 +50,7 @@ items:
     privacy: cloud-required
   - name: Thunderbird
     brew: thunderbird
+    homepage: https://www.thunderbird.net/en-US/
     role: 邮件
     category: 网络
     license: oss
@@ -58,6 +62,7 @@ items:
     privacy: local-only
   - name: OnionShare
     brew: onionshare
+    homepage: https://onionshare.org/
     role: 匿名传输
     category: 网络
     license: oss
@@ -70,6 +75,7 @@ items:
   # 安全
   - name: KeePassXC
     brew: keepassxc
+    homepage: https://keepassxc.org/
     role: 密码管理
     category: 安全
     license: oss
@@ -82,6 +88,7 @@ items:
     privacy: local-only
   - name: Cryptomator
     brew: cryptomator
+    homepage: https://cryptomator.org/
     role: 文件加密
     category: 安全
     license: oss
@@ -93,6 +100,7 @@ items:
     privacy: local-only
   - name: VeraCrypt
     brew: veracrypt
+    homepage: https://veracrypt.io/
     role: 磁盘加密
     category: 安全
     license: oss
@@ -104,6 +112,7 @@ items:
     privacy: local-only
   - name: LuLu
     brew: lulu
+    homepage: https://objective-see.org/products/lulu.html
     role: 防火墙
     category: 安全
     license: oss
@@ -116,6 +125,7 @@ items:
   # 文件
   - name: LocalSend
     brew: localsend
+    homepage: https://localsend.org/
     role: 局域网传输
     category: 文件
     license: oss
@@ -127,6 +137,7 @@ items:
     privacy: local-only
   - name: Keka
     brew: keka
+    homepage: https://www.keka.io/
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -139,6 +150,7 @@ items:
   # 系统 / 效率
   - name: Stats
     brew: stats
+    homepage: https://github.com/exelban/stats
     role: 系统监控
     category: 系统
     license: oss
@@ -150,6 +162,7 @@ items:
     privacy: local-only
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
     license: freemium
@@ -163,6 +176,7 @@ items:
   # 密码 / 双因素
   - name: Bitwarden
     brew: bitwarden
+    homepage: https://bitwarden.com/
     role: 密码管理
     category: 安全
     license: freemium
@@ -176,6 +190,7 @@ items:
 
   - name: Ente Auth
     brew: ente-auth
+    homepage: https://ente.io/
     role: 双因素验证
     category: 安全
     license: oss
@@ -190,6 +205,7 @@ items:
   # 网络
   - name: Tor Browser
     brew: tor-browser
+    homepage: https://www.torproject.org/
     role: 匿名浏览
     category: 网络
     license: oss
@@ -202,6 +218,7 @@ items:
 
   - name: Mullvad Browser
     brew: mullvad-browser
+    homepage: https://mullvad.net/browser
     role: 反指纹浏览
     category: 网络
     license: oss
@@ -214,6 +231,7 @@ items:
 
   - name: dnscrypt-proxy
     brew: dnscrypt-proxy
+    homepage: https://dnscrypt.info
     role: 加密 DNS
     category: 网络
     license: oss
@@ -226,6 +244,7 @@ items:
 
   - name: NextDNS
     brew: nextdns
+    homepage: https://nextdns.io
     role: DNS 过滤
     category: 网络
     license: freemium
@@ -238,6 +257,7 @@ items:
 
   - name: WireGuard
     brew: wireguard-tools
+    homepage: https://www.wireguard.com/
     role: VPN 隧道
     category: 网络
     license: oss
@@ -251,6 +271,7 @@ items:
   # 安全审计
   - name: BlockBlock
     brew: blockblock
+    homepage: https://objective-see.org/products/blockblock.html
     role: 持久化监控
     category: 安全
     license: free
@@ -263,6 +284,7 @@ items:
 
   - name: KnockKnock
     brew: knockknock
+    homepage: https://objective-see.org/products/knockknock.html
     role: 启动项扫描
     category: 安全
     license: free
@@ -276,6 +298,7 @@ items:
   # 加密
   - name: GPG Suite
     brew: gpg-suite
+    homepage: https://gpgtools.org/
     role: 加密 / 签名
     category: 安全
     license: free
@@ -292,6 +315,7 @@ equivalences:
     to:
       name: Firefox
       brew: firefox
+      homepage: https://www.mozilla.org/firefox/
       license: free
     free_tier_enough: true
     why: "Firefox 免费开源、隐私控制更强；日常浏览与扩展够用。"
@@ -316,6 +340,7 @@ equivalences:
     to:
       name: KeePassXC
       brew: keepassxc
+      homepage: https://keepassxc.org/
       license: oss
     free_tier_enough: true
     why: "KeePassXC 开源离线、本地加密，免费且数据自持。"

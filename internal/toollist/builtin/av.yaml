@@ -13,6 +13,7 @@ items:
   # 录音 / 音频
   - name: Audacity
     brew: audacity
+    homepage: https://www.audacityteam.org/
     role: 录音 / 多轨音频剪辑
     category: 音频
     license: oss
@@ -26,6 +27,7 @@ items:
 
   - name: MuseScore
     brew: musescore
+    homepage: https://musescore.org/
     role: 记谱 / 配乐
     category: 音频
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: sox
     brew: sox
+    homepage: https://sox.sourceforge.net/
     role: 音频处理命令行
     category: 音频
     license: oss
@@ -51,6 +54,7 @@ items:
 
   - name: fre:ac
     brew: freac
+    homepage: https://www.freac.org/
     role: 音频转码 / 抓轨
     category: 音频
     license: oss
@@ -63,6 +67,7 @@ items:
 
   - name: BlackHole
     brew: blackhole-2ch
+    homepage: https://existential.audio/blackhole/
     role: 虚拟声卡 / 音频路由
     category: 音频
     license: oss
@@ -77,6 +82,7 @@ items:
   # 剪辑
   - name: Kdenlive
     brew: kdenlive
+    homepage: https://kdenlive.org/
     role: 非线性剪辑
     category: 剪辑
     license: oss
@@ -90,6 +96,7 @@ items:
 
   - name: Shotcut
     brew: shotcut
+    homepage: https://www.shotcut.org/
     role: 非线性剪辑
     category: 剪辑
     license: oss
@@ -103,6 +110,7 @@ items:
 
   - name: LosslessCut
     brew: losslesscut
+    homepage: https://losslesscut.app/
     role: 无损剪切 / 抽段
     category: 剪辑
     license: oss
@@ -116,6 +124,7 @@ items:
   # 录制 / 采集
   - name: OBS Studio
     brew: obs
+    homepage: https://obsproject.com/
     role: 录屏 / 直播
     category: 采集
     license: oss
@@ -129,6 +138,7 @@ items:
 
   - name: yt-dlp
     brew: yt-dlp
+    homepage: https://github.com/yt-dlp/yt-dlp
     role: 参考素材 / 字幕抓取
     category: 采集
     license: oss
@@ -142,6 +152,7 @@ items:
   # 转码 / 封装
   - name: FFmpeg
     brew: ffmpeg
+    homepage: https://ffmpeg.org/
     role: 转码 / 抽帧 / 批处理
     category: 转码
     license: oss
@@ -154,6 +165,7 @@ items:
 
   - name: HandBrake
     brew: handbrake
+    homepage: https://handbrake.fr/
     role: 视频转码
     category: 转码
     license: oss
@@ -167,6 +179,7 @@ items:
 
   - name: Shutter Encoder
     brew: shutter-encoder
+    homepage: https://www.shutterencoder.com/
     role: 图形化转码
     category: 转码
     license: free
@@ -179,6 +192,7 @@ items:
 
   - name: MKVToolNix
     brew: mkvtoolnix
+    homepage: https://mkvtoolnix.download/
     role: 封装 / 混流 / 字幕轨
     category: 封装
     license: oss
@@ -191,6 +205,7 @@ items:
 
   - name: Subler
     brew: subler
+    homepage: https://subler.org/
     role: MP4 封装 / 元数据
     category: 封装
     license: free
@@ -203,6 +218,7 @@ items:
 
   - name: MediaInfo
     brew: mediainfo
+    homepage: https://mediaarea.net/en/MediaInfo
     role: 媒体参数核对
     category: 审计
     license: oss
@@ -216,6 +232,7 @@ items:
   # 字幕
   - name: Aegisub
     brew: aegisub
+    homepage: https://github.com/TypesettingTools/Aegisub/
     role: 字幕编辑 / 时间轴
     category: 字幕
     license: oss
@@ -229,6 +246,7 @@ items:
   # 播放 / 审片
   - name: IINA
     brew: iina
+    homepage: https://iina.io/
     role: 播放 / 审片
     category: 播放
     license: oss
@@ -241,6 +259,7 @@ items:
 
   - name: VLC
     brew: vlc
+    homepage: https://www.videolan.org/vlc/
     role: 播放 / 兼容各类封装
     category: 播放
     license: oss
@@ -253,6 +272,7 @@ items:
 
   - name: mpv
     brew: mpv
+    homepage: https://mpv.io
     role: 播放 / 脚本化
     category: 播放
     license: oss
@@ -269,6 +289,7 @@ equivalences:
     to:
       name: Kdenlive
       brew: kdenlive
+      homepage: https://kdenlive.org/
       license: oss
     free_tier_enough: true
     why: "多轨剪辑、代理剪辑、关键帧都有；个人与自媒体交付够用。"
@@ -294,6 +315,7 @@ equivalences:
     to:
       name: Shotcut
       brew: shotcut
+      homepage: https://www.shotcut.org/
       license: oss
     free_tier_enough: true
     why: "开源剪辑，格式兼容广，多数素材可直接剪，不必先转码。"
@@ -319,6 +341,7 @@ equivalences:
     to:
       name: Audacity
       brew: audacity
+      homepage: https://www.audacityteam.org/
       license: oss
     free_tier_enough: true
     why: "多轨录音、降噪、响度调整齐全，播客后期免费完成。"
@@ -344,6 +367,7 @@ equivalences:
     to:
       name: BlackHole
       brew: blackhole-2ch
+      homepage: https://existential.audio/blackhole/
       license: oss
     free_tier_enough: true
     why: "开源虚拟声卡，系统音频进录音软件，无需付费路由工具。"
@@ -369,6 +393,7 @@ equivalences:
     to:
       name: HandBrake
       brew: handbrake
+      homepage: https://handbrake.fr/
       license: oss
     free_tier_enough: true
     why: "预设化的 H.264/H.265 批量转码，出片与压缩一次搞定。"

@@ -13,6 +13,7 @@ items:
   # 网络与通讯
   - name: Tor Browser
     brew: tor-browser
+    homepage: https://www.torproject.org/
     role: 匿名浏览
     category: 网络
     license: oss
@@ -26,6 +27,7 @@ items:
 
   - name: Element
     brew: element
+    homepage: https://element.io/get-started
     role: 加密通讯 / 自建服务器
     category: 通讯
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: Tailscale
     brew: tailscale-app
+    homepage: https://tailscale.com/
     role: 私有组网
     category: 网络
     license: freemium
@@ -52,6 +55,7 @@ items:
 
   - name: WireGuard tools
     brew: wireguard-tools
+    homepage: https://www.wireguard.com/
     role: VPN 隧道
     category: 网络
     license: oss
@@ -65,6 +69,7 @@ items:
 
   - name: dnscrypt-proxy
     brew: dnscrypt-proxy
+    homepage: https://dnscrypt.info
     role: 加密 DNS
     category: 网络
     license: oss
@@ -77,6 +82,7 @@ items:
 
   - name: LuLu
     brew: lulu
+    homepage: https://objective-see.org/products/lulu.html
     role: 出站防火墙
     category: 网络
     license: oss
@@ -91,6 +97,7 @@ items:
   # 加密
   - name: GnuPG
     brew: gnupg
+    homepage: https://gnupg.org/
     role: 加密 / 签名
     category: 加密
     license: oss
@@ -103,6 +110,7 @@ items:
 
   - name: age
     brew: age
+    homepage: https://github.com/FiloSottile/age
     role: 文件加密
     category: 加密
     license: oss
@@ -116,6 +124,7 @@ items:
   # 同步与备份
   - name: Syncthing
     brew: syncthing-app
+    homepage: https://syncthing.net/
     role: 点对点同步
     category: 同步
     license: oss
@@ -129,6 +138,7 @@ items:
 
   - name: rclone
     brew: rclone
+    homepage: https://rclone.org/
     role: 云存储挂载 / 加密同步
     category: 同步
     license: oss
@@ -141,6 +151,7 @@ items:
 
   - name: restic
     brew: restic
+    homepage: https://restic.net/
     role: 加密备份
     category: 备份
     license: oss
@@ -155,6 +166,7 @@ items:
   # 隔离
   - name: UTM
     brew: utm
+    homepage: https://mac.getutm.app/
     role: 虚拟机隔离
     category: 隔离
     license: oss
@@ -168,6 +180,7 @@ items:
 
   - name: Colima
     brew: colima
+    homepage: https://colima.run
     role: 容器隔离
     category: 隔离
     license: oss
@@ -181,6 +194,7 @@ items:
   # 审计与检测
   - name: Wireshark
     brew: wireshark
+    homepage: https://www.wireshark.org
     role: 流量抓包 / 分析
     category: 审计
     license: oss
@@ -193,6 +207,7 @@ items:
 
   - name: Nmap
     brew: nmap
+    homepage: https://nmap.org/
     role: 端口扫描 / 暴露面自查
     category: 审计
     license: oss
@@ -205,6 +220,7 @@ items:
 
   - name: osquery
     brew: osquery
+    homepage: https://osquery.io/
     role: 系统状态查询
     category: 审计
     license: oss
@@ -217,6 +233,7 @@ items:
 
   - name: ClamAV
     brew: clamav
+    homepage: https://www.clamav.net/
     role: 恶意软件扫描
     category: 审计
     license: oss
@@ -229,6 +246,7 @@ items:
 
   - name: BlockBlock
     brew: blockblock
+    homepage: https://objective-see.org/products/blockblock.html
     role: 持久化安装监控
     category: 审计
     license: oss
@@ -241,6 +259,7 @@ items:
 
   - name: KnockKnock
     brew: knockknock
+    homepage: https://objective-see.org/products/knockknock.html
     role: 启动项扫描
     category: 审计
     license: oss
@@ -253,6 +272,7 @@ items:
 
   - name: OverSight
     brew: oversight
+    homepage: https://objective-see.org/products/oversight.html
     role: 摄像头 / 麦克风监控
     category: 审计
     license: oss
@@ -269,6 +289,7 @@ equivalences:
     to:
       name: Syncthing
       brew: syncthing-app
+      homepage: https://syncthing.net/
       license: oss
     free_tier_enough: true
     why: "设备间点对点同步，数据不经厂商云，也没有容量订阅。"
@@ -294,6 +315,7 @@ equivalences:
     to:
       name: LuLu
       brew: lulu
+      homepage: https://objective-see.org/products/lulu.html
       license: oss
     free_tier_enough: true
     why: "开源免费，按应用拦截未知外联，覆盖日常防护。"
@@ -319,6 +341,7 @@ equivalences:
     to:
       name: Element
       brew: element
+      homepage: https://element.io/get-started
       license: oss
     free_tier_enough: true
     why: "Matrix 端到端加密通讯，可自建服务器，数据自己管。"
@@ -344,6 +367,7 @@ equivalences:
     to:
       name: UTM
       brew: utm
+      homepage: https://mac.getutm.app/
       license: oss
     free_tier_enough: true
     why: "开源虚拟机，跑 Linux 与旧系统做隔离验证够用。"
@@ -369,6 +393,7 @@ equivalences:
     to:
       name: restic
       brew: restic
+      homepage: https://restic.net/
       license: oss
     free_tier_enough: true
     why: "加密去重备份，目标存储自选，没必要按年付费订备份。"

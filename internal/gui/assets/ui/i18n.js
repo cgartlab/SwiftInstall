@@ -142,6 +142,7 @@
 
       "action.selectItem": "选择 {name}",
 
+      "detail.label": "详情",
       "detail.aria": "{name} 详情",
       "detail.close": "关闭详情",
       "detail.kind": "安装方式",
@@ -149,6 +150,7 @@
       "detail.status": "状态",
       "detail.loading": "正在读取详情…",
       "detail.version": "版本",
+      "detail.site": "官网",
       "detail.homepage": "项目主页",
       "detail.noInfo": "这个包没有更多信息。",
       "detail.infoFailed": "详情暂时取不到（{msg}）。不影响安装。",
@@ -440,6 +442,7 @@
 
       "action.selectItem": "Select {name}",
 
+      "detail.label": "Details",
       "detail.aria": "{name} details",
       "detail.close": "Close details",
       "detail.kind": "Install method",
@@ -447,6 +450,7 @@
       "detail.status": "Status",
       "detail.loading": "Loading details…",
       "detail.version": "Version",
+      "detail.site": "Official site",
       "detail.homepage": "Project page",
       "detail.noInfo": "No further information for this package.",
       "detail.infoFailed": "Details are unavailable right now ({msg}). Installation is unaffected.",

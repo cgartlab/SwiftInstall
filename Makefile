@@ -9,7 +9,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli dmg site site-og tokens verify preflight rehearse simulate-release verify-release clean
+.PHONY: app cli dmg site site-og tokens links verify preflight rehearse simulate-release verify-release clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -57,6 +57,7 @@ verify:
 	go run ./cmd/sis toollist verify --all --strict
 	go run ./cmd/sis toollist lint --all
 	bash scripts/check-docs.sh
+	python3 scripts/i18n-check.py
 
 # 干净环境演练：克隆到临时目录，跑 verify + simulate-release + preflight。
 rehearse:
@@ -69,6 +70,10 @@ simulate-release:
 preflight:
 	@if [ -z "$(V)" ]; then echo '用法: make preflight V=0.5.0'; exit 2; fi
 	./scripts/preflight-release.sh "$(V)"
+
+# 逐个访问清单里的官网，报告死链与可疑跳转。
+links:
+	python3 scripts/check-homepages.py
 
 tokens:
 	go run ./cmd/sis toollist tokens

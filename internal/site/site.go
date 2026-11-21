@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"html/template"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -215,10 +216,16 @@ func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map
 				}
 				also = `<p class="also">也出现在：` + strings.Join(links, " · ") + `</p>`
 			}
+			home := ""
+			if strings.TrimSpace(it.Homepage) != "" {
+				home = fmt.Sprintf(`<p class="home"><a href="%s" target="_blank" rel="noopener noreferrer">官网 · %s</a></p>`,
+					template.HTMLEscapeString(it.Homepage),
+					template.HTMLEscapeString(domainOf(it.Homepage)))
+			}
 			fmt.Fprintf(&b, `<li><div class="row"><strong>%s</strong><span class="role">%s</span>%s</div>
-<p>%s</p>%s</li>`,
+<p>%s</p>%s%s</li>`,
 				template.HTMLEscapeString(it.Name), template.HTMLEscapeString(it.Role), badge,
-				template.HTMLEscapeString(it.Why), also)
+				template.HTMLEscapeString(it.Why), home, also)
 		}
 		b.WriteString(`</ul>`)
 	}
@@ -235,6 +242,12 @@ func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map
 				template.HTMLEscapeString(strings.Join(eq.From, " / ")),
 				template.HTMLEscapeString(eq.To.Name),
 				template.HTMLEscapeString(label))
+			if strings.TrimSpace(eq.To.Homepage) != "" {
+				fmt.Fprintf(&b, `<p class="home"><a href="%s" target="_blank" rel="noopener noreferrer">%s 官网 · %s</a></p>`,
+					template.HTMLEscapeString(eq.To.Homepage),
+					template.HTMLEscapeString(eq.To.Name),
+					template.HTMLEscapeString(domainOf(eq.To.Homepage)))
+			}
 			if pb := eq.Playbook; pb != nil {
 				fmt.Fprintf(&b, `<p class="fid"><b>迁移时会怎样：</b>%s</p><ol>`, template.HTMLEscapeString(pb.DataFidelity))
 				for _, st := range pb.Steps {
@@ -327,6 +340,8 @@ p{margin:8px 0}
 .btn{display:inline-block;background:var(--accent);color:#fff;padding:10px 18px;border-radius:10px;font-size:15px}
 .btn:hover{text-decoration:none;opacity:.92}
 .also{font-size:13px!important}
+p.home{margin:6px 0 0}
+p.home a{font-size:13px;color:var(--accent)}
 .also a{margin-right:2px}
 .eq{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
 .eq summary{cursor:pointer}
@@ -471,4 +486,13 @@ func render404(opt Options) error {
 	fmt.Fprintf(&b, `<p><a class="btn" href="%s">回到全部清单</a></p>`, template.HTMLEscapeString(home))
 	b.WriteString(pageFoot(opt))
 	return writeFile(filepath.Join(opt.OutDir, "404.html"), b.String())
+}
+
+// domainOf 取域名用于显示：用户能一眼看出链接是不是官方站点。
+func domainOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" {
+		return raw
+	}
+	return strings.TrimPrefix(u.Hostname(), "www.")
 }

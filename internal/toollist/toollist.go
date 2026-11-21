@@ -37,6 +37,8 @@ type Item struct {
 	Privacy string `yaml:"privacy" json:"privacy,omitempty"`
 	// InstallIDValue 是服务端按当前平台填好的安装标识（只出现在 JSON，不写回 YAML）。
 	InstallIDValue string `yaml:"-" json:"install_id,omitempty"`
+	// Homepage 官方站点（或项目仓库）。用户点进去必须是真的官方来源。
+	Homepage string `yaml:"homepage" json:"homepage"`
 }
 
 // InstallIDFor returns the package-manager id to use on goos when saving a
@@ -68,6 +70,8 @@ type To struct {
 	License string `yaml:"license" json:"license"`
 	// InstallIDValue 由服务端按当前平台填好（只出现在 JSON）。
 	InstallIDValue string `yaml:"-" json:"install_id,omitempty"`
+	// Homepage 官方站点（或项目仓库）。
+	Homepage string `yaml:"homepage" json:"homepage,omitempty"`
 }
 
 // InstallIDFor 与 Item 同一套规则：Windows 优先 winget，其余优先 brew。

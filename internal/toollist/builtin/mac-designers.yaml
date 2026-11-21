@@ -13,6 +13,7 @@ items:
   # 效率
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
     license: freemium
@@ -27,6 +28,7 @@ items:
 
   - name: Maccy
     brew: maccy
+    homepage: https://maccy.app/
     role: 剪贴板管理
     category: 效率
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: Rectangle
     brew: rectangle
+    homepage: https://rectangleapp.com/
     role: 窗口管理
     category: 效率
     license: oss
@@ -51,6 +54,7 @@ items:
 
   - name: Mos
     brew: mos
+    homepage: https://mos.caldis.me/
     role: 鼠标增强
     category: 效率
     license: oss
@@ -64,6 +68,7 @@ items:
   # 系统
   - name: Ice
     brew: jordanbaird-ice
+    homepage: https://icemenubar.app/
     role: 菜单栏管理
     category: 系统
     license: oss
@@ -76,6 +81,7 @@ items:
 
   - name: Stats
     brew: stats
+    homepage: https://github.com/exelban/stats
     role: 系统监控
     category: 系统
     license: oss
@@ -88,6 +94,7 @@ items:
 
   - name: PearCleaner
     brew: pearcleaner
+    homepage: https://itsalin.com/appInfo/?id=pearcleaner
     role: 卸载 / 清理
     category: 系统
     license: oss
@@ -101,6 +108,7 @@ items:
   # 文件
   - name: Keka
     brew: keka
+    homepage: https://www.keka.io/
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -113,6 +121,7 @@ items:
 
   - name: LocalSend
     brew: localsend
+    homepage: https://localsend.org/
     role: 局域网文件传输
     category: 文件
     license: oss
@@ -126,6 +135,7 @@ items:
   # 设计
   - name: ImageOptim
     brew: imageoptim
+    homepage: https://imageoptim.com/mac
     role: 图片压缩
     category: 设计
     license: oss
@@ -138,6 +148,7 @@ items:
 
   - name: GIMP
     brew: gimp
+    homepage: https://www.gimp.org/
     role: 位图编辑
     category: 设计
     license: oss
@@ -151,6 +162,7 @@ items:
 
   - name: Inkscape
     brew: inkscape
+    homepage: https://inkscape.org/
     role: 矢量编辑
     category: 设计
     license: oss
@@ -164,6 +176,7 @@ items:
 
   - name: Figma
     brew: figma
+    homepage: https://www.figma.com/
     role: 界面设计
     category: 设计
     license: freemium
@@ -179,6 +192,7 @@ items:
 
   - name: Visual Studio Code
     brew: visual-studio-code
+    homepage: https://code.visualstudio.com/
     role: 代码编辑器
     category: 开发
     license: free
@@ -191,6 +205,7 @@ items:
 
   - name: iTerm2
     brew: iterm2
+    homepage: https://iterm2.com/
     role: 终端
     category: 开发
     license: free
@@ -204,6 +219,7 @@ items:
   # 写作
   - name: CotEditor
     brew: coteditor
+    homepage: https://coteditor.com/
     role: 纯文本编辑
     category: 写作
     license: oss
@@ -216,6 +232,7 @@ items:
 
   - name: Obsidian
     brew: obsidian
+    homepage: https://obsidian.md/
     role: 笔记 / 知识管理
     category: 写作
     license: free
@@ -229,6 +246,7 @@ items:
 
   - name: Zotero
     brew: zotero
+    homepage: https://www.zotero.org/
     role: 文献管理
     category: 写作
     license: oss
@@ -242,6 +260,7 @@ items:
   # 媒体
   - name: IINA
     brew: iina
+    homepage: https://iina.io/
     role: 视频播放
     category: 媒体
     license: oss
@@ -254,6 +273,7 @@ items:
 
   - name: OBS Studio
     brew: obs
+    homepage: https://obsproject.com/
     role: 录屏 / 直播
     category: 媒体
     license: oss
@@ -266,6 +286,7 @@ items:
 
   - name: HandBrake
     brew: handbrake
+    homepage: https://handbrake.fr/
     role: 视频转码
     category: 媒体
     license: oss
@@ -279,6 +300,7 @@ items:
   # 网络
   - name: NetNewsWire
     brew: netnewswire
+    homepage: https://netnewswire.com/
     role: RSS 阅读
     category: 网络
     license: oss
@@ -291,6 +313,7 @@ items:
 
   - name: Firefox
     brew: firefox
+    homepage: https://www.mozilla.org/firefox/
     role: 浏览器
     category: 网络
     license: free
@@ -303,6 +326,7 @@ items:
 
   - name: KeePassXC
     brew: keepassxc
+    homepage: https://keepassxc.org/
     role: 密码管理
     category: 网络
     license: oss
@@ -317,6 +341,7 @@ items:
   # 字体
   - name: FontBase
     brew: fontbase
+    homepage: https://fontba.se/
     role: 字体管理
     category: 设计
     license: freemium
@@ -330,6 +355,7 @@ items:
 
   - name: FontForge
     brew: fontforge
+    homepage: https://fontforge.github.io
     role: 字体编辑
     category: 设计
     license: oss
@@ -344,6 +370,7 @@ items:
   # 图标 / 绘图
   - name: SF Symbols
     brew: sf-symbols
+    homepage: https://developer.apple.com/sf-symbols/
     role: 图标库
     category: 设计
     license: free
@@ -356,6 +383,7 @@ items:
 
   - name: draw.io
     brew: drawio
+    homepage: https://www.diagrams.net/
     role: 流程图 / 线框
     category: 设计
     license: oss
@@ -370,6 +398,7 @@ items:
   # 原型 / 配色
   - name: Origami Studio
     brew: origami-studio
+    homepage: https://origami.design/
     role: 交互原型
     category: 设计
     license: free
@@ -382,6 +411,7 @@ items:
 
   - name: Pika
     brew: pika
+    homepage: https://superhighfives.com/pika
     role: 取色 / 配色
     category: 设计
     license: oss
@@ -395,6 +425,7 @@ items:
   # 图像 / 压缩
   - name: ImageMagick
     brew: imagemagick
+    homepage: https://imagemagick.org
     role: 图像批处理
     category: 设计
     license: oss
@@ -407,6 +438,7 @@ items:
 
   - name: pngquant
     brew: pngquant
+    homepage: https://pngquant.org/
     role: PNG 有损压缩
     category: 设计
     license: oss
@@ -419,6 +451,7 @@ items:
 
   - name: oxipng
     brew: oxipng
+    homepage: https://github.com/oxipng/oxipng
     role: PNG 无损压缩
     category: 设计
     license: oss
@@ -432,6 +465,7 @@ items:
   # 3D
   - name: Blender
     brew: blender
+    homepage: https://www.blender.org/
     role: 3D / 样机
     category: 设计
     license: oss
@@ -448,6 +482,7 @@ equivalences:
     to:
       name: Capso
       brew: lzhgus/tap/capso
+      homepage: https://github.com/lzhgus/Capso
       license: oss
     free_tier_enough: true
     why: "CleanShot X 的开源平替，滚动截图、4K 录屏、GIF 均覆盖，日常使用免费版已足够。"
@@ -473,6 +508,7 @@ equivalences:
     to:
       name: Raycast
       brew: raycast
+      homepage: https://raycast.com/
       license: freemium
     free_tier_enough: true
     why: "Raycast 免费版已覆盖启动器、剪贴板、窗口管理与脚本命令，可替代 Alfred 多数付费功能。"
@@ -498,6 +534,7 @@ equivalences:
     to:
       name: KeePassXC
       brew: keepassxc
+      homepage: https://keepassxc.org/
       license: oss
     free_tier_enough: true
     why: "开源、离线、跨平台，本地加密数据库；个人使用免费且数据完全自持。"
@@ -523,6 +560,7 @@ equivalences:
     to:
       name: Figma
       brew: figma
+      homepage: https://www.figma.com/
       license: freemium
     free_tier_enough: true
     why: "免费版即可完成个人与小型协作设计；重度依赖插件生态时再评估。"
@@ -548,6 +586,7 @@ equivalences:
     to:
       name: Obsidian
       brew: obsidian
+      homepage: https://obsidian.md/
       license: free
     free_tier_enough: true
     why: "免费个人使用，本地 Markdown；若只求简洁写作，Obsidian 免费版足够。"
@@ -573,6 +612,7 @@ equivalences:
     to:
       name: Visual Studio Code
       brew: visual-studio-code
+      homepage: https://code.visualstudio.com/
       license: free
     free_tier_enough: true
     why: "免费、插件生态更丰富，可替代 Sublime Text 的多数日常用途。"
@@ -598,6 +638,7 @@ equivalences:
     to:
       name: Obsidian
       brew: obsidian
+      homepage: https://obsidian.md/
       license: free
     free_tier_enough: true
     why: "Obsidian 本地优先、免费个人使用，数据在自己手上；若不需要云端协作，可换到本地 Markdown。"

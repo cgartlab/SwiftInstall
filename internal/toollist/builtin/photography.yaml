@@ -13,6 +13,7 @@ items:
   # RAW 冲洗 / 修图
   - name: RawTherapee
     brew: rawtherapee
+    homepage: https://rawtherapee.com/
     role: RAW 解码 / 细节处理
     category: 图像
     license: oss
@@ -26,6 +27,7 @@ items:
 
   - name: GIMP
     brew: gimp
+    homepage: https://www.gimp.org/
     role: 位图编辑 / 精修
     category: 图像
     license: oss
@@ -39,6 +41,7 @@ items:
 
   - name: Krita
     brew: krita
+    homepage: https://krita.org/
     role: 数字绘画 / 手绘修饰
     category: 图像
     license: oss
@@ -52,6 +55,7 @@ items:
 
   - name: Inkscape
     brew: inkscape
+    homepage: https://inkscape.org/
     role: 矢量绘图 / 标志与排版元素
     category: 矢量
     license: oss
@@ -65,6 +69,7 @@ items:
 
   - name: Scribus
     brew: scribus
+    homepage: https://www.scribus.net/
     role: 画册 / 摄影书排版
     category: 排版
     license: oss
@@ -78,6 +83,7 @@ items:
 
   - name: Blender
     brew: blender
+    homepage: https://www.blender.org/
     role: 三维 / 合成
     category: 三维
     license: oss
@@ -91,6 +97,7 @@ items:
 
   - name: Luminance HDR
     brew: luminance-hdr
+    homepage: https://qtpfsgui.sourceforge.io/
     role: HDR 合成 / 色调映射
     category: 图像
     license: oss
@@ -105,6 +112,7 @@ items:
   # 批量 / 命令行流水线
   - name: ImageMagick
     brew: imagemagick
+    homepage: https://imagemagick.org
     role: 批量缩放 / 加水印 / 转格式
     category: 命令行
     license: oss
@@ -117,6 +125,7 @@ items:
 
   - name: libvips
     brew: vips
+    homepage: https://github.com/libvips/libvips
     role: 高性能图像处理
     category: 命令行
     license: oss
@@ -129,6 +138,7 @@ items:
 
   - name: ExifTool
     brew: exiftool
+    homepage: https://exiftool.org
     role: 元数据读写 / 批量改 EXIF
     category: 命令行
     license: oss
@@ -142,6 +152,7 @@ items:
 
   - name: exiv2
     brew: exiv2
+    homepage: https://exiv2.org/
     role: EXIF / IPTC 命令行
     category: 命令行
     license: oss
@@ -154,6 +165,7 @@ items:
 
   - name: libheif
     brew: libheif
+    homepage: https://www.libde265.org/
     role: HEIC 转换
     category: 命令行
     license: oss
@@ -166,6 +178,7 @@ items:
 
   - name: dcraw
     brew: dcraw
+    homepage: https://dechifro.org/dcraw/
     role: RAW 解码
     category: 命令行
     license: oss
@@ -179,6 +192,7 @@ items:
   # 出图瘦身
   - name: pngquant
     brew: pngquant
+    homepage: https://pngquant.org/
     role: PNG 有损压缩
     category: 压缩
     license: oss
@@ -192,6 +206,7 @@ items:
 
   - name: oxipng
     brew: oxipng
+    homepage: https://github.com/oxipng/oxipng
     role: PNG 无损压缩
     category: 压缩
     license: oss
@@ -204,6 +219,7 @@ items:
 
   - name: jpegoptim
     brew: jpegoptim
+    homepage: https://github.com/tjko/jpegoptim
     role: JPEG 压缩
     category: 压缩
     license: oss
@@ -216,6 +232,7 @@ items:
 
   - name: ImageOptim
     brew: imageoptim
+    homepage: https://imageoptim.com/mac
     role: 图形化图片压缩
     category: 压缩
     license: oss
@@ -229,6 +246,7 @@ items:
   # 素材管理
   - name: XnViewMP
     brew: xnviewmp
+    homepage: https://www.xnview.com/en/xnviewmp/
     role: 看图 / 批量重命名 / 转格式
     category: 素材管理
     license: freemium
@@ -243,6 +261,7 @@ items:
 
   - name: Czkawka
     brew: czkawka
+    homepage: https://github.com/qarmin/czkawka
     role: 重复 / 相似图查重
     category: 素材管理
     license: oss
@@ -259,6 +278,7 @@ equivalences:
     to:
       name: RawTherapee
       brew: rawtherapee
+      homepage: https://rawtherapee.com/
       license: oss
     free_tier_enough: true
     why: "免费开源，RAW 冲洗与批量导出够用；Lightroom 的目录结构需重新组织。"
@@ -284,6 +304,7 @@ equivalences:
     to:
       name: GIMP
       brew: gimp
+      homepage: https://www.gimp.org/
       license: oss
     free_tier_enough: true
     why: "图层、蒙版、通道、脚本齐全；修图与出图够用，不再按月订阅。"
@@ -309,6 +330,7 @@ equivalences:
     to:
       name: RawTherapee
       brew: rawtherapee
+      homepage: https://rawtherapee.com/
       license: oss
     free_tier_enough: true
     why: "开源 RAW 处理，多线程解码与局部调整足够应付日常修图。"
@@ -334,6 +356,7 @@ equivalences:
     to:
       name: XnViewMP
       brew: xnviewmp
+      homepage: https://www.xnview.com/en/xnviewmp/
       license: freemium
     free_tier_enough: true
     why: "个人使用免费，看图、批量重命名与转格式都覆盖。"
@@ -359,6 +382,7 @@ equivalences:
     to:
       name: Luminance HDR
       brew: luminance-hdr
+      homepage: https://qtpfsgui.sourceforge.io/
       license: oss
     free_tier_enough: true
     why: "开源合成与色调映射，多张包围曝光即可出图。"

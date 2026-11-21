@@ -2,6 +2,7 @@ package toollist
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -128,6 +129,10 @@ func Validate(c *Catalog) []Problem {
 
 		ps = append(ps, checkVerifiedAt(where, "verified_at", it.VerifiedAt, now)...)
 		ps = append(ps, checkSources(where, it.Sources)...)
+		// 官网必须是可核验的官方地址：https、无凭据、不是第三方下载站。
+		if p, ok := checkHomepage(where, "homepage", it.Homepage, false); !ok {
+			ps = append(ps, p)
+		}
 		// 清单标了平台，就必须有该平台的安装标识，否则「设为安装清单」会产出装不上的条目。
 		switch c.Platform {
 		case PlatformMacOS:
@@ -168,6 +173,9 @@ func Validate(c *Catalog) []Problem {
 		}
 		if !validLicenses[eq.To.License] {
 			add(where, fmt.Sprintf("to.license %q 非法（可选 free | oss | freemium | paid）", eq.To.License))
+		}
+		if p, ok := checkHomepage(where, "to.homepage", eq.To.Homepage, false); !ok {
+			ps = append(ps, p)
 		}
 		if strings.TrimSpace(eq.Why) == "" {
 			add(where, "缺少 why")
@@ -345,4 +353,42 @@ func emptyPlaybookKeys(raw []byte) []Problem {
 		}
 	}
 	return ps
+}
+
+// 第三方下载站/聚合站：把用户导到这类页面就可能下载到旧版甚至被改包的安装器。
+var badHomepageHosts = []string{
+	"macupdate.com", "softpedia.com", "filehippo.com", "uptodown.com",
+	"download.com", "cnet.com", "majorgeeks.com", "snapfiles.com",
+	"portableapps.com", "apkpure.com", "alternativeto.net",
+}
+
+// checkHomepage 校验"官网"字段。ok=false 表示已产生一条问题。
+func checkHomepage(where, field, raw string, required bool) (Problem, bool) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		if required {
+			return Problem{Where: where, Msg: "缺少 " + field + "（必须给出官方站点）"}, false
+		}
+		return Problem{}, true
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return Problem{Where: where, Msg: field + " 不是合法 URL: " + v}, false
+	}
+	if u.Scheme != "https" {
+		return Problem{Where: where, Msg: field + " 必须用 https: " + v}, false
+	}
+	if u.User != nil {
+		return Problem{Where: where, Msg: field + " 不能带用户名/密码: " + v}, false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "localhost" || strings.HasPrefix(host, "127.") {
+		return Problem{Where: where, Msg: field + " 不能指向本机: " + v}, false
+	}
+	for _, bad := range badHomepageHosts {
+		if host == bad || strings.HasSuffix(host, "."+bad) {
+			return Problem{Where: where, Msg: field + " 指向第三方下载站，请换成官方站点: " + v}, false
+		}
+	}
+	return Problem{}, true
 }
