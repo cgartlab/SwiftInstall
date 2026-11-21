@@ -87,7 +87,7 @@ if make dmg >/tmp/preflight-dmg.log 2>&1; then
     fi
     # 不要用 `codesign | grep -q`：pipefail 下 grep 提前退出会让 codesign 收 SIGPIPE。
     # 本地产物校验和：只覆盖 dist 里的 dmg，避免残留旧版本记录被误用。
-    ( cd dist && shasum -a 256 SwiftInstall-*.dmg > SHA256SUMS )
+    ( cd dist && shasum -a 256 SwiftInstall-"$norm"-*.dmg > SHA256SUMS )
     echo "  ✓ 已重算 dist/SHA256SUMS（$(wc -l < dist/SHA256SUMS | tr -d ' ') 个文件）"
     cs_out="$(codesign -dv "$app" 2>&1 || true)"
     case "$cs_out" in

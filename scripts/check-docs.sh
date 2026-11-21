@@ -60,6 +60,41 @@ if [ ! -f "$notes" ]; then
 else
   grep -q "${version}" "$notes" || bad "$notes 未提到版本 $version"
   grep -q "SHA256SUMS" "$notes" || bad "$notes 未提校验和"
+  # 发布说明里的数字必须与清单一致（与第 3 步同一套统计）
+  if command -v python3 >/dev/null 2>&1; then
+    note_sums="$(python3 - <<'PYEOF'
+import glob, re
+mac = win = eq = 0
+for path in sorted(glob.glob("internal/toollist/builtin/*.yaml")):
+    platform = ""
+    items = eqs = 0
+    inside_items = False
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"^platform:\s*(\w+)", line)
+        if m:
+            platform = m.group(1)
+        if line.startswith("items:"):
+            inside_items = True
+            continue
+        if inside_items and line.startswith("equivalences:"):
+            inside_items = False
+            continue
+        if inside_items and re.match(r"^  - name:", line):
+            items += 1
+        if re.match(r"^  - from:", line):
+            eqs += 1
+    if platform == "windows":
+        win += items
+    else:
+        mac += items
+    eq += eqs
+print(mac, win, eq)
+PYEOF
+)"
+    set -- $note_sums
+    grep -q "$1 条" "$notes" || bad "$notes 未写 macOS 条目数 $1"
+    grep -q "$2 条" "$notes" || bad "$notes 未写 Windows 条目数 $2"
+  fi
 fi
 
 # 4) 每轮必须有记录
