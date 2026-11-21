@@ -51,7 +51,7 @@
 
 ### 修复
 
-- **文档数字自动化核对（Round 25）**：`scripts/docs-stats.py` 统计清单/平替/playbook/词表/站点/包数，`check-docs.sh` 据此核对 STATUS；顺手把「14 包全绿」改为「含测试的 14 个包（共 17 个包）」。
+- **文档数字自动化核对（Round 25）**：`scripts/docs-stats.py` 统计清单/平替/playbook/词表/站点/包数，`check-docs.sh` 据此核对 STATUS；顺手把「14 包全绿」改为「含测试的 14 个包（共 17 个包）」。QA 复核后加固：数字带边界匹配（`2` 不会命中 `32`）、统计为 0 视为失败、补份数断言、内联平替写法与含转义引号的键都能正确计数、`.DS_Store` 不计入站点文件。
 
 - **决策视图的安装标识（Round 24）**：决策卡保存清单时用服务端算好的 `install_id`，不再拿显示名当 token（此前 `brew install "Kdenlive"` 必失败）；`equivalences[].to` 也按平台填充，`JSON-CONTRACTS` 记录该字段只出现在 GUI 接口。
 

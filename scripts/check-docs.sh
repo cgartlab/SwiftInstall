@@ -98,28 +98,52 @@ PYEOF
 fi
 
 # 3.6) 内容与产物的关键数字必须与文档一致
+# 数字匹配必须带边界：否则 "2 个文件" 会命中 "32 个文件"，漏检。
+has_phrase() {
+  local phrase="$1" file="$2" escaped
+  # 转义正则元字符（"+ 8" 里的 + 是量词），再用非数字边界固定匹配
+  escaped="$(printf '%s' "$phrase" | sed 's/[][\\.^$*+?(){}|]/\\&/g')"
+  grep -qE "(^|[^0-9])${escaped}([^0-9]|$)" "$file"
+}
+
 if command -v python3 >/dev/null 2>&1; then
-  stats="$(python3 scripts/docs-stats.py 2>/dev/null || true)"
-  if [ -z "$stats" ]; then
-    bad "docs-stats.py 执行失败"
+  if ! stats="$(python3 scripts/docs-stats.py 2>/tmp/docs-stats.err)"; then
+    bad "docs-stats.py 执行失败：$(head -1 /tmp/docs-stats.err 2>/dev/null)"
+  elif [ -z "$stats" ]; then
+    bad "docs-stats.py 没有输出"
   else
     set -- $stats
-    mac_cat=$1; win_cat=$2; mac_eq=$3; win_eq=$4; mac_pb=$5; win_pb=$6; zh_keys=$7; en_keys=$8; site_files=$9; tested_pkgs=${10}; total_pkgs=${11}
+    if [ "$#" -ne 11 ]; then
+      bad "docs-stats.py 输出字段数 $#，期望 11（脚本改动后需同步 check-docs）"
+    else
+      mac_cat=$1; win_cat=$2; mac_eq=$3; win_eq=$4; mac_pb=$5; win_pb=$6
+      zh_keys=$7; en_keys=$8; site_files=$9; tested_pkgs=${10}; total_pkgs=${11}
 
-    grep -q "${mac_eq} 组平替" docs/STATUS.md || bad "STATUS.md 未写 ${mac_eq} 组平替"
-    grep -q "${mac_pb} + ${win_pb}" docs/STATUS.md || bad "STATUS.md 未写 ${mac_pb} + ${win_pb} 组 playbook"
-    grep -q "各 ${zh_keys} 键" docs/STATUS.md || bad "STATUS.md 未写各 ${zh_keys} 键"
-    [ "$zh_keys" = "$en_keys" ] || bad "zh/en 键数不一致（$zh_keys vs $en_keys）"
-    if [ "$site_files" -gt 0 ]; then
-      grep -q "${site_files} 个文件" docs/STATUS.md || bad "STATUS.md 未写站点 ${site_files} 个文件"
-    fi
-    if [ "$tested_pkgs" -gt 0 ]; then
-      grep -q "含测试的 ${tested_pkgs} 个包" docs/STATUS.md || bad "STATUS.md 未写「含测试的 ${tested_pkgs} 个包」"
-      grep -q "共 ${total_pkgs} 个包" docs/STATUS.md || bad "STATUS.md 未写「共 ${total_pkgs} 个包」"
+      # 统计为 0 说明检查没真正生效，不能当"通过"。
+      for pair in "清单份数=$((mac_cat + win_cat))" "平替组数=$mac_eq" "playbook 数=$mac_pb" \
+                  "zh 键数=$zh_keys" "站点文件数=$site_files" "含测试包数=$tested_pkgs"; do
+        if [ "${pair##*=}" -eq 0 ] 2>/dev/null; then
+          bad "统计项 ${pair%%=*} 为 0，核对没有真正执行"
+        fi
+      done
+
+      has_phrase "macOS ${mac_cat} 份" docs/STATUS.md || bad "STATUS.md 未写 macOS ${mac_cat} 份"
+      has_phrase "Windows ${win_cat} 份" docs/STATUS.md || bad "STATUS.md 未写 Windows ${win_cat} 份"
+      has_phrase "共 $((mac_cat + win_cat)) 份" docs/STATUS.md || bad "STATUS.md 未写共 $((mac_cat + win_cat)) 份"
+      has_phrase "${mac_eq} 组平替" docs/STATUS.md || bad "STATUS.md 未写 ${mac_eq} 组平替"
+      has_phrase "${mac_pb} + ${win_pb} 组 playbook" docs/STATUS.md || bad "STATUS.md 未写 ${mac_pb} + ${win_pb} 组 playbook"
+      has_phrase "各 ${zh_keys} 键" docs/STATUS.md || bad "STATUS.md 未写各 ${zh_keys} 键"
+      [ "$zh_keys" = "$en_keys" ] || bad "zh/en 键数不一致（$zh_keys vs $en_keys）"
+      has_phrase "${site_files} 个文件" docs/STATUS.md || bad "STATUS.md 未写站点 ${site_files} 个文件"
+      has_phrase "含测试的 ${tested_pkgs} 个包" docs/STATUS.md || bad "STATUS.md 未写「含测试的 ${tested_pkgs} 个包」"
+      has_phrase "共 ${total_pkgs} 个包" docs/STATUS.md || bad "STATUS.md 未写「共 ${total_pkgs} 个包」"
     fi
   fi
+elif [ -n "${CI:-}" ]; then
+  bad "CI 环境缺少 python3，文档数字核对无法执行"
+else
+  echo "note: 没有 python3，跳过数字核对（本次未核对平替/playbook/词表/站点/包数）" >&2
 fi
-
 
 # 4) 每轮必须有记录
 if ! ls docs/rounds/ROUND-*.md >/dev/null 2>&1; then

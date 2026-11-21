@@ -16,7 +16,7 @@ def count_catalogs():
             m = re.match(r"^platform:\s*(\w+)", line)
             if m:
                 platform = m.group(1)
-            if re.match(r"^  - from:", line):
+            if re.match(r"^  - (from:|\{ *from:)", line):
                 eq += 1
             if re.match(r"^(  |    )playbook:", line):
                 pb += 1
@@ -42,7 +42,8 @@ def count_keys(marker):
             break
     if end == -1:
         raise SystemExit("找不到语言块结束位置: " + marker)
-    return len(re.findall(r'^      "[^"]+":', src[start:end], re.M))
+    # 键允许转义引号：" ... 也要算进去，否则"两边都漏算"会伪装成一致。
+    return len(re.findall(r'^\s+(?:"(?:[^"\\]|\\.)*"|[\w.-]+)\s*:', src[start:end], re.M))
 
 
 def main():
@@ -51,7 +52,12 @@ def main():
     en = count_keys('\n    en: {')
     site = 0
     if os.path.isdir("docs/catalog"):
-        site = sum(len(files) for _, _, files in os.walk("docs/catalog"))
+        site = sum(
+            1
+            for _, _, files in os.walk("docs/catalog")
+            for f in files
+            if not f.startswith(".")
+        )
     tested = total = 0
     try:
         out = subprocess.run(
