@@ -196,7 +196,7 @@ sis preset     保存 / 列出 / 切换 / 删除软件清单预设
 sis search     在 Homebrew 仓库中搜索软件包
 sis audit      体检已装软件：可核验评价 + 免费/开源平替建议（--toollist 选内置软件清单）
 sis guide      查看迁移指导（从软件换到免费/开源平替的步骤，只读）
-sis toollist    查看 / 导出软件清单；verify 查结构、tokens 查标识、lint 查文案质量、site 生成静态页
+sis toollist    查看 / 导出软件清单；verify 查结构、tokens 查标识、lint 查文案质量、site 生成静态页与分享图
 sis explain    用 AI 简介某软件并找免费/开源平替（需 sis llm set 配置）
 sis doctor     自检：包管理器 / 已装扫描 / 软件清单新鲜度 / LLM 配置
 sis install    按清单批量安装软件

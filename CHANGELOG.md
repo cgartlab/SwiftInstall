@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- **分享图（Round 12）**：`sis toollist site --og-image` 用本机 Chrome/Chromium 把 HTML 卡片渲成 1200×630 PNG（每份清单一张，含标题、受众、前 6 个软件与统计），页面自动带 `og:image`；支持 `--chrome` / `SIS_CHROME` 指定浏览器。不引入 Go 绘图依赖与内嵌字体。
+
+
 - **静态站补 SEO 基建（Round 11）**：`sis toollist site` 新增 `--base-url`，生成 `sitemap.xml` 与 `feed.xml`；每页加 `og:*` 与 canonical；条目在其它清单中出现时显示「也出现在」跨清单推荐（最多 3 个）。修复分类名变量遮蔽文件名导致的自指链接，并加测试。QA 复核后又补：长 token 换行（360px 不再横向滚动）、保留文件名 index/feed/sitemap、XML 转义、playbook.summary 渲染、`--now` 可复现构建、拒绝覆盖符号链接。
 
 

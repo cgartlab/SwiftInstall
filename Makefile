@@ -9,7 +9,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli dmg site tokens verify-release clean
+.PHONY: app cli dmg site site-og tokens verify-release clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -39,6 +39,10 @@ verify-release:
 
 site:
 	go run ./cmd/sis toollist site --out docs/catalog
+
+site-og:
+	@if [ -z "$(CHROME)" ]; then echo '用法: make site-og CHROME=/path/to/chrome'; exit 2; fi
+	go run ./cmd/sis toollist site --out docs/catalog --base-url https://cgartlab.com/catalog --og-image --chrome "$(CHROME)"
 
 tokens:
 	go run ./cmd/sis toollist tokens

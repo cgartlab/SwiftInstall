@@ -30,7 +30,7 @@ go install github.com/cgartlab/SwiftInstall/cmd/sis@latest
 | `sis search <q>` | Search the full Homebrew repository (formulae + casks) |
 | `sis audit` | First-run environment check: scan installed apps, evaluate on verifiable dimensions, and suggest free/open alternatives. `--catalog <file>` uses a custom toollist YAML |
 | `sis guide [app]` | Read-only migration playbook from an app to its free/open alternative (`--list` to list all; `--catalog` for a custom toollist) |
-| `sis toollist` | `list` / `show [id]` / `export [id] [-o file]` — inspect and export a shareable toollist YAML. `verify --all --strict` checks structure, `tokens` checks install IDs against Homebrew/winget-pkgs, `lint --all` checks whether migration notes actually say something, `site --out DIR` renders every toollist to standalone HTML |
+| `sis toollist` | `list` / `show [id]` / `export [id] [-o file]` — inspect and export a shareable toollist YAML. `verify --all --strict` checks structure, `tokens` checks install IDs against Homebrew/winget-pkgs, `lint --all` checks whether migration notes actually say something, `site --out DIR` renders every toollist to standalone HTML (`--og-image` also renders 1200×630 share cards) |
 | `sis explain <app>` | AI (LLM) first-pass: what the app is + free/open alternatives + migration notes. Requires `sis llm set`; output marked AI-generated |
 | `sis update` | Check for a newer release on GitHub (`--format json`, `--fail-if-outdated` for scripts). Only reports; it never downloads or replaces the app |
 | `sis doctor` | One-shot environment self-check: package manager, installed-app scan, toollist freshness, LLM config |

@@ -24,11 +24,12 @@ type catalogPage struct {
 
 // Options 控制生成的站点内容。
 type Options struct {
-	OutDir  string
-	Title   string
-	RepoURL string
-	BaseURL string // 可选：用于 sitemap 与 canonical，例如 https://example.com/catalog
-	Now     time.Time
+	OutDir   string
+	Title    string
+	RepoURL  string
+	BaseURL  string // 可选：用于 sitemap 与 canonical，例如 https://example.com/catalog
+	OGImages bool   // 已生成 <id>-og.png 时，页面里带上 og:image
+	Now      time.Time
 }
 
 // Generate 为每份清单生成一页，外加一个索引页。
@@ -253,6 +254,14 @@ func pageHead(title, desc string, opt Options, path string) string {
 	if opt.BaseURL != "" {
 		canonical = `<link rel="canonical" href="` + template.HTMLEscapeString(strings.TrimRight(opt.BaseURL, "/")+"/"+path) + `">`
 	}
+	ogImage := ""
+	if opt.OGImages {
+		img := strings.TrimSuffix(path, ".html") + "-og.png"
+		if opt.BaseURL != "" {
+			img = strings.TrimRight(opt.BaseURL, "/") + "/" + img
+		}
+		ogImage = `<meta property="og:image" content="` + template.HTMLEscapeString(img) + `">`
+	}
 	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>` + template.HTMLEscapeString(title) + `</title>
@@ -260,6 +269,7 @@ func pageHead(title, desc string, opt Options, path string) string {
 <meta property="og:type" content="website">
 <meta property="og:title" content="` + template.HTMLEscapeString(title) + `">
 <meta property="og:description" content="` + template.HTMLEscapeString(desc) + `">
+` + ogImage + `
 ` + canonical + `
 <style>` + pageCSS + `</style></head><body><main>`
 }

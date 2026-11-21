@@ -23,6 +23,8 @@ func newToollistSiteCmd() *cobra.Command {
 			out, _ := cmd.Flags().GetString("out")
 			title, _ := cmd.Flags().GetString("title")
 			base, _ := cmd.Flags().GetString("base-url")
+			ogImage, _ := cmd.Flags().GetBool("og-image")
+			chrome, _ := cmd.Flags().GetString("chrome")
 			nowStr, _ := cmd.Flags().GetString("now")
 			var now time.Time
 			switch {
@@ -53,9 +55,28 @@ func newToollistSiteCmd() *cobra.Command {
 				}
 				cats = append(cats, c)
 			}
-			files, err := site.Generate(cats, site.Options{OutDir: out, Title: title, BaseURL: base, Now: now})
+			files, err := site.Generate(cats, site.Options{OutDir: out, Title: title, BaseURL: base, Now: now, OGImages: ogImage})
 			if err != nil {
 				return err
+			}
+			if ogImage {
+				chromePath, err := site.FindChrome()
+				if err != nil && chrome == "" {
+					return err
+				}
+				if chrome != "" {
+					chromePath = chrome
+				}
+				if chromePath == "" {
+					return fmt.Errorf("找不到 Chrome/Chromium；用 --chrome 指定")
+				}
+				for _, c := range cats {
+					png, err := site.OGImage(c, site.OGOptions{OutDir: out, ChromePath: chromePath})
+					if err != nil {
+						return err
+					}
+					files = append(files, png)
+				}
 			}
 			fmt.Printf("已生成 %d 个页面到 %s\n", len(files), out)
 			for _, f := range files {
@@ -70,5 +91,7 @@ func newToollistSiteCmd() *cobra.Command {
 	cmd.Flags().String("title", "SwiftInstall 软件清单", "站点标题")
 	cmd.Flags().String("base-url", "", "站点根地址（给了才生成 sitemap.xml 与 canonical，例如 https://cgartlab.com/catalog）")
 	cmd.Flags().String("now", "", "生成日期 YYYY-MM-DD（默认今天；也可用 SOURCE_DATE_EPOCH 保证可复现构建）")
+	cmd.Flags().Bool("og-image", false, "额外渲染 1200×630 分享图（需要 Chrome/Chromium）")
+	cmd.Flags().String("chrome", "", "Chrome/Chromium 可执行文件路径（默认自动探测）")
 	return cmd
 }
