@@ -7,7 +7,7 @@
 
 - [ ] 用户明确授权推送 tag（本仓库约定：远程写操作必须逐次授权）。
 - [ ] 工作区干净：`git status --short` 为空。
-- [ ] 在 `feat/p1-content`（或已合并到 `main`）的最新提交上操作。
+- [ ] 在 `main` 的最新提交上操作（不要从功能分支直接发布）。
 
 ## 1. 定版本号
 
@@ -62,6 +62,7 @@ go run ./cmd/sis update --format json
 ```
 
 - [ ] `verify-release` 打印"两个架构的 dmg 均已下载并校验"。
+- [ ] **下载 dmg 实机打开一次**：过 Gatekeeper、进主界面、看到首启三步。只有校验和不算端到端。
 - [ ] `sis update` 显示 `has_update=false`（刚发布）或正确识别。
 - [ ] 在浏览器里打开下载页，确认 dmg 与 `SHA256SUMS` 可下载。
 
@@ -76,6 +77,6 @@ go run ./cmd/sis update --format json
 
 ## 7. 发布后
 
-- [ ] `docs/STATUS.md`：P2 从"端到端未验证"改为"已验证"，附 `verify-release` 输出。
+- [ ] `docs/STATUS.md`：P2 从"端到端未验证"改为"已验证"，附 `verify-release` 输出与实机结果。
 - [ ] `docs/rounds/` 记录当轮发布动作与验证结果。
 - [ ] `ROADMAP.md` P2 标记完成。

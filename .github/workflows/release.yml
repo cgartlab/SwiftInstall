@@ -163,15 +163,17 @@ jobs:
             cp "docs/RELEASE-NOTES-${v}.md" release-body.md
             echo "using curated notes: docs/RELEASE-NOTES-${v}.md"
           else
-            echo "::warning::缺少 docs/RELEASE-NOTES-${v}.md，回退到自动生成说明"
+            # body_path 必须存在；缺说明时也要产出一个文件，否则 action 会 ENOENT
+            printf '## SwiftInstall %s\n\n（缺少 docs/RELEASE-NOTES-%s.md，请发布后补写说明）\n' "$v" "$v" > release-body.md
+            echo "::warning::缺少 docs/RELEASE-NOTES-${v}.md，已用占位正文"
           fi
 
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          # 只用整理好的中文说明：generate_release_notes 会把英文 commit 列表追加到正文后面
           body_path: release-body.md
-          generate_release_notes: true
           fail_on_unmatched_files: true
 
   verify:

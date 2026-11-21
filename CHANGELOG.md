@@ -12,6 +12,8 @@
 
 ### 新增
 
+- **发布 Runbook（Round 20）**：`docs/RUNBOOK.md` 与 `scripts/post-release-check.sh`。推 tag 后按 job 看红在哪、7 类失败排查、回退原则（不删 tag 不重推）、收尾清单；脚本真下载校验两份 dmg 并对齐 latest。QA 复核后修：`release.yml` 去掉 `generate_release_notes`（否则英文 commit 列表追加在中文正文后）、区分「产物缺失」与「已发布但校验不过」、网络失败不再误判为发布失败、预发布 tag 跳过 latest、补实机安装这一端到端证据。
+
 - **发布说明与最后一屏（Round 19）**：`docs/RELEASE-NOTES-0.5.0.md`（亮点、下载与校验、按系统版本的 Gatekeeper 放行、已知限制、反馈），`release.yml` 用 `body_path` 引用它；`preflight` 与 `check-docs` 校验其存在与数字口径。QA 复核后修复：校验命令改 `--ignore-missing`（SHA256SUMS 覆盖全部资产）、补齐 macOS 安装未真机等三条限制、补 macOS 15+ 放行路径。
 
 - **JSON 契约加固（Round 18）**：新增黄金快照测试，对 `toollist list/show/verify/lint`、`audit`、`doctor`、`preset list` 七条命令比对字段树与类型；改字段名/类型会失败，只增字段需同步更新快照与 `docs/JSON-CONTRACTS.md`。`search`/`update`/`tokens` 因需联网未纳入。QA 复核后重做：`audit`/`doctor` 改为浅层校验以与宿主环境解耦，数组取全部元素的键并集（清单增删不再误报），CI 下禁止重写快照并加 `git status --porcelain` 守卫。二次修复：`audit.unmatched_sample` 去掉 `omitempty`（干净 runner 上键会消失导致 CI 红）、`doctor` 子对象键固定、空数组改为对称通配、Windows 快照分平台（Windows 上暂显式 skip，待 Windows 机器生成）。
