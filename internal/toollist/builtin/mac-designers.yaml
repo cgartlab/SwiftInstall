@@ -285,7 +285,7 @@ items:
     privacy: local-only
 
   - name: HandBrake
-    brew: handbrake
+    brew: handbrake-app
     homepage: https://handbrake.fr/
     role: 视频转码
     category: 媒体
@@ -485,12 +485,12 @@ equivalences:
       homepage: https://github.com/lzhgus/Capso
       license: oss
     free_tier_enough: true
-    why: "CleanShot X 的开源平替，滚动截图、录屏（MP4/GIF）均覆盖，日常使用免费版已足够。"
+    why: "CleanShot X 的开源平替，滚动截图、录屏（MP4/GIF）均覆盖，且完全免费。"
     verified_at: "2026-11-21"
     sources: [https://github.com/lzhgus/Capso]
     playbook:
       summary: "从 CleanShot X 迁移到 Capso（开源）"
-      data_fidelity: "截图与录屏的产物是普通 PNG/JPG/MP4/GIF 文件，放在磁盘上就能继续用，不存在需要转换的工程格式；会留在原地的是 CleanShot X 自己的历史库、标注与云链接——Capso 没有对应的导入入口。CleanShot 的滚动长图、OCR 文本、贴图（Pin）与标注样式无法带走，只能在 Capso 里重新截。快捷键、保存目录与文件名模板属于应用偏好，需要在新应用里重设；GIF 与录屏的编码参数也要重新选。"
+      data_fidelity: "截图与录屏的产物是普通 PNG/JPG/MP4/GIF 文件，放在磁盘上就能继续用，不存在需要转换的工程格式；会留在原地的是 CleanShot X 自己的历史库、标注与云链接——Capso 没有对应的导入入口。CleanShot 的旧产物（历史长图、已识别文本、Pin、标注样式）无法迁移，需要在 Capso 里重新截或重新识别。快捷键、保存目录与文件名模板属于应用偏好，需要在新应用里重设；GIF 与录屏的编码参数也要重新选。"
       verified_at: "2026-11-21"
       steps:
         - title: "导出要保留的截图与录屏"

@@ -21,7 +21,7 @@ items:
     alternative_to: Capture One
     why: 开源 RAW 处理，多线程与局部调整齐全，无订阅。
     verified_at: "2026-11-20"
-    sources: [https://www.rawtherapee.com]
+    sources: [https://rawtherapee.com]
     maintenance: active
     privacy: local-only
 
@@ -283,7 +283,7 @@ equivalences:
     free_tier_enough: true
     why: "免费开源，RAW 冲洗与批量导出够用；Lightroom 的目录结构需重新组织。"
     verified_at: "2026-11-21"
-    sources: [https://www.rawtherapee.com]
+    sources: [https://rawtherapee.com]
     playbook:
       summary: "从 Lightroom Classic 迁移到 RawTherapee（开源）"
       data_fidelity: ".lrcat 目录数据库打不开，这组损失最大：Lightroom 的显影修改只存在目录里或 XMP 里，RawTherapee 读不到这些参数（它只认自己的 .pp3 sidecar），收藏夹、智能收藏、虚拟副本、历史记录全部作废。能过去的只有 RAW 原件、已导出的 TIFF/JPEG，以及写进文件的 EXIF/IPTC 基础元数据。可行路线是保留原片 + 把满意成片导出为 16 位 TIFF 作色彩参照，再在 RawTherapee 里重做显影。"
@@ -297,7 +297,7 @@ equivalences:
           source_url: https://helpx.adobe.com/lightroom-classic/desktop/export-photos/exporting-photos-basic-workflow.html
         - title: "在 RawTherapee 重做显影"
           detail: "文件浏览器指向照片根目录打开 RAW，对代表性照片调出满意的参数，存成 .pp3 预设再复用到同场景照片。"
-          source_url: https://rawtherapee.com/
+          source_url: https://rawpedia.pixls.us/sidecar_files_-_processing_profiles/
 
   - from: ["Adobe Photoshop", "Photoshop", "photoshop"]
     from_role: 位图精修
@@ -335,7 +335,7 @@ equivalences:
     free_tier_enough: true
     why: "开源 RAW 处理，多线程解码与局部调整足够应付日常修图。"
     verified_at: "2026-11-20"
-    sources: [https://www.rawtherapee.com]
+    sources: [https://rawtherapee.com]
     playbook:
       summary: "从 Capture One / DxO PhotoLab 迁移到 RawTherapee（开源）"
       data_fidelity: "Capture One 的 .cos 会话与目录、DxO 的 .dop sidecar 都不能被 RawTherapee 读取，两家的显影参数（镜头校正、局部调整、色彩编辑器、Prime 降噪）必须在 RawTherapee 里重做。能过去的只有 RAW 原件与已导出的 TIFF/JPEG；Capture One 的变体和历史、DxO 的降噪结果都不会跟着走。若交付流程依赖相机配置文件或 ICC，先导出对应配置文件再切。"
@@ -346,10 +346,10 @@ equivalences:
           source_url: https://www.captureone.com/
         - title: "在 RawTherapee 重做显影"
           detail: "按参考 TIFF 调曝光、白平衡与镜头校正，把满意的参数存成 .pp3 预设复用到同机位照片。"
-          source_url: https://rawtherapee.com/
+          source_url: https://rawpedia.pixls.us/sidecar_files_-_processing_profiles/
         - title: "核对色彩配置"
           detail: "导入交付用的 ICC 或相机配置，导出一张与参考 TIFF 并排比对，确认无偏色后再替换旧流程。"
-          source_url: https://rawtherapee.com/
+          source_url: https://rawpedia.pixls.us/sidecar_files_-_processing_profiles/
 
   - from: ["Adobe Bridge", "Photo Mechanic"]
     from_role: 选片 / 素材浏览

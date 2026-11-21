@@ -21,7 +21,7 @@ items:
     maintenance: active
     privacy: self-hostable
     alternative_to: Zoom
-    why: 免费开视频会议，不限时长，也能自己搭服务器。
+    why: 免费开视频会议，公共实例单场 95 分钟（2026-10 起），需要不限时长可自建。
     verified_at: "2026-11-19"
     sources: [https://jitsi.org/]
 
@@ -230,12 +230,12 @@ equivalences:
       homepage: https://github.com/jitsi/jitsi-meet-electron/
       license: oss
     free_tier_enough: true
-    why: 免费不限时长，可自建；参会者点链接即可加入，发起者需登录。
+    why: 免费、可自建；公共实例单场 95 分钟（2026-10 起），发起者需登录，参会者点链接即可加入。
     verified_at: "2026-11-20"
     sources: [https://jitsi.org/]
     playbook:
       summary: "从 Zoom 迁移到 Jitsi Meet（开源）"
-      data_fidelity: "会议本身不需要迁移，但 Zoom 侧的东西不会跟着走：云录制要手动下载成 MP4，会议内聊天记录要在会后导出，白板、投票与联系人/群组都没有对应物。Jitsi 公共实例关闭了云录制，但仍可在浏览器里本地录制（webm）；需要云端录制或 RTMP 推流才要自建并部署 Jibri。电话拨入能力随实例配置而定，公共实例不作承诺。日历里的 Zoom 会议链接要重新生成再发一遍。"
+      data_fidelity: "会议本身不需要迁移，但 Zoom 侧的东西不会跟着走：云录制要手动下载成 MP4，会议内聊天记录要在会后导出，白板、投票与联系人/群组都没有对应物。公共实例单场 95 分钟上限（2026-10 起），自建不限；它关闭了云录制，但仍可在浏览器里本地录制（webm）；需要云端录制或 RTMP 推流才要自建并部署 Jibri。电话拨入能力随实例配置而定，公共实例不作承诺。日历里的 Zoom 会议链接要重新生成再发一遍。"
       verified_at: "2026-11-21"
       steps:
         - title: "先下载要保留的云录制"

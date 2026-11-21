@@ -30,6 +30,22 @@
 - Capso：README 没有"4K"与 OCR 表述 → 删掉 4K 说法，步骤不再声称 OCR；
 - Jitsi：电话拨入在公共实例配置里存在相关字段，不能断言"不提供" → 改为"随实例配置而定，不作承诺"。
 
+## QA 第四十四轮：两个 P1 与一处假绿灯
+
+QA 复核 8 处修正的方向都成立，但查出：
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| **P1** | Jitsi「不限时长」已是错误事实：官方 2026-10-09 起公共实例单场 **95 分钟**上限 | 条目 `why`、平替 `why`、`data_fidelity` 三处改为"公共实例 95 分钟，自建不限" |
+| **P1** | Handbrake 只改了 1/3：`creators.yaml`、`mac-designers.yaml` 仍是旧 token | 全部改 `handbrake-app`，三份清单一致 |
+| P2 | RawPedia 官网首页并不记载 `.pp3` | 改用仍可访问的 `rawpedia.pixls.us` 词条（实测 200） |
+| P2 | Capso 把"旧产物无法迁移"写得像"Capso 缺这些能力" | 改写为"旧产物无法迁移，需要在 Capso 里重新截或重新识别"；OSS 不再说"免费版" |
+
+**关于 tokens 的假绿灯**：`toollist tokens` 的探测是 cask → formula 回退，
+`handbrake` 恰好作为 formula 存在，于是"252 全过"并不能证明装的是 GUI cask。
+数据已统一到 `handbrake-app`，但**校验器本身不能区分 formula / cask**——这是已知缺口，
+不写进"已验证"里。需要时可给条目加 `kind` 字段再校验。
+
 ## 未修的（无法核实，不构成错误）
 
 - Alfred `.alfredworkflow` 的内部结构与"Snippets 可导出"——官方帮助未写；
