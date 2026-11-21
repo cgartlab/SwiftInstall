@@ -18,6 +18,12 @@
 
 ## 2. 本地前置检查（自动）
 
+先跑一次发布流水线模拟（交叉编译 + 校验和格式 + 用户校验命令）：
+
+```bash
+make simulate-release VERSION_OVERRIDE=0.5.0
+```
+
 ```bash
 ./scripts/preflight-release.sh 0.5.0
 ```
