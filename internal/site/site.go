@@ -25,6 +25,7 @@ type Options struct {
 	OutDir  string
 	Title   string
 	RepoURL string
+	BaseURL string // 可选：用于 sitemap 与 canonical，例如 https://example.com/catalog
 	Now     time.Time
 }
 
@@ -46,20 +47,39 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 		return nil, err
 	}
 
+	// 第一遍：软件名 → 出现在哪些清单（用于跨清单推荐）
+	membership := map[string][]catalogPage{}
+	for _, c := range catalogs {
+		if c == nil {
+			continue
+		}
+		p := catalogPage{ID: safeName(c.ID), Title: c.Title, Platform: c.Platform}
+		for i := range c.Items {
+			key := strings.ToLower(strings.TrimSpace(c.Items[i].Name))
+			membership[key] = append(membership[key], p)
+		}
+	}
+
 	var pages []catalogPage
 	var written []string
+	used := map[string]bool{}
 
 	for _, c := range catalogs {
 		if c == nil {
 			continue
 		}
-		files, err := renderCatalog(c, opt)
+		name := safeName(c.ID)
+		for used[name] {
+			name += "-2"
+		}
+		used[name] = true
+		files, err := renderCatalog(c, opt, name, membership)
 		if err != nil {
 			return written, err
 		}
 		written = append(written, files...)
 		pages = append(pages, catalogPage{
-			ID: c.ID, Title: c.Title, Audience: c.Audience, Platform: c.Platform,
+			ID: name, Title: c.Title, Audience: c.Audience, Platform: c.Platform,
 			Items: len(c.Items), Equivs: len(c.Equivalences), Playbooks: countPlaybooks(c),
 			Updated: c.Updated,
 		})
@@ -70,6 +90,17 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 		return written, err
 	}
 	written = append(written, filepath.Join(opt.OutDir, "index.html"))
+
+	if err := renderSitemap(pages, opt); err != nil {
+		return written, err
+	}
+	if opt.BaseURL != "" {
+		written = append(written, filepath.Join(opt.OutDir, "sitemap.xml"))
+	}
+	if err := renderFeed(pages, opt); err != nil {
+		return written, err
+	}
+	written = append(written, filepath.Join(opt.OutDir, "feed.xml"))
 	return written, nil
 }
 
@@ -106,7 +137,7 @@ func countPlaybooks(c *toollist.Catalog) int {
 
 func renderIndex(pages []catalogPage, opt Options) error {
 	var b strings.Builder
-	b.WriteString(pageHead(opt.Title, "免费与开源的软件清单，逐条说明为什么值得装。"))
+	b.WriteString(pageHead(opt.Title, "免费与开源的软件清单，逐条说明为什么值得装。", opt, "index.html"))
 	b.WriteString(`<header><h1>` + template.HTMLEscapeString(opt.Title) + `</h1>`)
 	b.WriteString(`<p class="lead">只收免费 / 开源、免费版够用的工具，每条写清推荐理由与核验日期；平替带迁移指导。</p></header>`)
 	b.WriteString(`<ul class="cards">`)
@@ -126,10 +157,10 @@ func renderIndex(pages []catalogPage, opt Options) error {
 	return os.WriteFile(filepath.Join(opt.OutDir, "index.html"), []byte(b.String()), 0o644)
 }
 
-func renderCatalog(c *toollist.Catalog, opt Options) ([]string, error) {
+func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map[string][]catalogPage) ([]string, error) {
 	var b strings.Builder
 	desc := c.Audience + "，只有免费或开源、免费版够用的工具。"
-	b.WriteString(pageHead(c.Title, desc))
+	b.WriteString(pageHead(c.Title, desc, opt, name+".html"))
 	fmt.Fprintf(&b, `<header><p class="crumb"><a href="index.html">%s</a></p><h1>%s</h1>`,
 		template.HTMLEscapeString(opt.Title), template.HTMLEscapeString(c.Title))
 	fmt.Fprintf(&b, `<p class="lead">%s</p><p class="meta">%d 个软件 · %d 组平替 · 更新于 %s</p></header>`,
@@ -146,17 +177,29 @@ func renderCatalog(c *toollist.Catalog, opt Options) ([]string, error) {
 		groups[it.Category] = append(groups[it.Category], it)
 	}
 	for _, cat := range order {
-		name := cat
-		if name == "" {
-			name = "其他"
+		// 注意：这里曾经把分类名也叫 name，遮蔽了函数参数 name（清单文件名），
+		// 导致"排除自己"比较的是分类名，页面上出现指向自己的跨清单推荐。
+		catName := cat
+		if catName == "" {
+			catName = "其他"
 		}
-		fmt.Fprintf(&b, `<h2>%s</h2><ul class="items">`, template.HTMLEscapeString(name))
+		fmt.Fprintf(&b, `<h2>%s</h2><ul class="items">`, template.HTMLEscapeString(catName))
 		for _, it := range groups[cat] {
 			badge := licenseBadge(it.License)
+			others := otherCatalogs(membership, strings.ToLower(strings.TrimSpace(it.Name)), name)
+			var also string
+			if len(others) > 0 {
+				var links []string
+				for _, o := range others {
+					links = append(links, fmt.Sprintf(`<a href="%s.html">%s</a>`,
+						template.HTMLEscapeString(o.ID), template.HTMLEscapeString(o.Title)))
+				}
+				also = `<p class="also">也出现在：` + strings.Join(links, " · ") + `</p>`
+			}
 			fmt.Fprintf(&b, `<li><div class="row"><strong>%s</strong><span class="role">%s</span>%s</div>
-<p>%s</p></li>`,
+<p>%s</p>%s</li>`,
 				template.HTMLEscapeString(it.Name), template.HTMLEscapeString(it.Role), badge,
-				template.HTMLEscapeString(it.Why))
+				template.HTMLEscapeString(it.Why), also)
 		}
 		b.WriteString(`</ul>`)
 	}
@@ -181,7 +224,7 @@ func renderCatalog(c *toollist.Catalog, opt Options) ([]string, error) {
 	}
 
 	b.WriteString(pageFoot(opt))
-	path := filepath.Join(opt.OutDir, safeName(c.ID)+".html")
+	path := filepath.Join(opt.OutDir, name+".html")
 	return []string{path}, os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
@@ -193,11 +236,19 @@ func licenseBadge(l string) string {
 	return `<span class="badge">` + label + `</span>`
 }
 
-func pageHead(title, desc string) string {
+func pageHead(title, desc string, opt Options, path string) string {
+	var canonical string
+	if opt.BaseURL != "" {
+		canonical = `<link rel="canonical" href="` + template.HTMLEscapeString(strings.TrimRight(opt.BaseURL, "/")+"/"+path) + `">`
+	}
 	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>` + template.HTMLEscapeString(title) + `</title>
 <meta name="description" content="` + template.HTMLEscapeString(desc) + `">
+<meta property="og:type" content="website">
+<meta property="og:title" content="` + template.HTMLEscapeString(title) + `">
+<meta property="og:description" content="` + template.HTMLEscapeString(desc) + `">
+` + canonical + `
 <style>` + pageCSS + `</style></head><body><main>`
 }
 
@@ -230,9 +281,83 @@ p{margin:8px 0}
 .role{color:var(--muted);font-size:14px}
 .badge{background:var(--accent-soft);color:var(--accent);font-size:12px;padding:1px 8px;border-radius:999px}
 .items p{color:var(--muted);font-size:14px;margin:4px 0 0}
+.also{font-size:13px!important}
+.also a{margin-right:2px}
 .eq{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
 .eq summary{cursor:pointer}
 .eq summary .meta{margin-left:8px}
 .fid{font-size:14px}
 footer{max-width:760px;margin:0 auto;padding:24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 `
+
+// otherCatalogs 返回同样包含该软件的其它清单（最多 3 个）。
+func otherCatalogs(m map[string][]catalogPage, item, self string) []catalogPage {
+	var out []catalogPage
+	seen := map[string]bool{}
+	for _, p := range m[item] {
+		if p.ID == self || seen[p.ID] {
+			continue
+		}
+		seen[p.ID] = true
+		out = append(out, p)
+		if len(out) == 3 {
+			break
+		}
+	}
+	return out
+}
+
+func catalogURL(opt Options, path string) string {
+	return strings.TrimRight(opt.BaseURL, "/") + "/" + path
+}
+
+// renderSitemap 只在给了 BaseURL 时写（没域名时生成的 loc 是无效的）。
+func renderSitemap(pages []catalogPage, opt Options) error {
+	if opt.BaseURL == "" {
+		return nil
+	}
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
+	b.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
+	fmt.Fprintf(&b, "  <url><loc>%s</loc></url>\n", template.HTMLEscapeString(catalogURL(opt, "index.html")))
+	for _, p := range pages {
+		fmt.Fprintf(&b, "  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n",
+			template.HTMLEscapeString(catalogURL(opt, p.ID+".html")), isoDate(p.Updated))
+	}
+	b.WriteString("</urlset>\n")
+	return os.WriteFile(filepath.Join(opt.OutDir, "sitemap.xml"), []byte(b.String()), 0o644)
+}
+
+// renderFeed 生成 Atom，方便订阅清单更新。
+func renderFeed(pages []catalogPage, opt Options) error {
+	var b strings.Builder
+	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
+	b.WriteString(`<feed xmlns="http://www.w3.org/2005/Atom">` + "\n")
+	fmt.Fprintf(&b, "  <title>%s</title>\n", template.HTMLEscapeString(opt.Title))
+	fmt.Fprintf(&b, "  <id>%s</id>\n", template.HTMLEscapeString(opt.RepoURL))
+	fmt.Fprintf(&b, "  <updated>%sT00:00:00Z</updated>\n", opt.Now.Format("2006-01-02"))
+	for _, p := range pages {
+		fmt.Fprintf(&b, `  <entry>
+    <title>%s</title>
+    <id>%s/%s.html</id>
+    <updated>%sT00:00:00Z</updated>
+    <link href="%s"/>
+  </entry>
+`, template.HTMLEscapeString(p.Title),
+			template.HTMLEscapeString(opt.RepoURL), template.HTMLEscapeString(p.ID),
+			isoDate(p.Updated), template.HTMLEscapeString(catalogURL(opt, p.ID+".html")))
+	}
+	b.WriteString("</feed>\n")
+	return os.WriteFile(filepath.Join(opt.OutDir, "feed.xml"), []byte(b.String()), 0o644)
+}
+
+// isoDate 把清单里的 "2026-11" 补成合法日期。
+func isoDate(updated string) string {
+	if len(updated) == 7 {
+		return updated + "-01"
+	}
+	if len(updated) >= 10 {
+		return updated[:10]
+	}
+	return "2026-01-01"
+}

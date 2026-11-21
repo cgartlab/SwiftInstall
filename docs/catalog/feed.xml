@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>SwiftInstall 软件清单</title>
+  <id>https://github.com/cgartlab/SwiftInstall</id>
+  <updated>2026-11-21T00:00:00Z</updated>
+  <entry>
+    <title>Windows 新手上手软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/windows-essentials.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/windows-essentials.html"/>
+  </entry>
+  <entry>
+    <title>设计师的 Mac 起步软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/mac-designers.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/mac-designers.html"/>
+  </entry>
+  <entry>
+    <title>开发者的 Mac 起步软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/developers.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/developers.html"/>
+  </entry>
+  <entry>
+    <title>内容创作者的 Mac 起步软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/creators.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/creators.html"/>
+  </entry>
+  <entry>
+    <title>隐私与安全软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/privacy.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/privacy.html"/>
+  </entry>
+  <entry>
+    <title>Mac 新手上手软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/essentials.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/essentials.html"/>
+  </entry>
+  <entry>
+    <title>隐私进阶的 Mac 软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/privacy-pro.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/privacy-pro.html"/>
+  </entry>
+  <entry>
+    <title>音视频工作流的 Mac 软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/av.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/av.html"/>
+  </entry>
+  <entry>
+    <title>效率与自动化的 Mac 软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/productivity.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/productivity.html"/>
+  </entry>
+  <entry>
+    <title>摄影与图像处理的 Mac 软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/photography.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/photography.html"/>
+  </entry>
+  <entry>
+    <title>远程协作的 Mac 软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/remote.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/remote.html"/>
+  </entry>
+  <entry>
+    <title>学生党的 Mac 起步软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/students.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/students.html"/>
+  </entry>
+  <entry>
+    <title>写作与知识管理的 Mac 软件清单</title>
+    <id>https://github.com/cgartlab/SwiftInstall/writing.html</id>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="https://cgartlab.com/catalog/writing.html"/>
+  </entry>
+</feed>

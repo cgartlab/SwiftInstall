@@ -37,8 +37,9 @@ func TestGenerate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 2 {
-		t.Fatalf("应生成 index + 1 页，got %v", files)
+	// index + 1 页 + feed.xml
+	if len(files) != 3 {
+		t.Fatalf("应生成 index + 1 页 + feed，got %v", files)
 	}
 	index, err := os.ReadFile(filepath.Join(dir, "index.html"))
 	if err != nil {
@@ -91,5 +92,87 @@ func TestGenerateSanitizesID(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "evil.html")); err == nil {
 		t.Fatal("不应在上级目录生成文件")
+	}
+}
+
+// 净化后同名的两份清单不能互相覆盖。
+func TestGenerateHandlesCollision(t *testing.T) {
+	a := sample()[0]
+	b := sample()[0]
+	a.ID = "a/b"
+	b.ID = "a.b"
+	dir := t.TempDir()
+	files, err := Generate([]*toollist.Catalog{a, b}, Options{OutDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// index + 2 页 + feed.xml
+	if len(files) != 4 {
+		t.Fatalf("应生成 index + 2 页 + feed，got %v", files)
+	}
+	seen := map[string]bool{}
+	for _, f := range files {
+		if seen[f] {
+			t.Fatalf("文件名重复: %s", f)
+		}
+		seen[f] = true
+	}
+}
+
+func TestGenerateSitemapAndFeed(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Generate(sample(), Options{OutDir: dir, BaseURL: "https://example.com/catalog"}); err != nil {
+		t.Fatal(err)
+	}
+	sm, err := os.ReadFile(filepath.Join(dir, "sitemap.xml"))
+	if err != nil {
+		t.Fatalf("应生成 sitemap: %v", err)
+	}
+	if !strings.Contains(string(sm), "https://example.com/catalog/demo.html") {
+		t.Fatalf("sitemap 缺少清单位置: %s", sm)
+	}
+	feed, err := os.ReadFile(filepath.Join(dir, "feed.xml"))
+	if err != nil {
+		t.Fatalf("应生成 feed: %v", err)
+	}
+	if !strings.Contains(string(feed), "演示清单") || !strings.Contains(string(feed), "2026-11-01") {
+		t.Fatalf("feed 内容不对: %s", feed)
+	}
+}
+
+func TestGenerateCrossLinks(t *testing.T) {
+	a := sample()[0]
+	b := sample()[0]
+	a.ID, a.Title = "one", "清单一"
+	b.ID, b.Title = "two", "清单二"
+	dir := t.TempDir()
+	if _, err := Generate([]*toollist.Catalog{a, b}, Options{OutDir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	page, _ := os.ReadFile(filepath.Join(dir, "one.html"))
+	if !strings.Contains(string(page), "清单二") {
+		t.Fatalf("应出现跨清单推荐: %s", page)
+	}
+}
+
+func TestNoSitemapWithoutBaseURL(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Generate(sample(), Options{OutDir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "sitemap.xml")); err == nil {
+		t.Fatal("没有 BaseURL 时不应生成 sitemap")
+	}
+}
+
+// 只有一份清单时，不应出现"也出现在"（更不能推荐自己）。
+func TestGenerateNoSelfCrossLink(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Generate(sample(), Options{OutDir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	page, _ := os.ReadFile(filepath.Join(dir, "demo.html"))
+	if strings.Contains(string(page), "也出现在") {
+		t.Fatalf("单清单页不应有跨清单推荐:\n%s", page)
 	}
 }
