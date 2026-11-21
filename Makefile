@@ -58,6 +58,7 @@ verify:
 	go run ./cmd/sis toollist lint --all
 	bash scripts/check-docs.sh
 	python3 scripts/i18n-check.py
+	python3 scripts/check-contrast.py
 
 # 干净环境演练：克隆到临时目录，跑 verify + simulate-release + preflight。
 rehearse:

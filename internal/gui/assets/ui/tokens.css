@@ -12,8 +12,8 @@
   --sunken: #efebe4;
   --ink: #1a1917;
   --ink-2: #4a4741;
-  --muted: #6e6a62;
-  --faint: #8a857a;
+  --muted: #625d54;
+  --faint: #726d61;
   --line: #e2ddd3;
   --line-strong: #d2cbbe;
   --accent: #2c6e57;
@@ -22,7 +22,7 @@
   --on-accent: #ffffff;
   --danger: #a03a2e;
   --danger-soft: #f6e9e6;
-  --warn: #8a6a1f;
+  --warn: #7b5e16;
   --warn-soft: #f5eddc;
 
   /* ---- 字号：严格 4 级 ---- */
