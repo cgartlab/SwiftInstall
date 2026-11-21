@@ -13,6 +13,8 @@ SITE = Path(__file__).resolve().parent.parent / "docs/catalog"
 HOST = "https://cgartlab.com/catalog"
 CATALOG_PAGES = sorted(p for p in SITE.glob("*.html") if p.name not in {"index.html", "404.html"})
 failures = []
+titles = {}
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 def fail(msg: str) -> None:
@@ -39,11 +41,46 @@ def check_page(page: Path) -> None:
     if dup:
         fail(f"{name}: 重复 id {dup}")
 
-    # 内部链接/资源必须存在
+    # 标题不能两页撞车
+    title = re.search(r"<title>([^<]+)</title>", html).group(1)
+    if page.name != "404.html":
+        if title in titles:
+            fail(f"{name}: 标题与 {titles[title]} 重复")
+        titles[title] = name
+
+    # canonical：每页恰好一条，且指向本域本页
+    canon = re.findall(r'<link rel="canonical" href="([^"]+)"', html)
+    if page.name != "404.html":
+        if len(canon) != 1:
+            fail(f"{name}: canonical 数量为 {len(canon)}，应为 1")
+        elif canon[0] != f"{HOST}/{page.name}":
+            fail(f"{name}: canonical 指向 {canon[0]}，应为 {HOST}/{page.name}")
+
+    # 站点承诺"无 JS、无外部资源"
+    if re.search(r'<script\b', html) or re.search(r'\son\w+=', html):
+        fail(f"{name}: 出现脚本或内联事件处理器")
+    for tag in re.findall(r'<(?:script|img)\b[^>]*>', html):
+        if re.search(r'src="(?:https?:)?//', tag):
+            fail(f"{name}: 出现外部资源 {tag[:80]}")
+    for tag in re.findall(r'<link\b[^>]*>', html):
+        # canonical 是元数据，允许绝对地址；样式表等资源不允许外链
+        if 'rel="stylesheet"' in tag and re.search(r'href="(?:https?:)?//', tag):
+            fail(f"{name}: 样式表外链 {tag[:80]}")
+
+    # 内部链接/资源必须存在；根相对路径按站点根解析
     for attr in re.findall(r'(?:href|src)="([^"]+)"', html):
-        if attr.startswith(("http://", "https://", "mailto:", "#", "data:")):
+        if attr.startswith(("mailto:", "data:")):
             continue
-        target = (page.parent / attr.split("#")[0].split("?")[0]).resolve()
+        if attr.startswith("http://") or attr.startswith("https://"):
+            continue
+        if attr.startswith("#"):
+            anchor = attr[1:]
+            if anchor and f'id="{anchor}"' not in html:
+                fail(f"{name}: 页内锚点 #{anchor} 没有对应 id")
+            continue
+        path = attr.split("#")[0].split("?")[0]
+        target = (SITE / path.lstrip("/")) if path.startswith("/") else (page.parent / path)
+        target = target.resolve()
         if not target.exists():
             fail(f"{name}: 内部链接指向不存在的文件 {attr}")
 
@@ -53,9 +90,17 @@ def check_page(page: Path) -> None:
     if page.name == "404.html":
         og = None
     if og:
-        img = og.group(1).rsplit("/", 1)[-1]
-        if not (SITE / img).exists():
+        raw = og.group(1)
+        if raw.startswith("http") and not raw.startswith(HOST + "/"):
+            fail(f"{name}: og:image 指向站外 {raw}")
+        img = raw.rsplit("/", 1)[-1]
+        path = SITE / img
+        if not path.exists():
             fail(f"{name}: og:image 文件不存在 {img}")
+        else:
+            data = path.read_bytes()
+            if len(data) < 1024 or not data.startswith(PNG_MAGIC):
+                fail(f"{name}: og:image 不是有效 PNG（{len(data)} 字节）")
     elif page.name != "404.html":
         fail(f"{name}: 缺少 og:image")
 

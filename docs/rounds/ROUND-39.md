@@ -29,6 +29,25 @@
 | 404 页没有 meta description | 补上（仍保持 noindex，按 `Test404Head` 的既有约定不放 og:image） |
 | 检查器初版把 404 算进 sitemap、用 RSS 方式读 Atom | 按实际结构修正：sitemap = 索引 + 13 页；feed 读 `link href` |
 
+## QA 第四十一轮后的加固
+
+QA 用六类真实故障做变异（删页、断链、删分享图、删 sitemap 条、改坏 feed、删 robots 声明），
+全部 exit 1，无误报，preflight 站点一致性未回归。它列出的覆盖漏洞里，这轮补了便宜且要紧的：
+
+| 新增检查 | 变异验证 |
+|---|---|
+| canonical 恰好一条且等于 `cgartlab.com/catalog/<page>` | 改成 `example.com` → exit 1 |
+| 标题两页不得重复 | — |
+| og:image 若是绝对地址必须在本域；文件须是有效 PNG 且 >1KB | 0 字节/白图会被拦住 |
+| 根相对链接按站点根解析（修掉潜在误报） | — |
+| 页面内锚点必须有对应 id | — |
+| 禁止 `<script src>` / 外部样式表 / 内联事件处理器 | — |
+
+## 接进 CI
+
+`.github/workflows/ci.yml` 新增一步，跑 `check-docs.sh`、`i18n-check.py`、
+`check-contrast.py`、`check-site.py`。此前 PR 只改 `docs/catalog` 不会被 CI 拦。
+
 ## 验证
 
 ```
