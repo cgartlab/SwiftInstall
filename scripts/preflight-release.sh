@@ -122,12 +122,12 @@ if [ -d docs/catalog ]; then
     if diff -r -x '*.png' "$site_tmp" docs/catalog >/tmp/preflight-site.diff 2>&1; then
       echo "  ✓ 站点与当前清单一致"
     else
-      echo "  ! 站点产物已过期（清单改过但没重新生成）"
+      bad "站点产物已过期（清单改过但没重新生成）"
       head -5 /tmp/preflight-site.diff | sed 's/^/    /' || true
-      echo "    → 跑 make site-og CHROME=<path>"
+      echo "    → 跑 make site-og CHROME=<path>" >&2
     fi
   else
-    echo "  ! 站点比对跳过（生成失败）"
+    bad "站点产物无法重新生成，无法确认与清单一致"
   fi
   rm -rf "$site_tmp"
 else

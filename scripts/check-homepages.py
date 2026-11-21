@@ -20,14 +20,36 @@ BAD_HOSTS = ("macupdate.com", "softpedia.com", "filehippo.com", "uptodown.com",
 
 
 def collect():
+    """收集条目官网与平替目标的官网——两处都要检查，平替也是用户会点开的东西。"""
     urls = {}
     for path in glob.glob("internal/toollist/builtin/*.yaml"):
         name = token = None
+        in_eq = in_to = False
+        to_name = None
         for line in open(path, encoding="utf-8"):
             m = re.match(r"^  - name: (.+)$", line)
             if m:
                 name, token = m.group(1).strip(), None
+                in_eq = in_to = False
                 continue
+            if re.match(r"^  - from:", line):
+                in_eq, in_to, to_name = True, False, None
+                continue
+            if in_eq and re.match(r"^    to:\s*$", line):
+                in_to, to_name = True, None
+                continue
+            if in_eq and in_to:
+                m = re.match(r"^      name: (.+)$", line)
+                if m:
+                    to_name = m.group(1).strip()
+                    continue
+                m = re.match(r"^      homepage: (\S+)$", line)
+                if m:
+                    urls.setdefault(m.group(1), set()).add(to_name or "平替")
+                    in_to = False
+                    continue
+                if re.match(r"^    \S", line):
+                    in_to = False
             m = re.match(r"^    (?:brew|winget): (\S+)", line)
             if m:
                 token = m.group(1)

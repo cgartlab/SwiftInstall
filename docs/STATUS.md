@@ -8,8 +8,8 @@
 | 线 | 状态 | 证据 | 缺什么 |
 |---|---|---|---|
 | P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 含测试的 14 个包全绿（共 17 个包）；`regression.sh` PASS=28 | — |
-| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0；304 条 + 55 组平替均有官网（覆盖测试 + `make links`） | — |
-| P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出 5.7 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过；**干净环境演练**（`make rehearse`，2026-11-21）从新 clone 跑通 verify → simulate-release → preflight | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
+| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ macOS 47 组平替 + Windows 8 组（共 55 组）；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0；304 条 + 55 组平替均有官网（覆盖测试 + `make links`） | — |
+| P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出约 5.8 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过；**干净环境演练**（`make rehearse`，2026-11-21）从新 clone 跑通 verify → simulate-release → preflight | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
 | P2 自建 Homebrew tap | ⬜ 不做 | — | 分发改为 dmg + GitHub Releases（见 ROADMAP P2 表） |
 | P2 发布说明 | ✅ 草稿就绪 | `docs/RELEASE-NOTES-0.5.0.md`（preflight 会检查存在） | 推 tag 时贴进 GitHub Release |
 | P3 商业化（账号 / 云端 / 买断） | ⬜ 未开始 | — | 等 P2 收敛后排期 |
