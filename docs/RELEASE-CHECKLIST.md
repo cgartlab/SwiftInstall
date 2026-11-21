@@ -54,6 +54,8 @@ workflow 会做：
 
 ## 5. 发布后验证（必须做）
 
+具体排查与回退见 [`RUNBOOK.md`](RUNBOOK.md)。
+
 ```bash
 ./scripts/verify-release.sh v0.5.0 --download
 go run ./cmd/sis update --format json
