@@ -415,6 +415,7 @@ a:hover { text-decoration: underline; }
   color: var(--muted);
 }
 .chip-accent { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+.chip-warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
 
 /* ---------- 空状态 ---------- */
 .empty {
@@ -638,14 +639,19 @@ kbd {
 
 .item {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: var(--s-3);
   align-items: start;
   padding: var(--s-3) var(--s-2);
   border-bottom: 1px solid var(--line);
 }
-.item-name { font-size: var(--fs-m); font-weight: 600; }
+.item-name { font-size: var(--fs-m); font-weight: 600; display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.item-meta-row { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: 3px; }
+.item-meta { font-size: var(--fs-s); color: var(--faint); }
 .item-why { margin-top: 2px; font-size: var(--fs-s); color: var(--muted); line-height: var(--lh-body); }
+.item-name,
+.item-why,
+.item-meta { overflow-wrap: anywhere; }
 
 /* --- 体检 --- */
 .scan-idle {
@@ -659,7 +665,14 @@ kbd {
 .scan-idle-copy { display: grid; gap: var(--s-3); justify-items: start; }
 .scan-checks { display: grid; gap: 1px; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: var(--line); }
 .scan-check { display: flex; align-items: baseline; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--surface); font-size: var(--fs-m); }
-.scan-check i { color: var(--accent); font-style: normal; }
+.scan-check i {
+  width: 5px;
+  height: 5px;
+  margin-top: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .scan-check span { color: var(--muted); font-size: var(--fs-s); }
 .scan-idle h2 { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.02em; }
 .scan-idle p { max-width: 56ch; color: var(--muted); }

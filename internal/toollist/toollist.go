@@ -29,6 +29,10 @@ type Item struct {
 	VersionNote    string   `yaml:"version_note" json:"version_note"`
 	VerifiedAt     string   `yaml:"verified_at" json:"verified_at"`
 	Sources        []string `yaml:"sources" json:"sources,omitempty"`
+	// Maintenance 维护状态：""（未填）| active | slow | dormant。
+	Maintenance string `yaml:"maintenance" json:"maintenance,omitempty"`
+	// Privacy 数据去向：""（未填）| local-only | telemetry-opt-in | cloud-required。
+	Privacy string `yaml:"privacy" json:"privacy,omitempty"`
 }
 
 // InstallID returns the package-manager id used when saving a toollist as an

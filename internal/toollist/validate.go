@@ -1,0 +1,303 @@
+package toollist
+
+import (
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Problem 是一条校验问题。Where 指明出问题的位置（形如 `items[3] DaVinci Resolve`），
+// Msg 说明具体哪里不合规。
+type Problem struct {
+	Where string `json:"where"`
+	Msg   string `json:"msg"`
+}
+
+// 允许的枚举值。空值是否放行由各字段自己的规则决定：
+// platform / maintenance / privacy 允许为空，license 不允许。
+var (
+	validPlatforms = map[string]bool{
+		"":              true,
+		PlatformMacOS:   true,
+		PlatformWindows: true,
+		PlatformAny:     true,
+	}
+	validLicenses = map[string]bool{
+		"free":     true,
+		"oss":      true,
+		"freemium": true,
+		"paid":     true,
+	}
+	validMaintenance = map[string]bool{
+		"":        true,
+		"active":  true,
+		"slow":    true,
+		"dormant": true,
+	}
+	validPrivacy = map[string]bool{
+		"":                 true,
+		"local-only":       true,
+		"telemetry-opt-in": true,
+		"cloud-required":   true,
+	}
+)
+
+// verifiedLayout 是 verified_at 唯一接受的日期格式。
+const verifiedLayout = "2006-01-02"
+
+// Validate 校验一份软件清单的内容质量：目录级字段、条目字段、平替字段。
+// 它只报告问题，不修改清单，也不依赖内置内容——调用方可以传入任何内存构造的 Catalog。
+func Validate(c *Catalog) []Problem {
+	if c == nil {
+		return []Problem{{Where: "catalog", Msg: "清单为空（nil）"}}
+	}
+	var ps []Problem
+	add := func(where, msg string) {
+		ps = append(ps, Problem{Where: where, Msg: msg})
+	}
+	now := time.Now()
+
+	// 目录级
+	if strings.TrimSpace(c.ID) == "" {
+		add("catalog", "缺少 id")
+	}
+	if strings.TrimSpace(c.Title) == "" {
+		add("catalog", "缺少 title")
+	}
+	if strings.TrimSpace(c.Audience) == "" {
+		add("catalog", "缺少 audience")
+	}
+	if !validPlatforms[c.Platform] {
+		add("catalog", fmt.Sprintf("platform %q 非法（可选 macos | windows | any | 空）", c.Platform))
+	}
+	if len(c.Items) == 0 {
+		add("catalog", "items 不能为空")
+	}
+
+	// 条目级
+	seenNames := make(map[string]int, len(c.Items))
+	for i := range c.Items {
+		it := &c.Items[i]
+		where := itemWhere(i, it.Name)
+
+		if strings.TrimSpace(it.Name) == "" {
+			add(where, "缺少 name")
+		}
+		if strings.TrimSpace(it.Role) == "" {
+			add(where, "缺少 role")
+		}
+		if strings.TrimSpace(it.Category) == "" {
+			add(where, "缺少 category")
+		}
+		if strings.TrimSpace(it.Why) == "" {
+			add(where, "缺少 why")
+		}
+		if !validLicenses[it.License] {
+			add(where, fmt.Sprintf("license %q 非法（可选 free | oss | freemium | paid）", it.License))
+		}
+		if !validMaintenance[it.Maintenance] {
+			add(where, fmt.Sprintf("maintenance %q 非法（可选 active | slow | dormant | 空）", it.Maintenance))
+		}
+		if !validPrivacy[it.Privacy] {
+			add(where, fmt.Sprintf("privacy %q 非法（可选 local-only | telemetry-opt-in | cloud-required | 空）", it.Privacy))
+		}
+
+		// 免费版够用是判断，付费墙位置是证据：freemium 二者必须至少有一个。
+		if it.License == "freemium" && !it.FreeTierEnough && strings.TrimSpace(it.VersionNote) == "" {
+			add(where, "license 为 freemium 但 free_tier_enough 不是 true，且 version_note 为空（未说明付费墙在哪）")
+		}
+
+		ps = append(ps, checkVerifiedAt(where, "verified_at", it.VerifiedAt, now)...)
+		ps = append(ps, checkSources(where, it.Sources)...)
+		// 清单标了平台，就必须有该平台的安装标识，否则「设为安装清单」会产出装不上的条目。
+		switch c.Platform {
+		case PlatformMacOS:
+			if strings.TrimSpace(it.Brew) == "" {
+				add(where, "macOS 清单的条目缺少 brew（无法安装）")
+			}
+		case PlatformWindows:
+			if strings.TrimSpace(it.Winget) == "" {
+				add(where, "Windows 清单的条目缺少 winget（无法安装）")
+			}
+		default:
+			if strings.TrimSpace(it.Brew) == "" && strings.TrimSpace(it.Winget) == "" {
+				add(where, "缺少 brew 与 winget（无法安装）")
+			}
+		}
+
+		// 同一目录内 name 不得重复（忽略大小写与首尾空白）。
+		key := strings.ToLower(strings.TrimSpace(it.Name))
+		if key != "" {
+			if first, dup := seenNames[key]; dup {
+				add(where, fmt.Sprintf("name %q 与 items[%d] 重复", it.Name, first))
+			} else {
+				seenNames[key] = i
+			}
+		}
+	}
+
+	// 平替级
+	for i := range c.Equivalences {
+		eq := &c.Equivalences[i]
+		where := equivWhere(i, *eq)
+
+		if !hasNonEmpty(eq.From) {
+			add(where, "缺少 from")
+		}
+		if strings.TrimSpace(eq.To.Name) == "" {
+			add(where, "缺少 to.name")
+		}
+		if !validLicenses[eq.To.License] {
+			add(where, fmt.Sprintf("to.license %q 非法（可选 free | oss | freemium | paid）", eq.To.License))
+		}
+		if strings.TrimSpace(eq.Why) == "" {
+			add(where, "缺少 why")
+		}
+		ps = append(ps, checkVerifiedAt(where, "verified_at", eq.VerifiedAt, now)...)
+		ps = append(ps, checkSources(where, eq.Sources)...)
+		// 平替必须是"免费版够用"的推荐；否则不该出现在平替里。
+		if eq.To.License == "freemium" && !eq.FreeTierEnough {
+			add(where, "平替为 freemium 但 free_tier_enough 不是 true（平替必须是免费版就够用的）")
+		}
+		if eq.Playbook != nil && strings.TrimSpace(eq.Playbook.DataFidelity) == "" {
+			add(where+".playbook", "带迁移指导但 playbook.data_fidelity 为空（未说明哪些数据会丢）")
+		}
+	}
+
+	return ps
+}
+
+// ValidateBuiltin 对全部内置清单跑校验，返回 清单 id → 问题列表。
+// 无法加载的清单以文件名（去掉 .yaml）为键记录一条加载问题。
+func ValidateBuiltin() map[string][]Problem {
+	out := make(map[string][]Problem)
+	names, err := EmbeddedNames()
+	if err != nil {
+		out["builtin"] = []Problem{{Where: "builtin", Msg: fmt.Sprintf("读取内置清单目录失败: %v", err)}}
+		return out
+	}
+	for _, n := range names {
+		c, err := LoadBuiltinNamed(n)
+		if err != nil {
+			key := strings.TrimSuffix(n, ".yaml")
+			out[key] = append(out[key], Problem{Where: "catalog", Msg: fmt.Sprintf("加载内置清单失败: %v", err)})
+			continue
+		}
+		key := c.ID
+		if key == "" {
+			key = strings.TrimSuffix(n, ".yaml")
+		}
+		out[key] = append(out[key], Validate(c)...)
+		// `playbook:` 留空会被解析成 nil，与"没有 playbook"无法区分，只能看原始文本。
+		if raw, err := builtinFS.ReadFile("builtin/" + n); err == nil {
+			out[key] = append(out[key], emptyPlaybookKeys(raw)...)
+		}
+	}
+	return out
+}
+
+// itemWhere 生成条目位置描述，name 为空时退化为 items[i]。
+func itemWhere(i int, name string) string {
+	where := fmt.Sprintf("items[%d]", i)
+	if name = strings.TrimSpace(name); name != "" {
+		where += " " + name
+	}
+	return where
+}
+
+// equivWhere 生成平替位置描述，形如 `equivalences[0] Figma → Penpot`。
+func equivWhere(i int, eq Equivalence) string {
+	where := fmt.Sprintf("equivalences[%d]", i)
+	from := ""
+	if len(eq.From) > 0 {
+		from = strings.TrimSpace(eq.From[0])
+	}
+	to := strings.TrimSpace(eq.To.Name)
+	switch {
+	case from != "" && to != "":
+		where += " " + from + " → " + to
+	case from != "":
+		where += " " + from
+	case to != "":
+		where += " " + to
+	}
+	return where
+}
+
+// checkVerifiedAt 校验复核日期：必须严格是 YYYY-MM-DD，且不能晚于今天。
+func checkVerifiedAt(where, field, value string, now time.Time) []Problem {
+	v := strings.TrimSpace(value)
+	if v == "" {
+		return []Problem{{Where: where, Msg: field + " 缺失（必须填 YYYY-MM-DD）"}}
+	}
+	t, err := time.Parse(verifiedLayout, v)
+	if err != nil {
+		return []Problem{{Where: where, Msg: fmt.Sprintf("%s %q 不是合法日期（必须 YYYY-MM-DD）", field, value)}}
+	}
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	if t.After(today) {
+		return []Problem{{Where: where, Msg: fmt.Sprintf("%s %q 是未来日期", field, value)}}
+	}
+	return nil
+}
+
+// checkSources 校验来源：至少一条，且每条都是 http(s) 链接。
+func checkSources(where string, sources []string) []Problem {
+	if len(sources) == 0 {
+		return []Problem{{Where: where, Msg: "sources 至少需要 1 条来源链接"}}
+	}
+	var ps []Problem
+	for j, s := range sources {
+		t := strings.TrimSpace(s)
+		if !strings.HasPrefix(t, "http://") && !strings.HasPrefix(t, "https://") {
+			ps = append(ps, Problem{Where: where, Msg: fmt.Sprintf("sources[%d] %q 不是 http(s) 链接", j, s)})
+		}
+	}
+	return ps
+}
+
+// hasNonEmpty 报告字符串切片里是否至少有一个非空项。
+func hasNonEmpty(vals []string) bool {
+	for _, v := range vals {
+		if strings.TrimSpace(v) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// emptyPlaybookKeys 找出 YAML 里写了 playbook 键但值为空的占位写法。
+// 注意：`playbook:` 后面跟缩进更深的子键是合法写法（嵌套块），只有
+// 下一行缩进不深于当前行时才是"空占位"。
+func emptyPlaybookKeys(raw []byte) []Problem {
+	lines := strings.Split(string(raw), "\n")
+	var ps []Problem
+	for i, line := range lines {
+		t := strings.TrimSpace(line)
+		if !strings.HasPrefix(t, "playbook:") {
+			continue
+		}
+		rest := strings.TrimSpace(strings.SplitN(strings.TrimPrefix(t, "playbook:"), "#", 2)[0])
+		if rest != "" && rest != "null" && rest != "~" {
+			continue // 行内有值，不是占位
+		}
+		indent := len(line) - len(strings.TrimLeft(line, " \t"))
+		nested := false
+		for j := i + 1; j < len(lines); j++ {
+			next := lines[j]
+			if strings.TrimSpace(next) == "" {
+				continue
+			}
+			nextIndent := len(next) - len(strings.TrimLeft(next, " \t"))
+			nested = nextIndent > indent
+			break
+		}
+		if !nested {
+			ps = append(ps, Problem{
+				Where: fmt.Sprintf("第 %d 行", i+1),
+				Msg:   "playbook 键存在但内容为空（要么写全，要么删掉这个键）",
+			})
+		}
+	}
+	return ps
+}

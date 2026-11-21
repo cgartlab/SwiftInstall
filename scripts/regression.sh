@@ -57,5 +57,12 @@ done
 gchk "/api/state" 405 POST
 kill "$GPID" 2>/dev/null; wait "$GPID" 2>/dev/null
 
+# 内置清单质量门：字段完整性（来源 / license / 复核日期 / 重复条目 / freemium 说明）
+if "$BIN" toollist verify --all --strict >/dev/null 2>&1; then
+  pass=$((pass+1))
+else
+  fail=$((fail+1)); echo "FAIL(catalog) toollist verify --all --strict 未通过"
+fi
+
 echo "regression: PASS=$pass FAIL=$fail"
 [ "$fail" -eq 0 ]

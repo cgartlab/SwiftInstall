@@ -173,7 +173,6 @@ func TestAllBuiltinsIntegrity(t *testing.T) {
 		t.Fatalf("expected >=2 builtin toollists, got %v", names)
 	}
 	allowedCat := map[string]bool{"效率": true, "系统": true, "文件": true, "设计": true, "开发": true, "写作": true, "媒体": true, "网络": true, "安全": true}
-	allowedLic := map[string]bool{"free": true, "oss": true, "freemium": true}
 	for _, n := range names {
 		c, err := LoadBuiltinNamed(n)
 		if err != nil {
@@ -182,20 +181,14 @@ func TestAllBuiltinsIntegrity(t *testing.T) {
 		if len(c.Items) == 0 {
 			t.Errorf("%s has no items", n)
 		}
+		// 单一事实来源：字段规则统一由 Validate 提供，这里只保留 category 白名单
+		// （category 是展示分组，不属于清单质量门）。
+		for _, p := range Validate(c) {
+			t.Errorf("%s: %s: %s", n, p.Where, p.Msg)
+		}
 		for _, it := range c.Items {
-			if !allowedLic[it.License] {
-				t.Errorf("%s: item %q bad license %q", n, it.Name, it.License)
-			}
 			if !allowedCat[it.Category] {
 				t.Errorf("%s: item %q bad category %q", n, it.Name, it.Category)
-			}
-			if it.VerifiedAt == "" || len(it.Sources) == 0 {
-				t.Errorf("%s: item %q missing verified_at/sources", n, it.Name)
-			}
-		}
-		for _, eq := range c.Equivalences {
-			if len(eq.From) == 0 || eq.To.Name == "" || eq.Why == "" {
-				t.Errorf("%s: malformed equivalence %+v", n, eq)
 			}
 		}
 	}

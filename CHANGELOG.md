@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- **P1 内容可信化（Round 01）**：新增清单校验层 `internal/toollist/validate.go`（必填字段、license/维护/隐私枚举、`verified_at` 格式与未来日期、`sources` 必须 http(s)、同名去重、freemium 付费墙说明、Playbook 数据保真必填），`sis toollist verify` 增加 `--strict` 与 `--all` 并接入回归门禁（PASS=28）。新增 3 份清单 students / writing / remote（41 条、12 组平替），当前 8 份 / 127 项 / 26 组平替。发现页展示「免费版够用 / 受限」、平替对照、维护与隐私标注、核验月份与「待复核」徽标。新增 `docs/ROADMAP.md`、`docs/DECISIONS.md`、`docs/DEVELOPMENT-PROCESS.md`、`docs/rounds/ROUND-01.md`。
+
+
 - **核心文档重构：新增 `docs/ROADMAP.md` 作为唯一开发路线图（P0–P5 + 验收门槛 + 北极星指标 + 不做什么）**；`POSITIONING.md` 按 2026-11 实测重写竞品矩阵（Applite 7.1k★、Cork/CaskHub/BrewUI、UniGetUI、Ninite Updater 免费、MacUpdater 停更、Setapp 定价）；`PRODUCT_BLUEPRINT.md` 的竞品与路线图章节改为引用，消除三处重复；README 增加「现在到哪了」，AGENTS.md 增加文档地图与 Wave 8–11 状态。
 
 - **一套 UI 三种宿主（桌面 / 本地网页 / 云端）**：`gui.indexHandler()` 在返回 `index.html` 时注入 `window.__SIS_HOST__` 与版本号，前端按 `html[data-host]` 只切换窗口装饰与账号入口，组件与令牌完全共用。`sis gui --host cloud` 可预览云端形态（侧栏「登录」、徽标「云端」）。新增侧栏「免费版 / 登录」计划抽屉，明确区分本地核心功能与尚未开放的云端增强；`/api/state` 增加 `host`、`version`；新增 `TestIndexInjectsHostAndVersion` 覆盖三种宿主。商业形态与接口契约见 `docs/design/COMMERCIAL-ARCH.md`。

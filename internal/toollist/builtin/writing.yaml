@@ -1,0 +1,207 @@
+id: writing
+platform: macos
+title: 写作与知识管理的 Mac 软件清单
+audience: 写作者 / 研究者 / 知识管理用户
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 笔记 / 知识库
+  - name: Obsidian
+    brew: obsidian
+    role: 笔记 / 知识库
+    category: 写作
+    license: free
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Evernote
+    why: 笔记存成本地 Markdown 文件，双链和插件都好用。
+    verified_at: "2026-11-19"
+    sources: [https://obsidian.md/]
+
+  - name: Logseq
+    brew: logseq
+    role: 大纲笔记 / 双链
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Roam Research
+    why: 大纲式记录加双向链接，想法能连成网。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/logseq/logseq]
+
+  - name: Joplin
+    brew: joplin
+    role: 笔记 / 待办
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 笔记存在本地，可加密同步到自己的网盘。
+    verified_at: "2026-11-19"
+    sources: [https://joplinapp.org/]
+
+  - name: AppFlowy
+    brew: appflowy
+    role: 文档 / 看板 / 数据库
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Notion
+    why: 文档、看板、数据库都有，数据存在自己电脑。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/AppFlowy-IO/AppFlowy]
+
+  # 写作 / 编辑
+  - name: Zettlr
+    brew: zettlr
+    role: Markdown 长文写作
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Typora
+    why: 专为长文和学术写作设计，引用与导出都内置。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/Zettlr/Zettlr]
+
+  - name: CotEditor
+    brew: coteditor
+    role: 纯文本编辑
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Sublime Text
+    why: 打开快、中文排版正常，写纯文本和改配置都顺手。
+    verified_at: "2026-11-19"
+    sources: [https://coteditor.com/]
+
+  - name: Espanso
+    brew: espanso
+    role: 文本片段替换
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: TextExpander
+    why: 设个缩写自动展开成整段文字，减少重复输入。
+    verified_at: "2026-11-19"
+    sources: [https://espanso.org/]
+
+  # 排版 / 出版
+  - name: Pandoc
+    brew: pandoc
+    role: 文档格式转换
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 一条命令把 Markdown 转成 Word、PDF、EPUB。
+    verified_at: "2026-11-19"
+    sources: [https://pandoc.org/]
+
+  - name: Typst
+    brew: typst
+    role: 排版
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 语法比 LaTeX 简单，编译快，适合写论文和简历。
+    verified_at: "2026-11-19"
+    sources: [https://typst.app/]
+
+  - name: Quarto
+    brew: quarto
+    role: 技术出版 / 报告
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 把 Markdown 和代码一起渲染成报告、网页或 PDF。
+    verified_at: "2026-11-19"
+    sources: [https://www.quarto.org/]
+
+  # 文献 / 引用
+  - name: Zotero
+    brew: zotero
+    role: 文献管理
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: EndNote
+    why: 网页一键抓文献，写作时自动生成参考文献。
+    verified_at: "2026-11-19"
+    sources: [https://www.zotero.org/]
+
+  - name: BibDesk
+    brew: bibdesk
+    role: BibTeX 管理
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: slow
+    privacy: local-only
+    why: 配合 LaTeX 管理 .bib 文件，字段编辑直观。
+    verified_at: "2026-11-19"
+    sources: [https://bibdesk.sourceforge.io/]
+
+equivalences:
+  - from: [Evernote, Notion]
+    from_role: 云笔记
+    to:
+      name: Obsidian
+      brew: obsidian
+      license: free
+    why: 笔记变成本地 Markdown 文件，导出和迁移不再被锁住。
+    verified_at: "2026-11-20"
+    sources: [https://obsidian.md/]
+
+  - from: [Typora, iA Writer, Ulysses]
+    from_role: 付费 Markdown 编辑器
+    to:
+      name: Zettlr
+      brew: zettlr
+      license: oss
+    why: 免费写 Markdown，长文结构管理与导出够用。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/Zettlr/Zettlr]
+
+  - from: [EndNote, Mendeley]
+    from_role: 文献管理
+    to:
+      name: Zotero
+      brew: zotero
+      license: oss
+    why: 文献收集、引用插入和同步都免费，插件生态成熟。
+    verified_at: "2026-11-20"
+    sources: [https://www.zotero.org/]
+
+  - from: [TextExpander, Typinator]
+    from_role: 文本扩展
+    to:
+      name: Espanso
+      brew: espanso
+      license: oss
+    why: 文本片段替换免费开源，在几乎所有应用里生效。
+    verified_at: "2026-11-20"
+    sources: [https://espanso.org/]

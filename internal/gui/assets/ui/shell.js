@@ -28,7 +28,29 @@
     keka: "keka", "imageoptim": "imageoptim", inkscape: "inkscape", gimp: "gimp",
   };
 
-  const LIC = { oss: "开源", free: "免费", freemium: "免费版够用", paid: "付费" };
+  const LIC = { oss: "开源", free: "免费", freemium: "免费版", paid: "付费" };
+
+  // 许可徽标：唯一出口。"够不够用"是产品判断，不能只在一个界面显示。
+  function licenseChip(it) {
+    if (it.license === "freemium") {
+      if (it.free_tier_enough === true) return '<span class="chip">免费版够用</span>';
+      if (it.free_tier_enough === false) return '<span class="chip chip-warn">免费版受限</span>';
+      return '<span class="chip chip-accent">免费版</span>';
+    }
+    const l = LIC[it.license];
+    return l ? `<span class="chip chip-accent">${esc(l)}</span>` : "";
+  }
+
+  // 距上次核验的天数。坏日期/空值一律按"待复核"处理，不能比空值更显新鲜。
+  function verifiedDays(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ""));
+    if (!m) return Infinity;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const t = new Date();
+    t.setHours(0, 0, 0, 0);
+    return Math.round((t - d) / 86400000);
+  }
+
   const KIND = { cask: "应用", formula: "命令行", winget: "应用" };
 
   async function api(path, opts) {
@@ -449,6 +471,19 @@
   }
 
   /* ---------------- 发现视图 ---------------- */
+  // 目录卡片上的"待复核"数量必须与列表里的徽标同源，否则两处对不上。
+  function refreshCatMeta() {
+    const c = S.catalog;
+    if (!c) return;
+    const staleItems = (c.items || []).filter((it) => verifiedDays(it.verified_at) > 365).length;
+    const staleEqs = (c.equivalences || []).filter((eq) => verifiedDays(eq.verified_at) > 365).length;
+    const stale = staleItems + staleEqs;
+    const card = document.querySelector(`.cat-card[data-cat="${c.id}"] .cat-meta`);
+    if (!card) return;
+    card.textContent = `${(c.items || []).length} 款，平替 ${(c.equivalences || []).length} 组` +
+      (stale ? `，${stale} 项待复核` : "");
+  }
+
   async function renderDiscover() {
     const grid = $("#catGrid");
     if (!grid) return;
@@ -459,7 +494,7 @@
     grid.innerHTML = S.catalogs.map((c) => `
       <button class="cat-card" data-cat="${esc(c.id)}" aria-selected="${String(c.id === S.catalogId)}">
         <span class="cat-title">${esc(c.title)}</span>
-        <span class="cat-meta num">${c.items} 款 · 平替 ${c.equivalences} 组${c.stale ? ` · ${c.stale} 项待复核` : ""}</span>
+        <span class="cat-meta num">${c.items} 款，平替 ${c.equivalences} 组${c.stale ? `，${c.stale} 项待复核` : ""}</span>
       </button>`).join("");
     $$(".cat-card", grid).forEach((b) => (b.onclick = () => loadCatalog(b.dataset.cat)));
 
@@ -479,11 +514,26 @@
     byCat.forEach((arr, cat) => {
       items += `<div class="group-head">${esc(cat)}<span class="count num">${arr.length}</span></div><div class="stagger">`;
       arr.forEach((it) => {
+        const meta = [];
+        if (it.alternative_to) meta.push(`平替 ${esc(it.alternative_to)}`);
+        if (it.maintenance === "slow" || it.maintenance === "dormant") {
+          meta.push(it.maintenance === "dormant" ? "已停更" : "更新放缓");
+        }
+        if (it.privacy === "local-only") meta.push("仅本地");
+        else if (it.privacy === "cloud-required") meta.push("依赖云端");
+        if (it.verified_at) meta.push(`核验 ${esc(String(it.verified_at).slice(0, 7))}`);
+
+        const stale = verifiedDays(it.verified_at) > 365;
+
         items += `<div class="item">
           ${icon(ICONS[it.name], it.name)}
           <div>
-            <div class="item-name">${esc(it.name)} <span class="chip chip-accent">${esc(LIC[it.license] || it.license || "")}</span></div>
+            <div class="item-name">${esc(it.name)}
+              ${licenseChip(it)}
+              ${stale ? '<span class="chip chip-warn">待复核</span>' : ""}
+            </div>
             <div class="item-why">${esc(it.why || "")}</div>
+            ${meta.length ? `<div class="item-meta-row">${meta.map((m) => `<span class="item-meta">${m}</span>`).join("")}</div>` : ""}
           </div>
           <span class="row-meta">${esc(it.role || "")}</span>
         </div>`;
@@ -510,6 +560,7 @@
     $("#catScan").onclick = () => { go("scan", 1); startScan(c.id); };
     $("#catDecide").onclick = () => { buildDeck(c); go("decide", 1); };
     $("#importFile").onchange = importCatalog;
+    refreshCatMeta();
   }
 
   async function saveAsPreset(c) {
@@ -561,10 +612,10 @@
           <span class="view-sub">约几秒钟，不改动、不卸载任何东西。</span>
         </div>
         <div class="scan-checks">
-          <div class="scan-check"><i>·</i><div>已安装应用<span><br>扫一遍 /Applications 与包管理器</span></div></div>
-          <div class="scan-check"><i>·</i><div>可换的平替<span><br>付费软件有没有更好的免费替代</span></div></div>
-          <div class="scan-check"><i>·</i><div>还缺什么<span><br>清单推荐但还没装的工具</span></div></div>
-          <div class="scan-check"><i>·</i><div>资料新鲜度<span><br>推荐依据是否超过一年未复核</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>已安装应用<span><br>扫一遍 /Applications 与包管理器</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>可换的平替<span><br>付费软件有没有更好的免费替代</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>还缺什么<span><br>清单推荐但还没装的工具</span></div></div>
+          <div class="scan-check"><i aria-hidden="true"></i><div>资料新鲜度<span><br>推荐依据是否超过一年未复核</span></div></div>
         </div>
       </div>`;
     $("#scanStart").onclick = () => startScan(S.catalogId);
@@ -635,7 +686,7 @@
           ${icon(ICONS[x.from], x.from)}
           <div>
             <div class="item-name">${esc(x.from)} → <span style="color:var(--accent)">${esc(x.name)}</span>
-              <span class="chip chip-accent">${esc(LIC[x.license] || "")}</span>${x.stale === "stale" ? ' <span class="chip">待复核</span>' : ""}</div>
+              ${licenseChip(x)}${x.stale === "stale" ? ' <span class="chip chip-warn">待复核</span>' : ""}</div>
             <div class="item-why">${esc(x.why || "")}</div>
           </div>
           <span class="row-meta">${esc(x.from_role || "")}</span>
@@ -851,7 +902,7 @@
         chk(true, "系统", `${h.goos}/${h.goarch}`, ""),
         chk(pm.ok === true, "包管理器" + (pm.name ? "：" + pm.name : ""), pm.ok ? "可用" : (pm.error || "不可用"), ""),
         chk(ins.ok === true, "已装扫描", ins.ok ? `识别到 ${ins.count} 个` : (ins.error || "失败"), ""),
-        chk((tt.stale || 0) === 0, "软件清单", `${tt.lists} 份 · ${tt.items} 项`, (tt.stale ? `${tt.stale} 项待复核` : "全部新鲜")),
+        chk((tt.stale || 0) === 0, "软件清单", `${tt.lists} 份，${tt.items} 项`, (tt.stale ? `${tt.stale} 项待复核` : "全部新鲜")),
         chk(true, "AI 补全", llm.configured ? (llm.model || "已配置") : "未配置（可选）", llm.configured ? "" : "在设置里填写"),
       ];
       host.innerHTML = `
@@ -895,7 +946,7 @@
         </div>
         <div class="poster-sub" style="margin-top:var(--s-1)">${esc(c.audience || "")}</div>
         <div class="poster-grid">
-          ${items.map((it) => `<div class="poster-item"><span class="poster-name">${esc(it.name)}</span><span class="chip chip-accent">${esc(LIC[it.license] || "")}</span></div>`).join("")}
+          ${items.map((it) => `<div class="poster-item"><span class="poster-name">${esc(it.name)}</span>${licenseChip(it)}</div>`).join("")}
         </div>
         ${(c.items || []).length > items.length ? `<div class="poster-sub" style="margin-top:var(--s-2)">还有 ${(c.items || []).length - items.length} 款…</div>` : ""}
         <div class="poster-foot">
@@ -931,7 +982,7 @@
     g.fillText(c.title || "", pad, pad + 32);
     g.fillStyle = v("--muted", "#6e6a62");
     g.font = '400 22px -apple-system,"PingFang SC",sans-serif';
-    g.fillText(`${(c.items || []).length} 款 · ${c.audience || ""}`, pad, pad + 72);
+    g.fillText(`${(c.items || []).length} 款，${c.audience || ""}`, pad, pad + 72);
 
     const colW = (W - pad * 2 - 48) / 2;
     (c.items || []).slice(0, 14).forEach((it, i) => {
@@ -996,7 +1047,7 @@
     cmdkEl.innerHTML = `<div class="cmdk" role="dialog" aria-modal="true" aria-label="命令">
       <input id="cmdInput" placeholder="搜索命令" autocomplete="off" spellcheck="false">
       <div class="cmdk-list" id="cmdList"></div>
-      <div class="cmdk-foot">↑↓ 选择 · ↵ 执行 · esc 关闭</div></div>`;
+      <div class="cmdk-foot">↑↓ 选择　↵ 执行　esc 关闭</div></div>`;
     document.body.appendChild(cmdkEl);
     const input = $("#cmdInput", cmdkEl);
     cmdkEl.addEventListener("click", (e) => { if (e.target === cmdkEl) closeCmdk(); });
@@ -1110,12 +1161,12 @@
               <div class="plan-desc">清单、发现、体检、决策、自检、分享；安装与卸载都在本机完成，数据不出机器。</div>
             </div>
           </div>
-          <div class="plan-item"><span class="plan-ic off">·</span>
+          <div class="plan-item"><span class="plan-ic off">–</span>
             <div>云端增强<span class="chip" style="margin-left:var(--s-2)">尚未开放</span>
               <div class="plan-desc">更细的评估数据、按人推荐的软件清单、跨设备同步。需要登录账号。</div>
             </div>
           </div>
-          <div class="plan-item"><span class="plan-ic off">·</span>
+          <div class="plan-item"><span class="plan-ic off">–</span>
             <div>团队与共享
               <div class="plan-desc">把一份清单发给同事，对方用自己的机器体检后再决定。</div>
             </div>
@@ -1159,7 +1210,7 @@
     }
     if (typing || cmdOpen) return;
 
-    if (e.key === "?") { e.preventDefault(); toast("1–6 切换视图 · ←/→ 翻页 · j/k 移动 · 空格勾选 · ⌘K 命令"); return; }
+    if (e.key === "?") { e.preventDefault(); toast("1–6 切换视图，←/→ 翻页，j/k 移动，空格勾选，⌘K 命令"); return; }
 
     if (/^[1-6]$/.test(e.key)) { e.preventDefault(); go(ORDER[Number(e.key) - 1]); return; }
 

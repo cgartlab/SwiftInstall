@@ -1,0 +1,248 @@
+id: remote
+platform: macos
+title: 远程协作的 Mac 软件清单
+audience: 远程办公 / 在线会议 / 分布式团队
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 会议 / 通话
+  - name: Jitsi Meet
+    brew: jitsi-meet
+    role: 视频会议
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Zoom
+    why: 免费开视频会议，不限时长，也能自己搭服务器。
+    verified_at: "2026-11-19"
+    sources: [https://jitsi.org/]
+
+  - name: 腾讯会议
+    brew: tencent-meeting
+    role: 视频会议
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Zoom
+    version_note: 免费版有人数和单场时长上限，超出需升级；具体以官网为准。
+    why: 国内网络稳定，和老师同学开会不用折腾网络。
+    verified_at: "2026-11-19"
+    sources: [https://meeting.tencent.com/]
+
+  - name: Element
+    brew: element
+    role: Matrix 团队聊天
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Slack
+    why: 基于 Matrix 协议，聊天记录存在自己选的服务器上。
+    verified_at: "2026-11-19"
+    sources: [https://element.io/]
+
+  - name: 飞书
+    brew: feishu
+    role: 团队协作
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Microsoft Teams
+    why: 聊天、文档、日历、会议打通，免费版小团队够用。
+    verified_at: "2026-11-19"
+    sources: [https://www.feishu.cn/]
+
+  - name: Mattermost
+    brew: mattermost
+    role: 团队聊天
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Slack
+    why: 可自建的团队 IM，免费版消息历史不设上限。
+    verified_at: "2026-11-19"
+    sources: [https://mattermost.com/]
+
+  - name: Zulip
+    brew: zulip
+    role: 话题式团队沟通
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    why: 按话题分线程，异步讨论不容易被刷屏淹没。
+    verified_at: "2026-11-19"
+    sources: [https://zulip.com/]
+
+  # 远程访问 / 同步
+  - name: RustDesk
+    brew: rustdesk
+    role: 远程桌面
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: TeamViewer
+    why: 免费开源远控，可自建中继，跨平台连接稳定。
+    verified_at: "2026-11-19"
+    sources: [https://rustdesk.com/]
+
+  - name: Tailscale
+    brew: tailscale-app
+    role: 组网 / 远程访问
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    why: 把几台设备连成内网，远程访问 NAS 和办公电脑。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/tailscale/tailscale]
+
+  - name: Syncthing
+    brew: syncthing-app
+    role: 文件同步
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Dropbox
+    why: 设备之间直接同步文件，不经过第三方服务器。
+    verified_at: "2026-11-19"
+    sources: [https://syncthing.net/]
+
+  - name: Nextcloud
+    brew: nextcloud
+    role: 私有云盘
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Google Drive
+    why: 自建或托管网盘，文件、日历、共享都在一处。
+    verified_at: "2026-11-19"
+    sources: [https://nextcloud.com/]
+
+  # 会议辅助 / 文档
+  - name: MeetingBar
+    brew: meetingbar
+    role: 菜单栏会议入口
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    why: 菜单栏显示下一场会议，点一下就能进。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/leits/MeetingBar]
+
+  - name: Kap
+    brew: kap
+    role: 录屏
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    maintenance: slow
+    privacy: local-only
+    alternative_to: ScreenFlow
+    why: 录屏导出 GIF 和 MP4 都很轻，反馈问题够用。
+    verified_at: "2026-11-19"
+    sources: [https://getkap.co/]
+
+  - name: ONLYOFFICE
+    brew: onlyoffice
+    role: 协作文档
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Microsoft 365
+    why: 兼容 Office 格式，写文档不用订阅，能连自建服务协作。
+    verified_at: "2026-11-19"
+    sources: [https://www.onlyoffice.com/]
+
+  - name: draw.io
+    brew: drawio
+    role: 流程图 / 白板
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Lucidchart
+    why: 画流程图和架构图免费，能存本地也能连网盘。
+    verified_at: "2026-11-19"
+    sources: [https://www.diagrams.net/]
+
+  - name: BlackHole
+    brew: blackhole-2ch
+    role: 虚拟音频设备
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    maintenance: slow
+    privacy: local-only
+    alternative_to: Loopback
+    why: 把系统声音送进会议或录音软件，录课直播都用得上。
+    verified_at: "2026-11-19"
+    sources: [https://existential.audio/blackhole/]
+
+equivalences:
+  - from: [Zoom]
+    from_role: 视频会议
+    to:
+      name: Jitsi Meet
+      brew: jitsi-meet
+      license: oss
+    why: 免费不限时长，可自建，会议链接发出去就能用。
+    verified_at: "2026-11-20"
+    sources: [https://jitsi.org/]
+
+  - from: [TeamViewer, AnyDesk]
+    from_role: 远程桌面
+    to:
+      name: RustDesk
+      brew: rustdesk
+      license: oss
+    why: 自建中继即可免费远控，不再被商业授权限制。
+    verified_at: "2026-11-20"
+    sources: [https://rustdesk.com/]
+
+  - from: [Slack]
+    from_role: 团队聊天
+    to:
+      name: Mattermost
+      brew: mattermost
+      license: oss
+    why: 自建团队聊天，消息历史不设免费上限。
+    verified_at: "2026-11-20"
+    sources: [https://mattermost.com/]
+
+  - from: [Dropbox, Google Drive]
+    from_role: 云盘同步
+    to:
+      name: Nextcloud
+      brew: nextcloud
+      license: oss
+    why: 文件放在自己的服务器，团队共享空间不受套餐限制。
+    verified_at: "2026-11-20"
+    sources: [https://nextcloud.com/]

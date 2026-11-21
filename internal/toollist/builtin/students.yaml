@@ -1,0 +1,232 @@
+id: students
+platform: macos
+title: 学生党的 Mac 起步软件清单
+audience: 学生 / 刚买 Mac 的新机用户
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 学习 / 文档
+  - name: LibreOffice
+    brew: libreoffice
+    role: 办公套件
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Microsoft Office
+    why: 文档、表格、幻灯片都能写，打开 Office 文件基本不乱版。
+    verified_at: "2026-11-19"
+    sources: [https://www.libreoffice.org/]
+
+  - name: Skim
+    brew: skim
+    role: PDF 阅读 / 批注
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Adobe Acrobat Pro
+    why: 读论文能高亮批注，轻量的免费 PDF 阅读器。
+    verified_at: "2026-11-19"
+    sources: [https://skim-app.sourceforge.io/]
+
+  - name: Anki
+    brew: anki
+    role: 记忆卡片 / 背单词
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 按遗忘曲线安排复习，背单词和记知识点更省时间。
+    verified_at: "2026-11-19"
+    sources: [https://apps.ankiweb.net/]
+
+  - name: Calibre
+    brew: calibre
+    role: 电子书管理
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 整理电子书、转换格式、推送到阅读器都靠它。
+    verified_at: "2026-11-19"
+    sources: [https://calibre-ebook.com/]
+
+  # 论文 / 写作
+  - name: JabRef
+    brew: jabref
+    role: 文献管理 / BibTeX
+    category: 写作
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: EndNote
+    why: 管理 BibTeX 文献库，写论文时直接插入引用。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/JabRef/jabref]
+
+  - name: BasicTeX
+    brew: basictex
+    role: LaTeX 排版
+    category: 写作
+    license: free
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 体积小的 LaTeX 发行版，写公式和课程论文够用。
+    verified_at: "2026-11-19"
+    sources: [https://www.tug.org/mactex/morepackages.html]
+
+  # 工具
+  - name: Itsycal
+    brew: itsycal
+    role: 菜单栏日历
+    category: 效率
+    license: free
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 点菜单栏就看日程，不用每次切到日历 App。
+    verified_at: "2026-11-19"
+    sources: [https://www.mowglii.com/itsycal/]
+
+  - name: AltTab
+    brew: alt-tab
+    role: 窗口切换
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 按 Option+Tab 看到所有窗口缩略图，找窗口更快。
+    verified_at: "2026-11-19"
+    sources: [https://alt-tab.app/]
+
+  - name: Easydict
+    brew: easydict
+    role: 划词翻译
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Bob
+    why: 选中文字就翻译，查英文资料不用切浏览器。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/tisfeng/Easydict]
+
+  - name: Hidden Bar
+    brew: hiddenbar
+    role: 菜单栏收纳
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    maintenance: slow
+    privacy: local-only
+    alternative_to: Bartender
+    why: 收起不常用的菜单栏图标，屏幕小也不挤。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/consolelabs/hidden]
+
+  - name: AppCleaner
+    brew: appcleaner
+    role: 卸载 / 清理
+    category: 系统
+    license: free
+    free_tier_enough: true
+    maintenance: slow
+    privacy: local-only
+    alternative_to: CleanMyMac
+    why: 拖进窗口就卸干净，残留文件一起删。
+    verified_at: "2026-11-19"
+    sources: [https://freemacsoft.net/appcleaner/]
+
+  - name: Bitwarden
+    brew: bitwarden
+    role: 密码管理
+    category: 安全
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: 1Password
+    why: 免费版就能跨设备存密码，比记在备忘录里安全。
+    verified_at: "2026-11-19"
+    sources: [https://bitwarden.com/]
+
+  # 课程 / 实验
+  - name: Thonny
+    brew: thonny
+    role: Python 入门
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 自带解释器和调试，初学 Python 不用先配环境。
+    verified_at: "2026-11-19"
+    sources: [https://thonny.org/]
+
+  - name: UTM
+    brew: utm
+    role: 虚拟机
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Parallels Desktop
+    why: 在 Apple 芯片上装 Windows 或 Linux，跑课程软件够用。
+    verified_at: "2026-11-19"
+    sources: [https://mac.getutm.app/]
+
+equivalences:
+  - from: [Microsoft Office, Microsoft Word, Microsoft Excel, Microsoft PowerPoint]
+    from_role: 办公套件
+    to:
+      name: LibreOffice
+      brew: libreoffice
+      license: oss
+    why: 文档、表格、幻灯片全覆盖，格式兼容应付课程作业够用。
+    verified_at: "2026-11-20"
+    sources: [https://www.libreoffice.org/]
+
+  - from: [EndNote]
+    from_role: 文献管理
+    to:
+      name: JabRef
+      brew: jabref
+      license: oss
+    why: 开源文献库管理，BibTeX 和常见引用格式都能导出。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/JabRef/jabref]
+
+  - from: [Parallels Desktop]
+    from_role: 虚拟机
+    to:
+      name: UTM
+      brew: utm
+      license: oss
+    why: 免费在 Apple 芯片上跑 Windows、Linux，学习测试够用。
+    verified_at: "2026-11-20"
+    sources: [https://mac.getutm.app/]
+
+  - from: [Adobe Acrobat Pro, PDF Expert]
+    from_role: PDF 编辑
+    to:
+      name: Skim
+      brew: skim
+      license: oss
+    why: 阅读、高亮、批注都免费，改 PDF 内容不是每天要做的事。
+    verified_at: "2026-11-20"
+    sources: [https://skim-app.sourceforge.io/]

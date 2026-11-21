@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"sort"
 	"text/tabwriter"
 	"time"
 
@@ -173,12 +174,60 @@ func newToollistExportCmd() *cobra.Command {
 }
 
 func newToollistVerifyCmd() *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "verify [id]",
-		Short: "检查软件清单里各项资料的「新鲜度」（是否需要复核）",
+		Short: "检查软件清单里各项资料的「新鲜度」与字段合规性",
 		Long: `逐项显示距今多久、是否需要复核。超过 1 年未复核会标为「需复核」，
-用于维护「免费版够用」这类会随时间变化的判断。`,
+用于维护「免费版够用」这类会随时间变化的判断。
+
+同时校验清单字段（来源、license、复核日期、重复条目等）。
+--strict 会打印全部问题并在有问题时以非 0 退出码结束，适合放进 CI。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			format, _ := cmd.Flags().GetString("format")
+			strict, _ := cmd.Flags().GetBool("strict")
+
+			// --all：校验全部内置清单（CI 用）。与 "--strict" 配合即为质量门。
+			if all, _ := cmd.Flags().GetBool("all"); all {
+				reports := toollist.ValidateBuiltin()
+				ids := make([]string, 0, len(reports))
+				for id := range reports {
+					ids = append(ids, id)
+				}
+				sort.Strings(ids)
+				total := 0
+				for _, id := range ids {
+					total += len(reports[id])
+				}
+				if format == "json" {
+					type catReport struct {
+						Catalog  string             `json:"catalog"`
+						Problems []toollist.Problem `json:"problems"`
+					}
+					out := make([]catReport, 0, len(ids))
+					for _, id := range ids {
+						ps := reports[id]
+						if ps == nil {
+							ps = []toollist.Problem{}
+						}
+						out = append(out, catReport{Catalog: id, Problems: ps})
+					}
+					if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+						return err
+					}
+				} else {
+					for _, id := range ids {
+						for _, p := range reports[id] {
+							fmt.Printf("%s · %s: %s\n", id, p.Where, p.Msg)
+						}
+					}
+					fmt.Printf("\n共校验 %d 份清单；问题 %d 个。\n", len(ids), total)
+				}
+				if strict && total > 0 {
+					return fmt.Errorf("内置清单校验未通过：%d 个问题", total)
+				}
+				return nil
+			}
+
 			id := toollist.DefaultNameFor(runtime.GOOS)
 			if len(args) > 0 {
 				id = args[0]
@@ -187,9 +236,39 @@ func newToollistVerifyCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if f, _ := cmd.Flags().GetString("format"); f == "silent" {
+			problems := toollist.Validate(c)
+			verdict := func() error {
+				if strict && len(problems) > 0 {
+					return fmt.Errorf("软件清单 %s 校验未通过：%d 个问题", c.ID, len(problems))
+				}
 				return nil
 			}
+
+			if format == "json" {
+				if problems == nil {
+					problems = []toollist.Problem{}
+				}
+				report := struct {
+					Catalog  string             `json:"catalog"`
+					Problems []toollist.Problem `json:"problems"`
+				}{Catalog: c.ID, Problems: problems}
+				if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+					return err
+				}
+				return verdict()
+			}
+			if format == "silent" {
+				return verdict()
+			}
+
+			// 严格模式：先把全部问题打出来，再决定是否继续输出新鲜度表格。
+			if strict && len(problems) > 0 {
+				for _, p := range problems {
+					fmt.Printf("%s: %s\n", p.Where, p.Msg)
+				}
+				return verdict()
+			}
+
 			now := time.Now()
 			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
 			fmt.Fprintln(tw, "项目\t类型\t状态\t距上次复核")
@@ -221,9 +300,13 @@ func newToollistVerifyCmd() *cobra.Command {
 			}
 			tw.Flush()
 			fmt.Printf("\n共 %d 条目 + %d 平替；需复核 %d 项，未知 %d 项。\n", len(c.Items), len(c.Equivalences), stale, unknown)
+			fmt.Printf("校验：%d 个问题\n", len(problems))
 			return nil
 		},
 	}
+	cmd.Flags().Bool("all", false, "校验全部内置清单（配合 --strict 作为 CI 质量门）")
+	cmd.Flags().Bool("strict", false, "严格模式：打印全部校验问题，有问题则退出码非 0")
+	return cmd
 }
 
 func freshnessLabel(st string) string {

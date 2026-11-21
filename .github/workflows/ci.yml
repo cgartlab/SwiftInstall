@@ -42,6 +42,11 @@ jobs:
       - name: Test
         run: go test ./...
 
+      # 清单质量门：字段完整性 / 日期 / 来源 / 重复 / freemium 说明。
+      # 与 scripts/regression.sh 中的同一项检查等价，CI 必须执行它。
+      - name: Toollist quality gate
+        run: go run ./cmd/sis toollist verify --all --strict
+
       - name: Build binary
         run: |
           set -euo pipefail
