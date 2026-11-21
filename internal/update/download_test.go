@@ -446,3 +446,127 @@ func TestDownloadEnforcesMaxAssetBytes(t *testing.T) {
 		t.Fatalf("超限后不应留下文件，got %v", entries)
 	}
 }
+
+// 服务端中途断开（Content-Length 大于实际字节）时必须清理 .part。
+func TestDownloadInterruptedCleansPart(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	body := []byte("partial")
+	mux := http.NewServeMux()
+	var ts *httptest.Server
+	mux.HandleFunc("/repos/o/r/releases/tags/v1.2.3", func(w http.ResponseWriter, r *http.Request) {
+		var out struct {
+			TagName string `json:"tag_name"`
+			Assets  []struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			} `json:"assets"`
+		}
+		out.TagName = "v1.2.3"
+		out.Assets = append(out.Assets,
+			struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			}{Name: name, URL: ts.URL + "/assets/" + name},
+			struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			}{Name: "SHA256SUMS", URL: ts.URL + "/assets/SHA256SUMS"})
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	mux.HandleFunc("/assets/"+name, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "5000")
+		_, _ = w.Write(body)
+	})
+	mux.HandleFunc("/assets/SHA256SUMS", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(sumsFor(name, body))
+	})
+	ts = httptest.NewServer(mux)
+	defer ts.Close()
+
+	dir := t.TempDir()
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", dir)
+	if err == nil {
+		t.Fatal("中断的下载应报错")
+	}
+	noPartFiles(t, dir)
+	if _, statErr := os.Stat(filepath.Join(dir, name)); statErr == nil {
+		t.Fatal("中断后不应留下成品文件")
+	}
+}
+
+// 下载目录不可创建时，报错要指向目录本身。
+func TestDownloadUnwritableDir(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	body := []byte("dmg-bytes")
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: body},
+		{name: "SHA256SUMS", body: sumsFor(name, body)},
+	}, nil, nil)
+
+	blocker := filepath.Join(t.TempDir(), "blocker")
+	if err := os.WriteFile(blocker, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", filepath.Join(blocker, "sub"))
+	if err == nil || !strings.Contains(err.Error(), "创建下载目录") {
+		t.Fatalf("应在创建目录处失败，got %v", err)
+	}
+}
+
+// 下载地址重定向到非 https 时拒绝，避免把可执行产物从明文地址取下来。
+func TestDownloadRejectsHTTPRedirect(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	body := []byte("dmg-bytes")
+	mux := http.NewServeMux()
+	var ts *httptest.Server
+	mux.HandleFunc("/repos/o/r/releases/tags/v1.2.3", func(w http.ResponseWriter, r *http.Request) {
+		var out struct {
+			TagName string `json:"tag_name"`
+			Assets  []struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			} `json:"assets"`
+		}
+		out.TagName = "v1.2.3"
+		out.Assets = append(out.Assets,
+			struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			}{Name: name, URL: ts.URL + "/assets/" + name},
+			struct {
+				Name string `json:"name"`
+				URL  string `json:"browser_download_url"`
+			}{Name: "SHA256SUMS", URL: ts.URL + "/assets/SHA256SUMS"})
+		_ = json.NewEncoder(w).Encode(out)
+	})
+	mux.HandleFunc("/assets/"+name, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://198.51.100.1/x.dmg", http.StatusFound)
+	})
+	mux.HandleFunc("/assets/SHA256SUMS", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(sumsFor(name, body))
+	})
+	ts = httptest.NewServer(mux)
+	defer ts.Close()
+
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "非 https") {
+		t.Fatalf("应拒绝非 https 重定向，got %v", err)
+	}
+}
+
+// 同版本有两个匹配的 dmg 时不能猜，必须报错。
+func TestDownloadAmbiguousAssets(t *testing.T) {
+	name := "SwiftInstall-1.2.3-arm64.dmg"
+	alt := "SwiftInstall-1.2.3-arm64-extra-arm64.dmg"
+	body := []byte("dmg-bytes")
+	ts := newReleaseServer(t, "v1.2.3", []servingAsset{
+		{name: name, body: body},
+		{name: alt, body: body},
+		{name: "SHA256SUMS", body: sumsFor(name, body)},
+	}, nil, nil)
+
+	_, err := Download(context.Background(), ts.URL, "o/r", "1.2.3", "arm64", t.TempDir())
+	if err == nil || !strings.Contains(err.Error(), "无法确定") {
+		t.Fatalf("同名候选应报错，got %v", err)
+	}
+}
