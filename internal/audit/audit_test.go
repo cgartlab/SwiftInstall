@@ -137,3 +137,29 @@ func TestRunRecommendationsCarryHomepage(t *testing.T) {
 		t.Fatalf("adds homepage 缺失: %+v", rep.Adds)
 	}
 }
+
+// replaces 的官网必须取"换成的那个软件"（to.homepage），不能取被替换软件的官网。
+func TestRunReplacesCarryTargetHomepage(t *testing.T) {
+	cat := &toollist.Catalog{
+		ID: "t", Title: "T", Platform: toollist.PlatformMacOS,
+		Equivalences: []toollist.Equivalence{{
+			From:     []string{"Paid Tool"},
+			FromRole: "视频剪辑",
+			To:       toollist.To{Name: "Free Tool", Brew: "free-tool", License: "oss", Homepage: "https://free-tool.example/"},
+			Why:      "免费够用", VerifiedAt: "2026-11-21",
+		}},
+	}
+	rep, err := Run(context.Background(), fakeLister{apps: []string{"Paid Tool"}}, cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Replaces) != 1 {
+		t.Fatalf("replaces = %d, want 1", len(rep.Replaces))
+	}
+	if got := rep.Replaces[0].Homepage; got != "https://free-tool.example/" {
+		t.Fatalf("replaces homepage = %q, want to.homepage", got)
+	}
+	if got := rep.Replaces[0].Role; got != "视频剪辑" {
+		t.Fatalf("replaces role = %q, want from_role", got)
+	}
+}

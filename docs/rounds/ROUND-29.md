@@ -24,6 +24,13 @@
 
 教训：**同一个视图有两条入口时，两条都要走一遍**；只测其中一条会漏掉另一条的字段传递。
 
+QA 终稿另有两条 P3，一并修掉：
+
+- 体检 replaces 行右侧角色列一直为空：前端读的是 `x.from_role`，而 `/api/audit` 的字段是 `role`
+  （`from_role` 只存在于清单的 equivalence）——改为 `x.role`；
+- 补 `TestRunReplacesCarryTargetHomepage`：replaces 的官网必须取 `to.homepage`，
+  不能取被替换软件的官网（原测试只覆盖了 adds）。
+
 ## 验证
 
 接口实测（`/api/audit?toollist=av`）：

@@ -771,7 +771,7 @@
             <div class="item-why">${esc(x.why || "")}</div>
             ${x.homepage ? `<a class="ext-link" href="${esc(x.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(t("detail.site"))} · ${esc(domainOf(x.homepage))}">${esc(t("detail.site"))} · ${esc(domainOf(x.homepage))}</a>` : ""}
           </div>
-          <span class="row-meta">${esc(x.from_role || "")}</span>
+          <span class="row-meta">${esc(x.role || "")}</span>
         </div>`).join(""));
     }
     if ((r.adds || []).length) {
@@ -829,7 +829,7 @@
     // /api/audit 的 replaces 已经带 homepage；这里必须一并映射，
     // 否则从体检进入决策的卡片会没有官网链接（QA 第三十轮 P1）。
     S.deck = (r.replaces || []).map((x) => ({
-      from: x.from, fromRole: x.from_role || "", name: x.name, license: x.license,
+      from: x.from, fromRole: x.role || "", name: x.name, license: x.license,
       why: x.why, playbook: x.playbook || null,
       id: x.brew || x.name, homepage: x.homepage || "",
     }));
