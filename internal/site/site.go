@@ -470,6 +470,7 @@ func notFoundHead(title string, opt Options) string {
 	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="description" content="页面不存在；链接可能过期了，或者清单被重命名。回到 SwiftInstall 软件清单索引。">
 <title>` + template.HTMLEscapeString(title) + `</title>
 <style>` + pageCSS + `</style></head><body><main>`
 }

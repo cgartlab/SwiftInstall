@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""静态清单页的完整性检查（docs/catalog）。
+
+站点是纯静态、无 JS、无外部资源，部署前最怕的是：页面漏生成、内部链接指空、
+分享图不存在、meta/标题缺失。这里逐页校验，接进 make verify。
+"""
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent.parent / "docs/catalog"
+HOST = "https://cgartlab.com/catalog"
+CATALOG_PAGES = sorted(p for p in SITE.glob("*.html") if p.name not in {"index.html", "404.html"})
+failures = []
+
+
+def fail(msg: str) -> None:
+    failures.append(msg)
+
+
+def check_page(page: Path) -> None:
+    html = page.read_text(encoding="utf-8")
+    name = page.name
+
+    if "<html" not in html or 'lang="zh-CN"' not in html:
+        fail(f"{name}: 缺少 <html lang=\"zh-CN\">")
+    if not re.search(r"<title>[^<]{4,}</title>", html):
+        fail(f"{name}: <title> 缺失或过短")
+    if not re.search(r'<meta name="description" content="[^"]{10,}"', html):
+        fail(f"{name}: meta description 缺失或过短")
+    if len(re.findall(r"<h1[ >]", html)) != 1:
+        fail(f"{name}: <h1> 数量不是 1")
+    if "<script" in html:
+        fail(f"{name}: 站点应为无 JS")
+
+    ids = re.findall(r'\sid="([^"]+)"', html)
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        fail(f"{name}: 重复 id {dup}")
+
+    # 内部链接/资源必须存在
+    for attr in re.findall(r'(?:href|src)="([^"]+)"', html):
+        if attr.startswith(("http://", "https://", "mailto:", "#", "data:")):
+            continue
+        target = (page.parent / attr.split("#")[0].split("?")[0]).resolve()
+        if not target.exists():
+            fail(f"{name}: 内部链接指向不存在的文件 {attr}")
+
+    # OG 图必须与页面同名存在
+    # 404 是 noindex，按既有测试约定不放 og:image。
+    og = re.search(r'property="og:image" content="([^"]+)"', html)
+    if page.name == "404.html":
+        og = None
+    if og:
+        img = og.group(1).rsplit("/", 1)[-1]
+        if not (SITE / img).exists():
+            fail(f"{name}: og:image 文件不存在 {img}")
+    elif page.name != "404.html":
+        fail(f"{name}: 缺少 og:image")
+
+
+def main() -> int:
+    if not SITE.exists():
+        print("docs/catalog 不存在，先跑 make site", file=sys.stderr)
+        return 1
+
+    htmls = sorted(SITE.glob("*.html"))
+    if len(CATALOG_PAGES) < 13:
+        fail(f"清单页只有 {len(CATALOG_PAGES)} 个，应为 13")
+    for page in htmls:
+        check_page(page)
+
+    index = (SITE / "index.html").read_text(encoding="utf-8")
+    for page in CATALOG_PAGES:
+        if f'href="{page.name}"' not in index:
+            fail(f"index.html 未链接 {page.name}")
+
+    # sitemap 覆盖全部页面，且指向本域
+    sitemap = SITE / "sitemap.xml"
+    if not sitemap.exists():
+        fail("sitemap.xml 缺失")
+    else:
+        tree = ET.parse(sitemap)
+        locs = [u.text or "" for u in tree.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        expected_pages = [SITE / "index.html"] + CATALOG_PAGES
+        if len(locs) != len(expected_pages):
+            fail(f"sitemap 有 {len(locs)} 条，应为 {len(expected_pages)} 条（不含 404）")
+        for loc in locs:
+            if not loc.startswith(HOST + "/"):
+                fail(f"sitemap URL 不在 {HOST}: {loc}")
+        for page in expected_pages:
+            if f"{HOST}/{page.name}" not in locs:
+                fail(f"sitemap 缺少 {page.name}")
+
+    # feed 的链接必须真实存在
+    feed = SITE / "feed.xml"
+    if not feed.exists():
+        fail("feed.xml 缺失")
+    else:
+        tree = ET.parse(feed)
+        links = [el.get("href", "") for el in tree.iter("{http://www.w3.org/2005/Atom}link")]
+        links = [l for l in links if l.startswith(HOST)]
+        if not links:
+            fail("feed 没有指向站点的条目")
+        for link in links:
+            if not (SITE / link.rsplit("/", 1)[-1]).exists():
+                fail(f"feed 链接指向不存在的页面 {link}")
+
+    # robots 必须指向 sitemap
+    robots = SITE / "robots.txt"
+    if not robots.exists():
+        fail("robots.txt 缺失")
+    elif "Sitemap:" not in robots.read_text(encoding="utf-8"):
+        fail("robots.txt 未声明 Sitemap")
+
+    if failures:
+        print("站点检查未通过：", file=sys.stderr)
+        for f in failures:
+            print("  ✗ " + f, file=sys.stderr)
+        return 1
+    print(f"site: OK（{len(htmls)} 页 + sitemap/feed/robots，内部链接与分享图齐全）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

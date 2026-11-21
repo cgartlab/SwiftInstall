@@ -14,7 +14,7 @@
 | P2 发布说明 | ✅ 草稿就绪 | `docs/RELEASE-NOTES-0.5.0.md`（preflight 会检查存在） | 推 tag 时贴进 GitHub Release |
 | P3 商业化（账号 / 云端 / 买断） | ⬜ 未开始 | — | 等 P2 收敛后排期 |
 | P4 Windows | ⚠️ 内容完成，**真机未验证** | 52 条 + 52 个唯一 winget id；8 组迁移指导；`GOOS=windows` 编译通过 | **需要一台 Windows 机器/虚拟机**跑安装、卸载、GUI |
-| P5 增长（公开清单页） | ⚠️ 产物完成，**未部署** | 32 个文件（13 页 + 索引 + 404 + sitemap + feed + robots + 14 张分享图）；`make site-og` 可复现 | **需要决定部署方式**（Pages / Cloudflare） |
+| P5 增长（公开清单页） | ⚠️ 产物完成，**未部署** | 32 个文件（13 页 + 索引 + 404 + sitemap + feed + robots + 14 张分享图）；`make site-og` 可复现；`scripts/check-site.py` 校验内部链接/sitemap/feed/分享图，已进门禁 | **需要决定部署方式**（Pages / Cloudflare） |
 | 体验：i18n | ✅ 完成 | zh/en 各 279 键、键集一致；`?lang=en` 下无残留中文界面串 | 语言切换进设置项未做 |
 | 体验：设计统一 | ✅ 完成 | 单一外壳 + 设计令牌；`web-*.png` 截图；浅色/深色各 15 对配色对比度 ≥ 4.5:1（`make verify` 门禁） | — |
 | 体验：窄屏 / 键盘 / 暗色 | ✅ 完成 | ≤640px 断点（375 实测无横向溢出）；抽屉焦点循环、详情键盘焦点、`aria-current`/`aria-pressed`；主题三态（跟随系统/浅色/深色）持久化，首屏无闪白；暗色下分享海报仍为白底 | 屏幕阅读器实机验证未做 |
