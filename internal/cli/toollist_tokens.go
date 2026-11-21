@@ -100,7 +100,17 @@ winget 部分可设 GITHUB_TOKEN 提升限额。`,
 					fmt.Printf("winget %-14s %-24s %-12s %s\n", is.Catalog, is.ID, is.Status, is.Detail)
 				}
 				if platform == "all" || platform == "macos" {
-					fmt.Printf("\nbrew token：检查 %d 个，问题 %d 个。\n", brew.Checked, len(brew.Issues))
+					bMissing, bIncomplete := 0, 0
+					for _, is := range brew.Issues {
+						switch is.Status {
+						case "missing", "disabled", "deprecated":
+							bMissing++
+						default:
+							bIncomplete++
+						}
+					}
+					fmt.Printf("\nbrew token：检查 %d 个，不可用 %d 个，未完成核验 %d 个。\n",
+						brew.Checked, bMissing, bIncomplete)
 				}
 				if platform == "all" || platform == "windows" {
 					wMissing, wIncomplete := 0, 0
@@ -124,7 +134,7 @@ winget 部分可设 GITHUB_TOKEN 提升限额。`,
 				return exitWith(1, "有 %d 个安装标识不可用", missing)
 			}
 			if incomplete > 0 {
-				return exitWith(2, "有 %d 个 winget id 未能完成核验（网络或限流），不代表内容有问题", incomplete)
+				return exitWith(2, "有 %d 个安装标识未能完成核验（网络或限流），不代表内容有问题", incomplete)
 			}
 			return nil
 		},
@@ -138,7 +148,14 @@ winget 部分可设 GITHUB_TOKEN 提升限额。`,
 // code=1 有不可用项；code=2 只有未完成核验；code=0 全通过。
 // invalid 属于内容问题（清单字段写错），与 missing 同归一类。
 func tokenExitStatus(brew []toollist.TokenIssue, wing []toollist.WingetIssue) (code, missing, incomplete int) {
-	missing = len(brew)
+	for _, is := range brew {
+		switch is.Status {
+		case "missing", "disabled", "deprecated":
+			missing++
+		default:
+			incomplete++
+		}
+	}
 	for _, is := range wing {
 		switch is.Status {
 		case "missing", "invalid":

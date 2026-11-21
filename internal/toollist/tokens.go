@@ -89,12 +89,22 @@ func CheckBrewTokens(ctx context.Context, apiBase string, cats map[string]*Catal
 
 // probeToken 先按 cask 再按 formula 查询；返回空 status 表示健康。
 func probeToken(ctx context.Context, c *http.Client, apiBase, token string) (status, detail string) {
+	// 与 winget 侧同一原则：只有"两个 kind 都明确 404"才算 missing。
+	// 网络失败 / 5xx / 429 必须单独报 error —— 否则 brew 一抖动，
+	// 252 个真实 token 会被整体判成"不可用"（QA 第十五轮实测）。
+	var netErr, netDetail string
 	for _, kind := range []string{"cask", "formula"} {
 		body, code, err := getJSON(ctx, c, fmt.Sprintf("%s/%s/%s.json", apiBase, kind, token))
-		if err != nil || code == http.StatusNotFound {
+		switch {
+		case err != nil:
+			netErr, netDetail = "error", fmt.Sprintf("请求 Homebrew API 失败: %v", err)
 			continue
-		}
-		if code != http.StatusOK {
+		case code == http.StatusNotFound:
+			continue
+		case code == http.StatusTooManyRequests:
+			return "rate-limited", "Homebrew API 返回 429"
+		case code != http.StatusOK:
+			netErr, netDetail = "error", fmt.Sprintf("Homebrew API 返回 HTTP %d", code)
 			continue
 		}
 		var meta struct {
@@ -114,6 +124,9 @@ func probeToken(ctx context.Context, c *http.Client, apiBase, token string) (sta
 			return "deprecated", kind + "：" + r
 		}
 		return "", ""
+	}
+	if netErr != "" {
+		return netErr, netDetail
 	}
 	return "missing", "cask 与 formula 都查不到这个 token"
 }

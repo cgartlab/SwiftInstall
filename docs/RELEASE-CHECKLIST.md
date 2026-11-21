@@ -22,14 +22,16 @@
 ./scripts/preflight-release.sh 0.5.0
 ```
 
-它会依次验证 6 项，任何一项失败即退出非 0：
+它会依次验证 7 项，任何一项失败即退出非 0：
 
-1. 目标版本与仓库 `VERSION` 的一致性提示；
+1. 目标版本与仓库 `VERSION` 一致（不一致直接失败，不只提示）；
 2. `make verify`（build / vet / test -race / regression / verify / lint / docs）；
-3. `toollist tokens`（brew + winget 标识真实存在；网络失败 exit 2 会单独提示）；
-4. `make dmg` 产物 + `Info.plist` 版本与目标一致 + ad-hoc 签名；
-5. `docs/catalog` 产物齐全（sitemap / 404）；
-6. 结论与后续命令。
+3. `toollist tokens`：brew + winget 标识真实存在。**网络失败（exit 2）算"核验未完成"，不算内容问题**；
+   脚本会优先用 `GITHUB_TOKEN` 或 `gh auth token`，避免匿名额度（60 次/小时）导致误报；
+4. `make dmg` 产物 + `Info.plist` 版本与目标一致 + ad-hoc 签名（用字符串匹配，不受 SIGPIPE 影响）；
+5. `docs/catalog` 齐全，且**与当前清单重新生成的结果一致**（清单改了没重生成会提示过期）；
+6. `STATUS.md` 未验证清单的人工复核；
+7. 结论与后续命令。
 
 ## 3. 人工确认（脚本替不了）
 

@@ -65,3 +65,25 @@ func TestCheckBrewTokens(t *testing.T) {
 		t.Fatal("Windows 清单不应被检查")
 	}
 }
+
+// brew 侧网络失败不能报成 missing：那会让 252 个真实 token 被整体判死。
+func TestCheckBrewTokensNetworkError(t *testing.T) {
+	cats := map[string]*Catalog{
+		"mac": {ID: "mac", Platform: PlatformMacOS, Items: []Item{
+			{Name: "A", Brew: "some-token"},
+			{Name: "B", Brew: "another-token"},
+		}},
+	}
+	issues, checked := CheckBrewTokens(context.Background(), "http://127.0.0.1:1", cats)
+	if checked != 2 {
+		t.Fatalf("checked = %d, want 2", checked)
+	}
+	if len(issues) != 2 {
+		t.Fatalf("issues = %d, want 2", len(issues))
+	}
+	for _, is := range issues {
+		if is.Status != "error" {
+			t.Fatalf("网络不可达应为 error，got %+v", is)
+		}
+	}
+}

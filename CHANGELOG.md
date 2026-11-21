@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- **发布前置检查（Round 15）**：`scripts/preflight-release.sh` + `docs/RELEASE-CHECKLIST.md`。7 项检查：版本一致性、`make verify`、brew/winget 标识（网络失败单独判为"未完成"）、dmg 与 plist 版本及 ad-hoc 签名、站点产物与清单一致、未验证项复核、结论。修复 brew 侧把网络失败误报成 252 个 token 不可用的缺陷（与 winget 同款，补测试）。
+
+
 - **状态口径（Round 14）**：新增 `docs/STATUS.md` 作为唯一状态来源，每条状态带证据命令与"缺什么条件"，并单列 7 项明确未验证的内容（真实安装、dmg 端到端、Windows 运行时、迁移指导可执行性、部署、英文校对等）；`ROADMAP.md` 顶部指向它。新增 `scripts/check-docs.sh`（ROADMAP 必须指向 STATUS、过期数字不许回流、条目数与命令输出一致，已进 `make verify`）；新增 `make verify`：一次跑完 build / vet / test -race / regression / verify / lint / 文档一致性检查。
 
 
