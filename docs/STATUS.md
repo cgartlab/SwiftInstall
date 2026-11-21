@@ -8,8 +8,9 @@
 | 线 | 状态 | 证据 | 缺什么 |
 |---|---|---|---|
 | P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 14 包全绿；`regression.sh` PASS=28 | — |
-| P1 内容可信化 | ✅ 完成 | 12 份清单 / 252 条 / 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0 | — |
+| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0 | — |
 | P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出 5.7 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过 | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
+| P2 自建 Homebrew tap | ⬜ 不做 | — | 分发改为 dmg + GitHub Releases（见 ROADMAP P2 表） |
 | P3 商业化（账号 / 云端 / 买断） | ⬜ 未开始 | — | 等 P2 收敛后排期 |
 | P4 Windows | ⚠️ 内容完成，**真机未验证** | 52 条 + 52 个唯一 winget id；8 组迁移指导；`GOOS=windows` 编译通过 | **需要一台 Windows 机器/虚拟机**跑安装、卸载、GUI |
 | P5 增长（公开清单页） | ⚠️ 产物完成，**未部署** | 32 个文件（13 页 + 索引 + 404 + sitemap + feed + robots + 14 张分享图）；`make site-og` 可复现 | **需要决定部署方式**（Pages / Cloudflare） |
@@ -20,7 +21,7 @@
 
 这些不是 bug，是**没有被证据覆盖**的部分，不要当成已完成：
 
-1. **macOS 真实安装/卸载**：本仓库测试全部是只读或 dry-run；最近几轮没有在干净机器上跑过安装。
+1. **macOS 真实安装/卸载**：从未在真实机器上执行过 `brew install/uninstall`——仓库里的测试全部走只读或 dry-run，或注入的假 `execPath`。
 2. **dmg 下载→校验→落盘**：`sis update --download` 只在本地假 release 上验证过；真实 GitHub release 还没有 dmg。
 3. **发布流水线的 dmg 任务**：`release.yml` 的 `macos-app` 与 `verify` job 未在 GitHub 上真实跑过。
 4. **Windows 一切运行时行为**：`winget install`、已装扫描、GUI、WebView2、原生窗口。

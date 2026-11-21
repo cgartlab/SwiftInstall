@@ -1,6 +1,7 @@
 # SwiftInstall 开发路线图
 
-> 状态：**v0.1 草案，待讨论定稿**。定稿后本文件是唯一路线图来源，其他文档只引用不复制。
+> **当前状态以 [`STATUS.md`](STATUS.md) 为准**（完成 / 未验证 / 缺什么条件）。本文件只写编排与验收标准。
+> 路线图版本：v0.2（2026-11-21 对齐实际进度）。
 > 竞品事实截至 2026-11；定价与定位见 `POSITIONING.md`，商业形态见 `design/COMMERCIAL-ARCH.md`。
 
 ---
@@ -12,9 +13,9 @@
 | 界面 | 单一外壳 6 视图（清单/发现/体检/决策/自检/分享），统一令牌与组件，`docs/design/UI-SHELL.md` |
 | 宿主 | 桌面 `.app`（Wails，13 MB）/ 本地网页 `sis gui` / 云端 `--host cloud`，同一份前端 |
 | 能力 | 清单解析、安装/卸载（brew/winget）、已装扫描、体检报告、平替决策、Playbook、AI 补全（可选） |
-| 内容 | 5 份清单 / 100 项 / 平替 3–7 组每份 |
-| 工程 | `go test ./...` 全绿，`scripts/regression.sh` 27/27，CI 三平台构建 |
-| 缺 | 代码签名与公证、自动更新、账号与云端、i18n、Windows 实测 |
+| 内容 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条；平替 47 + 8 组，全部带迁移指导 |
+| 工程 | `go test -race ./...` 14 包全绿，`scripts/regression.sh` 28/28，CI 三平台构建；`make verify` 一键门禁 |
+| 缺 | 代码签名与公证（已决定不做，见 D-15）、dmg 端到端验证、账号与云端、Windows 实机、公开页部署 |
 
 ---
 
@@ -63,7 +64,7 @@
 | 清单扩到 12 份 / 250 项，**三条垂直并行**：创作+设计 / 开发 / 学生新机 | 每份 ≥ 12 项，平替 ≥ 2 组 |
 | Playbook 覆盖 | 付费项中 ≥ 80% 有迁移说明（数据保真一节必填） |
 
-**完成情况（Round 03，2026-11-21）**：**12 / 12 份清单，252 / 250 项，Playbook 覆盖 47 / 47（33 组已达“具体迁移”标准，14 组待精修）**；
+**完成情况（Round 03 完成，Round 09 复查）**：**12 / 12 份清单，252 / 250 项，Playbook 47 / 47 全部达到“具体迁移”标准**（14 组旧文案已在 Round 04 返工，Round 09 起 `lint` 0 错 0 警）；
 token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字段校验 0 问题。
 详见 `rounds/ROUND-01.md`–`ROUND-03.md`。
 
@@ -80,7 +81,7 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 | dmg + GitHub Releases + `SHA256SUMS` | 下载后 `shasum -c` 通过 |
 | 自动更新（GitHub `releases/latest` + SHA256 校验） | ✅ 检查（Round 03）+ 下载与校验（Round 04）+ **产物验收脚本**（Round 06，缺 dmg 会让发布流水线失败）；端到端仍依赖下一个含 dmg 的 tag |
 | 首启引导（3 步：体检 → 选题 → 装） | ✅ 已完成（Round 04，空清单时显示三步，`web-onboarding.png`）；干净机器验收待做 |
-| Homebrew cask（自建 tap） | `brew install --cask` 可用；cask 内注明未公证 |
+| ~~Homebrew cask（自建 tap）~~ | **不做**：分发走 dmg + GitHub Releases（理由见 D-15 未签名策略），不再维护自建 tap |
 
 **门槛**：在一台**干净的 Mac** 上，按下载页说明从零装好并完成一次体检，
 全程不需要终端命令（除了可选的 `xattr` 放行）。

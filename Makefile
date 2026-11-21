@@ -56,6 +56,7 @@ verify:
 	bash scripts/regression.sh
 	go run ./cmd/sis toollist verify --all --strict
 	go run ./cmd/sis toollist lint --all
+	bash scripts/check-docs.sh
 
 tokens:
 	go run ./cmd/sis toollist tokens

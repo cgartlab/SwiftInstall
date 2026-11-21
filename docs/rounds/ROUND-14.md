@@ -30,6 +30,22 @@
 `docs/ROADMAP.md` 的 P3 是「商业化」，而我在前几轮口头把它说成「体验精修」——已在文档里核对，
 没有残留的错误引用；体验类工作（i18n / 设计统一）在 STATUS 里作为横向项单列，不占用路线图阶段号。
 
+## QA 第十四轮：我说改了、其实没改
+
+QA 指出 ROADMAP.md **根本没被修改**：`git show --stat da4f441` 里没有它。
+原因是我的替换锚点没匹配上，脚本静默跳过，而我还打印了"roadmap linked"。
+
+已修：ROADMAP 顶部指向 STATUS；§0 的过期事实（5 份 / 100 项、27/27、缺 i18n）按实测重写；
+P1 的"14 组待精修"删除（Round 04 已返工）；"自建 tap"明确标为不做（改走 dmg）。
+
+新增闸门 `scripts/check-docs.sh`（已进 `make verify`）：
+
+- ROADMAP 必须指向 STATUS；
+- 过期表述（"5 份清单 / 100 项"、"27/27"）不许回流；
+- STATUS 的条目数字必须与 `toollist list` 一致（macOS 与 Windows 分别核对；无 python3 时跳过数字项而不是报错）。
+
+这样"文档说改了"以后有命令可查。
+
 ## 验证
 
 ```

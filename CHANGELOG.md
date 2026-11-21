@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **状态口径（Round 14）**：新增 `docs/STATUS.md` 作为唯一状态来源，每条状态带证据命令与"缺什么条件"，并单列 7 项明确未验证的内容（真实安装、dmg 端到端、Windows 运行时、迁移指导可执行性、部署、英文校对等）；`ROADMAP.md` 顶部指向它。新增 `make verify`：一次跑完 build / vet / test -race / regression / verify / lint。
+- **状态口径（Round 14）**：新增 `docs/STATUS.md` 作为唯一状态来源，每条状态带证据命令与"缺什么条件"，并单列 7 项明确未验证的内容（真实安装、dmg 端到端、Windows 运行时、迁移指导可执行性、部署、英文校对等）；`ROADMAP.md` 顶部指向它。新增 `scripts/check-docs.sh`（ROADMAP 必须指向 STATUS、过期数字不许回流、条目数与命令输出一致，已进 `make verify`）；新增 `make verify`：一次跑完 build / vet / test -race / regression / verify / lint / 文档一致性检查。
 
 
 - **静态站收尾（Round 13）**：新增 `robots.txt`（带 Sitemap 地址）与静态 `404.html`；`make site` / `make site-og` 固定带上 `--base-url` 与 `--now`（默认日期固定为 2026-11-21），避免漏参数把 canonical 抹掉、或产物跨日全量 diff。QA 复核后补：404 页不再输出悬空 og:image、`make site` 不再删掉已存在的 og 标记、无 base-url 时清理旧 sitemap。
