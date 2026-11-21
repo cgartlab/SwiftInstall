@@ -28,6 +28,20 @@
 - 复选框从"白块"变为深色描边（`color-scheme: dark` 生效）；
 - 右上角图标变为月亮；浅色仍是太阳；跟随系统为半圆。
 
+## QA 第三十九轮
+
+QA 用 CDP 实测：三态循环、system 实时跟随、固定模式不跟随、刷新保持、首屏 10.4ms 写入
+（first-paint 24ms，无闪白），暗色五视图对比度约 15:1。无 P0/P1。三处 P2 已修：
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| P2 | 首屏/切语言后按钮 title 与 aria-label 被 `sisI18n.apply` 重置为「切换主题」 | 去掉按钮上的 `data-i18n-title`，状态名只由 `applyTheme` 维护；切语言后再调用一次 |
+| P2 | `?theme=dark` 会被写进 localStorage，永久改写用户偏好 | 查询参数只影响本次渲染（`applyTheme(mode, persist=false)`） |
+| P2 | 暗色下分享海报导出为暗底图 | 海报固定浅色：`.poster` 作用域内重定义整套令牌 + `color-scheme: light`，canvas 改读 `.poster` 的令牌，预览与导出一致 |
+
+修海报时踩到一个 CSS 细节：`color` 是继承值，只在 `.poster` 上改 `--ink` 不会改已继承的文字颜色，
+必须显式 `color: var(--ink)`——第一次截图就是白底浅灰字。
+
 ## 验证
 
 ```

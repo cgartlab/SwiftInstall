@@ -734,6 +734,23 @@ kbd {
 
 /* --- 分享 --- */
 .poster {
+  /* 分享海报固定浅色：二次传播的品牌物料不随应用主题变暗。 */
+  --base: #f7f5f1;
+  --surface: #ffffff;
+  --sunken: #f1eee7;
+  --ink: #1a1917;
+  --ink-2: #4a463f;
+  --muted: #6e6a62;
+  --faint: #8a857a;
+  --line: #e2ddd3;
+  --line-strong: #d3ccbf;
+  --accent: #2c6e57;
+  --accent-ink: #1f5343;
+  --accent-soft: #e8f0eb;
+  --on-accent: #ffffff;
+  color-scheme: light;
+  /* color 是继承值，必须在这里重新解析，否则暗色下仍是浅色字。 */
+  color: var(--ink);
   width: min(560px, 100%);
   margin: 0 auto;
   padding: var(--s-6);

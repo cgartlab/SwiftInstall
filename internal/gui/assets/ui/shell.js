@@ -1129,7 +1129,9 @@
     const cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
     const g = cv.getContext("2d");
-    const css = getComputedStyle(document.documentElement);
+    // 海报是品牌物料：固定浅色，不跟随应用主题；读数取 .poster 上的作用域令牌。
+    const posterEl = $("#poster");
+    const css = getComputedStyle(posterEl || document.documentElement);
     const v = (n, fb) => (css.getPropertyValue(n) || "").trim() || fb;
 
     g.fillStyle = v("--surface", "#fff"); g.fillRect(0, 0, W, H);
@@ -1498,11 +1500,12 @@
     const m = document.documentElement.getAttribute("data-theme-mode") || "system";
     return THEME_MODES.includes(m) ? m : "system";
   }
-  function applyTheme(mode) {
+  function applyTheme(mode, persist) {
     const dark = mode === "dark" || (mode === "system" && themeDark.matches);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
     document.documentElement.setAttribute("data-theme-mode", mode);
-    try { localStorage.setItem("sis.theme", mode); } catch (_) {}
+    // ?theme= 是排障/截图参数：只影响本次渲染，不能改写用户偏好。
+    if (persist !== false) { try { localStorage.setItem("sis.theme", mode); } catch (_) {} }
     const btn = $("#themeBtn");
     if (btn) {
       const label = t("theme." + mode);
@@ -1525,7 +1528,8 @@
   themeDark.addEventListener("change", () => {
     if (currentThemeMode() === "system") applyTheme("system");
   });
-  applyTheme(currentThemeMode());
+  const queryTheme = new URLSearchParams(location.search).get("theme");
+  applyTheme(currentThemeMode(), !queryTheme);
   $("#themeBtn").onclick = cycleTheme;
 
   const libSearch = $("#libSearch");
@@ -1580,7 +1584,10 @@
   if (planEl) planEl.textContent = HOST === "cloud" ? t("nav.login") : t("plan.title");
 
   if (window.sisI18n) window.sisI18n.apply(document);
-  document.addEventListener("sis:lang", () => go(S.view));
+  document.addEventListener("sis:lang", () => {
+    applyTheme(currentThemeMode());
+    go(S.view);
+  });
 
   const hashBody = (location.hash || "").replace(/^#\/?/, "");
   const hashParts = hashBody.split("/");
