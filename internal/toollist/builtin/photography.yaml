@@ -297,7 +297,7 @@ equivalences:
           source_url: https://helpx.adobe.com/lightroom-classic/desktop/export-photos/exporting-photos-basic-workflow.html
         - title: "在 RawTherapee 重做显影"
           detail: "文件浏览器指向照片根目录打开 RAW，对代表性照片调出满意的参数，存成 .pp3 预设再复用到同场景照片。"
-          source_url: https://rawpedia.rawtherapee.com/
+          source_url: https://rawtherapee.com/
 
   - from: ["Adobe Photoshop", "Photoshop", "photoshop"]
     from_role: 位图精修
@@ -346,10 +346,10 @@ equivalences:
           source_url: https://www.captureone.com/
         - title: "在 RawTherapee 重做显影"
           detail: "按参考 TIFF 调曝光、白平衡与镜头校正，把满意的参数存成 .pp3 预设复用到同机位照片。"
-          source_url: https://rawpedia.rawtherapee.com/
+          source_url: https://rawtherapee.com/
         - title: "核对色彩配置"
           detail: "导入交付用的 ICC 或相机配置，导出一张与参考 TIFF 并排比对，确认无偏色后再替换旧流程。"
-          source_url: https://rawpedia.rawtherapee.com/
+          source_url: https://rawtherapee.com/
 
   - from: ["Adobe Bridge", "Photo Mechanic"]
     from_role: 选片 / 素材浏览

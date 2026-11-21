@@ -485,12 +485,12 @@ equivalences:
       homepage: https://github.com/lzhgus/Capso
       license: oss
     free_tier_enough: true
-    why: "CleanShot X 的开源平替，滚动截图、4K 录屏、GIF 均覆盖，日常使用免费版已足够。"
+    why: "CleanShot X 的开源平替，滚动截图、录屏（MP4/GIF）均覆盖，日常使用免费版已足够。"
     verified_at: "2026-11-21"
     sources: [https://github.com/lzhgus/Capso]
     playbook:
       summary: "从 CleanShot X 迁移到 Capso（开源）"
-      data_fidelity: "截图与录屏的产物是普通 PNG/JPG/MP4/GIF 文件，放在磁盘上就能继续用，不存在需要转换的工程格式；会留在原地的是 CleanShot X 自己的历史库、标注与云链接——Capso 没有对应的导入入口。CleanShot 的滚动长图、OCR 文本、贴图（Pin）与标注样式无法带走，只能在 Capso 里重新截。快捷键、保存目录与文件名模板属于应用偏好，需要在新应用里重设；GIF 与 4K 录制的编码参数也要重新选。"
+      data_fidelity: "截图与录屏的产物是普通 PNG/JPG/MP4/GIF 文件，放在磁盘上就能继续用，不存在需要转换的工程格式；会留在原地的是 CleanShot X 自己的历史库、标注与云链接——Capso 没有对应的导入入口。CleanShot 的滚动长图、OCR 文本、贴图（Pin）与标注样式无法带走，只能在 Capso 里重新截。快捷键、保存目录与文件名模板属于应用偏好，需要在新应用里重设；GIF 与录屏的编码参数也要重新选。"
       verified_at: "2026-11-21"
       steps:
         - title: "导出要保留的截图与录屏"
@@ -500,7 +500,7 @@ equivalences:
           detail: "brew install --cask lzhgus/tap/capso；首次启动在系统设置 → 隐私与安全性里授予屏幕录制权限。"
           source_url: https://github.com/lzhgus/Capso
         - title: "重设截图 / 录屏工作流"
-          detail: "在 Capso 设置里绑定截图与录屏快捷键、保存目录、GIF/4K 参数，再按滚动截图和 OCR 各走一遍。"
+          detail: "在 Capso 设置里绑定截图与录屏快捷键、保存目录、GIF 参数，再按滚动截图与录屏各走一遍。"
           source_url: https://github.com/lzhgus/Capso
 
   - from: ["Alfred", "alfred"]
@@ -516,15 +516,15 @@ equivalences:
     sources: [https://www.raycast.com/pricing, https://www.alfredapp.com/powerpack/]
     playbook:
       summary: "从 Alfred 迁移到 Raycast（免费版）"
-      data_fidelity: "Alfred 的 Workflow 是 .alfredworkflow 包（plist + 脚本），Raycast 没有导入入口，扩展要用 TypeScript/React 重写；主题 .alfredtheme 与自定义 Web Search 也要重建。能过去的是纯文本：Snippets 可以导出或逐条复制，再在 Raycast 里重新录入。快捷键、keyword 与 File Search 范围属于偏好设置，需要逐项重设；依赖 Alfred Powerpack 的 File Actions、Remote 与 Workflow 变量无法等价迁移。"
+      data_fidelity: "Alfred 的 Workflow 是 .alfredworkflow 包（plist + 脚本），Raycast 没有导入入口，扩展要用 TypeScript/React 重写；主题 .alfredtheme 与自定义 Web Search 也要重建；其中自定义主题是 Raycast Pro 功能，免费版只能用内置主题。能过去的是纯文本：Snippets 可以导出或逐条复制，再在 Raycast 里重新录入。快捷键、keyword 与 File Search 范围属于偏好设置，需要逐项重设；依赖 Alfred Powerpack 的 File Actions、Remote 与 Workflow 变量无法等价迁移。"
       verified_at: "2026-11-21"
       steps:
         - title: "盘点并导出 Workflow"
           detail: "Alfred Preferences → Workflows，记录常用 workflow 的 keyword、热键与依赖，右键 Export 留档 .alfredworkflow。"
           source_url: https://www.alfredapp.com/help/
         - title: "安装 Raycast 与常用扩展"
-          detail: "brew install --cask raycast；在 Raycast Store 安装 Clipboard History、Window Management、Script Commands。"
-          source_url: https://www.raycast.com/store
+          detail: "brew install --cask raycast；Clipboard History、Window Management、Script Commands 是内置核心命令，在 Settings 里启用并绑热键，不需要去 Store 安装。"
+          source_url: https://manual.raycast.com/clipboard-history
         - title: "重建快捷入口与片段"
           detail: "Raycast Settings → Extensions 绑定热键，Snippets 里重新录入常用片段，脚本需求放进 Script Commands 目录。"
           source_url: https://manual.raycast.com

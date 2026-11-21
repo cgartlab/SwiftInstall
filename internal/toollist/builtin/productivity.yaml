@@ -158,7 +158,8 @@ items:
     homepage: https://shottr.cc/
     role: 截图 / 标注
     category: 效率
-    license: free
+    license: freemium
+    version_note: 免费可用；上传、部分外观功能需购买激活。
     free_tier_enough: true
     alternative_to: CleanShot X
     why: 免费截图与标注，滚动长截图上手快。
@@ -428,14 +429,14 @@ equivalences:
       name: Shottr
       brew: shottr
       homepage: https://shottr.cc/
-      license: free
+      license: freemium
     free_tier_enough: true
     why: "截图、标注、滚动长截图免费可用；需要录屏再配 OBS。"
     verified_at: "2026-11-20"
     sources: [https://shottr.cc]
     playbook:
       summary: "从 CleanShot X 迁移到 Shottr（免费）"
-      data_fidelity: "截图文件本身在磁盘上，可以直接带走；但 CleanShot 的历史图库、标注图层（非破坏性编辑）以及自定义动作链与快捷键都不迁移，Shottr 拿到的是拍平后的图片。功能缺口最明显的是录屏——Shottr 不做录屏，要另配 OBS；CleanShot 的云上传与分享链接也没有对应物。滚动长截图、标注与贴图 Shottr 都有。"
+      data_fidelity: "截图文件本身在磁盘上，可以直接带走；但 CleanShot 的历史图库、标注图层（非破坏性编辑）以及自定义动作链与快捷键都不迁移，Shottr 拿到的是拍平后的图片。功能缺口最明显的是录屏——Shottr 不做录屏，要另配 OBS；CleanShot 的云上传与分享链接没有等价物；Shottr 自带 S3 兼容上传，但需要购买激活。滚动长截图、标注与贴图 Shottr 都有。"
       verified_at: "2026-11-21"
       steps:
         - title: "把需要的截图从 CleanShot 导出"

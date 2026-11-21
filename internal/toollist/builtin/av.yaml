@@ -164,7 +164,7 @@ items:
     privacy: local-only
 
   - name: HandBrake
-    brew: handbrake
+    brew: handbrake-app
     homepage: https://handbrake.fr/
     role: 视频转码
     category: 转码
@@ -392,7 +392,7 @@ equivalences:
     from_role: 批量转码 / 交付
     to:
       name: HandBrake
-      brew: handbrake
+      brew: handbrake-app
       homepage: https://handbrake.fr/
       license: oss
     free_tier_enough: true

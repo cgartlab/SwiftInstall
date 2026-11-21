@@ -59,6 +59,8 @@
 
 ### 修复
 
+- **Playbook 内容审计（Round 40）**：抽样 10 组按官方文档核对，修正 8 处事实错误——Raycast 内置功能被说成 Store 扩展、Shottr 许可证与上传能力、Jitsi 本地录制可用与发起者需登录、Handbrake 旧 cask token、RawPedia 死链；并按证据删掉 Capso 的 4K/OCR 表述。
+
 - **发布就绪汇总（Round 37）**：STATUS / ROADMAP 收口 Round 26–36 的证据；`make rehearse`、`make verify`、`make links` 全过；确认 0.5.0 只差推 tag。
 
 - **暗色主题三态（Round 36）**：标题栏按钮从假控件变成真正的 跟随系统 / 浅色 / 深色 循环，选择写入 localStorage；暗色令牌改为 `html[data-theme]` 单一来源，补 `color-scheme` 让原生控件跟随；首屏内联脚本避免闪白。QA 复核后修：按钮状态名不再被 i18n 重置、`?theme=` 不写偏好、分享海报固定浅色（暗色下也导出白底图）。

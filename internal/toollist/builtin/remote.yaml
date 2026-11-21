@@ -230,19 +230,19 @@ equivalences:
       homepage: https://github.com/jitsi/jitsi-meet-electron/
       license: oss
     free_tier_enough: true
-    why: 免费不限时长，可自建，会议链接发出去就能用。
+    why: 免费不限时长，可自建；参会者点链接即可加入，发起者需登录。
     verified_at: "2026-11-20"
     sources: [https://jitsi.org/]
     playbook:
       summary: "从 Zoom 迁移到 Jitsi Meet（开源）"
-      data_fidelity: "会议本身不需要迁移，但 Zoom 侧的东西不会跟着走：云录制要手动下载成 MP4，会议内聊天记录要在会后导出，白板、投票与联系人/群组都没有对应物。Jitsi 的公共实例不提供云录制与电话拨入，需要自建并部署 Jibri 才能录制；日历里的 Zoom 会议链接要重新生成再发一遍。"
+      data_fidelity: "会议本身不需要迁移，但 Zoom 侧的东西不会跟着走：云录制要手动下载成 MP4，会议内聊天记录要在会后导出，白板、投票与联系人/群组都没有对应物。Jitsi 公共实例关闭了云录制，但仍可在浏览器里本地录制（webm）；需要云端录制或 RTMP 推流才要自建并部署 Jibri。电话拨入能力随实例配置而定，公共实例不作承诺。日历里的 Zoom 会议链接要重新生成再发一遍。"
       verified_at: "2026-11-21"
       steps:
         - title: "先下载要保留的云录制"
           detail: "登录 Zoom 网页版 → Recordings，把需要的云录制下载为 MP4；停订后云端录制有清理期限，别拖。"
           source_url: https://support.zoom.us
         - title: "用 Jitsi 建房间并发链接"
-          detail: "打开 meet.jit.si 输入房间名即可开会，把日历里的 Zoom 链接换成新链接；需要控制进入就在房间设置里加密码。"
+          detail: "打开 meet.jit.si，用主持账号登录后创建房间（公共实例要求发起者登录），把链接发给参会者；需要控制进入就在房间设置里加密码。"
           source_url: https://meet.jit.si/
         - title: "（可选）自建以获得录制与带宽控制"
           detail: "按 Jitsi Handbook 的 Docker 方案部署自有实例，需要录制再额外加 Jibri 组件。"
