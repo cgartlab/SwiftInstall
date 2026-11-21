@@ -1,4 +1,4 @@
-# Round 07 · P4 Windows 第一刀：winget id 可核验 + 清单 32 条
+# Round 07 · P4 Windows 第一刀：winget id 可核验 + 清单 33 条
 
 > 日期：2026-11-21
 > 分支：`feat/p1-content`（Windows 线先就地推进，稳定后再开 `feat/windows-native`）
@@ -20,10 +20,10 @@ macOS 上无法运行 `winget search`，但 winget 的清单都在 `microsoft/wi
 | 错误分类 | `missing`（目录不存在）与 `rate-limited`（403 且额度为 0，提示设 `GITHUB_TOKEN`）分开报 |
 | 测试 | 路径映射、缺失、限流、平台过滤、无 winget 字段不计入 |
 | CI | `tokens.yml` 的检查步骤注入 `GITHUB_TOKEN`，每周一自动跑 brew + winget |
-| 清单 | `windows-essentials.yaml` **19 → 32 条**，新增 13 条全部先核验存在再写入 |
+| 清单 | `windows-essentials.yaml` **19 → 33 条**，新增 13 条全部先核验存在再写入 |
 
 新增条目：PowerShell 7、VSCodium、Node.js、WinMerge、ShareX、Rufus、Notepad++、Sublime Text 4、
-LibreOffice、qBittorrent、WireGuard、Tailscale、Google Chrome。
+LibreOffice、qBittorrent、WireGuard、Tailscale、Google Chrome、Python 3.12。
 
 **核验过程中被证伪并放弃的 id**（写下来避免以后重犯）：
 
@@ -42,7 +42,7 @@ regression                             PASS=28 FAIL=0
 sis toollist verify --all --strict     13 份 0 问题
 sis toollist tokens（带 token）
   brew token：检查 252 个，问题 0 个
-  winget id ：检查  32 个，问题 0 个
+  winget id ：检查  33 个，问题 0 个
 GOOS=windows GOARCH=amd64 go build ./...  通过
 ```
 

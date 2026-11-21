@@ -101,12 +101,35 @@ winget 部分可设 GITHUB_TOKEN 提升限额。`,
 					fmt.Printf("\nbrew token：检查 %d 个，问题 %d 个。\n", brew.Checked, len(brew.Issues))
 				}
 				if platform == "all" || platform == "windows" {
-					fmt.Printf("winget id：检查 %d 个，问题 %d 个。\n", wing.Checked, len(wing.Issues))
+					wMissing, wIncomplete := 0, 0
+					for _, is := range wing.Issues {
+						if is.Status == "missing" {
+							wMissing++
+						} else {
+							wIncomplete++
+						}
+					}
+					fmt.Printf("winget id：检查 %d 个，不存在 %d 个，未完成核验 %d 个。\n",
+						wing.Checked, wMissing, wIncomplete)
 				}
 			}
 
-			if n := len(brew.Issues) + len(wing.Issues); n > 0 {
-				return fmt.Errorf("有 %d 个安装标识不可用", n)
+			// 退出码语义：
+			//   1 = 内容有问题（id/token 不存在、被禁用）
+			//   2 = 核验没做完（网络失败、限流）——不代表内容有问题
+			missing, incomplete := len(brew.Issues), 0
+			for _, is := range wing.Issues {
+				if is.Status == "missing" {
+					missing++
+				} else {
+					incomplete++
+				}
+			}
+			if missing > 0 {
+				return exitWith(1, "有 %d 个安装标识不可用", missing)
+			}
+			if incomplete > 0 {
+				return exitWith(2, "有 %d 个 winget id 未能完成核验（网络或限流），不代表内容有问题", incomplete)
 			}
 			return nil
 		},

@@ -71,3 +71,44 @@ func TestWingetPathMapping(t *testing.T) {
 		}
 	}
 }
+
+// 网络失败 / 5xx / 非限流的 403 不能算 missing，否则一次抖动会把所有真实 id 判死。
+func TestCheckWingetTokensClassifiesFailures(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/repos/microsoft/winget-pkgs/contents/manifests/e/Err/Server", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	mux.HandleFunc("/repos/microsoft/winget-pkgs/contents/manifests/f/Forbidden/Odd", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-RateLimit-Remaining", "4999")
+		w.WriteHeader(http.StatusForbidden)
+	})
+	mux.HandleFunc("/repos/microsoft/winget-pkgs/contents/manifests/t/Too/Many", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	cats := map[string]*Catalog{
+		"win": {ID: "win", Platform: PlatformWindows, Items: []Item{
+			{Name: "Server", Winget: "Err.Server"},
+			{Name: "Forbidden", Winget: "Forbidden.Odd"},
+			{Name: "TooMany", Winget: "Too.Many"},
+			{Name: "Dead", Winget: "Dead.Host"},
+		}},
+	}
+	// 让 Dead.Host 打到一个已关闭的端口，触发连接错误
+	issues, _ := CheckWingetTokens(context.Background(), srv.URL, cats)
+	got := map[string]string{}
+	for _, is := range issues {
+		got[is.ID] = is.Status
+	}
+	if got["Err.Server"] != "error" {
+		t.Fatalf("500 应为 error，got %+v", got)
+	}
+	if got["Forbidden.Odd"] != "error" {
+		t.Fatalf("403 但额度充足应为 error，got %+v", got)
+	}
+	if got["Too.Many"] != "rate-limited" {
+		t.Fatalf("429 应为 rate-limited，got %+v", got)
+	}
+}

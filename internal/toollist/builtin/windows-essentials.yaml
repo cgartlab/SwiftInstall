@@ -282,6 +282,18 @@ items:
     maintenance: active
     privacy: local-only
 
+  - name: Python 3.12
+    winget: Python.Python.3.12
+    role: Python 运行时
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 脚本、数据处理与自动化最常用的运行时。
+    verified_at: "2026-11-21"
+    sources: [https://www.python.org]
+    maintenance: active
+    privacy: local-only
+
   # 文件 / 系统
   - name: WinMerge
     winget: WinMerge.WinMerge

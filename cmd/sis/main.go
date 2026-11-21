@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"strings"
 
@@ -23,6 +24,10 @@ func main() {
 		os.Args = append(os.Args, "gui", "--native", "--no-open")
 	}
 	if err := cli.Execute(Version, Commit, Date); err != nil {
+		var ee *cli.ExitError
+		if errors.As(err, &ee) {
+			os.Exit(ee.Code)
+		}
 		os.Stderr.WriteString(err.Error() + "\n")
 		os.Exit(1)
 	}

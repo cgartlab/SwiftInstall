@@ -104,18 +104,33 @@ func probeWinget(ctx context.Context, c *http.Client, apiBase, id string) (statu
 		// 少数清单把剩余部分保留成带点的单层目录
 		letter + "/" + publisher + "/" + strings.Join(parts[1:], "."),
 	}
+
+	// 关键：只有"两个候选路径都明确 404"才算 missing。
+	// 断网、5xx、权限不足这类失败必须单独报 error —— 否则一旦 GitHub 抖动，
+	// 所有真实存在的 id 都会被判死（假阴性），这比漏检更糟。
+	var netErr, netDetail string
 	for _, path := range candidates {
 		url := fmt.Sprintf("%s/repos/microsoft/winget-pkgs/contents/manifests/%s", apiBase, path)
 		code, remaining, err := head(ctx, c, url)
 		if err != nil {
+			netErr, netDetail = "error", fmt.Sprintf("请求 GitHub 失败: %v", err)
 			continue
 		}
 		switch {
 		case code == http.StatusOK:
 			return "", ""
+		case code == http.StatusNotFound:
+			continue
 		case code == http.StatusForbidden && remaining == "0":
 			return "rate-limited", "GitHub API 限流（设置 GITHUB_TOKEN 后重试）"
+		case code == http.StatusTooManyRequests:
+			return "rate-limited", fmt.Sprintf("GitHub API 返回 429（X-RateLimit-Remaining=%s）", remaining)
+		default:
+			netErr, netDetail = "error", fmt.Sprintf("GitHub API 返回 HTTP %d（既不是存在也不是不存在）", code)
 		}
+	}
+	if netErr != "" {
+		return netErr, netDetail
 	}
 	return "missing", "winget-pkgs 里找不到这个 id 的清单目录"
 }
