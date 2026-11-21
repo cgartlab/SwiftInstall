@@ -65,12 +65,9 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          # 1) 嵌入的 ldflags 检查：适用于任何交叉编译产物。
-          if command -v go >/dev/null 2>&1; then
-            go version -m "./${OUT}" | grep -q -- "-ldflags=.*main.Version=${tag}" \
-              && echo "Embedded ldflags OK: Version=${tag}"
-          fi
-          # 2) 原生执行检查：每个矩阵 leg 的 runner 与其 GOOS/GOARCH 匹配。
+          # 每个矩阵 leg 的 runner 都与产物 GOOS/GOARCH 原生匹配，直接运行校验。
+          # 注意：不要用 `go version -m | grep -ldflags` 检查版本——buildinfo 不记录 -ldflags，
+          # 那种检查永远不命中（QA 第二十三轮实测）。
           if actual="$(./${OUT} version 2>/dev/null)"; then
             echo "Binary output : ${actual}"
             echo "Expected tag  : ${tag}"

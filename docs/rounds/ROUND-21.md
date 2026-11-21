@@ -28,6 +28,17 @@
 ✓ shasum -a 256 -c --ignore-missing SHA256SUMS 通过（只下 dmg 的场景）
 ```
 
+## QA 第二十三轮：模拟本身也能假绿
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| **P1** | 脚本不校验 dmg 架构名：`ARCH=x86_64` 时产出 `x86_64.dmg` 仍全过，而 `verify-release` 会判 arm64/amd64 都缺 | 按 `dist/SwiftInstall-<ver>-<goarch>.dmg` 显式取产物，断言名字匹配 `-(arm64|amd64)\.dmg`；构建前清掉同版本旧 dmg |
+| P2 | 二进制版本门没模拟 | ldflags 改用**带 v 的 tag**（与 CI 一致），并原生运行 darwin 产物断言输出含 `v0.5.0` |
+| P2 | 只覆盖 1/2 架构却像全覆盖 | 明确打印"本地架构覆盖：arm64（1/2）"，结尾写"本脚本通过 ≠ verify-release 会通过" |
+| P3 | 没有 dmg 时报错难看 | 加 `ls *.dmg` 分支，给出可读失败 |
+| P3 | 日志写到固定 `/tmp` 路径 | 改到 mktemp 目录，自动清理 |
+| — | CI 里 `go version -m \| grep -ldflags` 永远不命中（buildinfo 不记 `-ldflags`） | 从 `release.yml` 删除这半条死检查；版本门只保留原生执行 |
+
 ## 本地覆盖不到的部分（写在输出里，不装作全跑过）
 
 - 另一个架构的 .app 与 dmg 必须在 macOS runner 上构建
