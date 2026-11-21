@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-21
+
+首个"内容 + 分发"完整的版本：12 份 macOS 清单 / 252 条 + 1 份 Windows 清单 / 52 条，
+47 + 8 组平替全部带迁移指导；dmg + SHA256 + 更新检查/下载 + 首启引导；
+公开清单站（含 sitemap / feed / 分享图）。
+
 - **发布前置检查（Round 15）**：`scripts/preflight-release.sh` + `docs/RELEASE-CHECKLIST.md`。7 项检查：版本一致性、`make verify`、brew/winget 标识（网络失败单独判为"未完成"）、dmg 与 plist 版本及 ad-hoc 签名、站点产物与清单一致、未验证项复核、结论。修复 brew 侧把网络失败误报成 252 个 token 不可用的缺陷（与 winget 同款，补测试）。
 
 

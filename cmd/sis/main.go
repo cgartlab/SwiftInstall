@@ -13,7 +13,7 @@ var (
 	// Version is the product version. Release builds override it via
 	// -ldflags "-X main.Version=<tag>"; a plain `go build` reports the
 	// current development version.
-	Version = "0.4.0"
+	Version = "0.5.0"
 	Commit  = "none"
 	Date    = "unknown"
 )

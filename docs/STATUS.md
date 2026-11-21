@@ -1,6 +1,6 @@
 # 项目状态（唯一口径）
 
-> 最后核对：2026-11-21 · 分支 `feat/p1-content`
+> 最后核对：2026-11-21 · 分支 `feat/p1-content` · 当前版本 **0.5.0**（已满足本地前置检查，只差推 tag）
 > 规则：**"完成"必须能指向证据；"未验证"必须写清缺什么条件。** 不把"代码写完"说成"功能可用"。
 
 ## 一、总表
@@ -43,7 +43,8 @@ bash scripts/regression.sh
 
 # 产物
 make dmg                        # .app + dmg
-./scripts/verify-release.sh v0.4.0   # 会明确报"缺 dmg"，这是当前真实状态
+./scripts/verify-release.sh v0.4.0   # 历史版本，会明确报"缺 dmg"（早于 dmg 流水线）
+./scripts/preflight-release.sh 0.5.0 # 发布前 7 项本地检查
 make site-og CHROME=/path/to/chrome  # 静态站 + 分享图
 ```
 
