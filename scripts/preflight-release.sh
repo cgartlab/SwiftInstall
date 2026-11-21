@@ -40,7 +40,9 @@ if [ "$(cat VERSION)" != "$norm" ]; then
 fi
 
 step "2/7 全量门禁（build / vet / test -race / regression / verify / lint / docs）"
-if make verify >/tmp/preflight-verify.log 2>&1; then
+if [ "${SKIP_VERIFY:-}" = "1" ]; then
+  echo "  （已在调用方跑过，跳过）"
+elif make verify >/tmp/preflight-verify.log 2>&1; then
   echo "  ✓ make verify 通过"
 else
   bad "make verify 失败，见 /tmp/preflight-verify.log"
@@ -78,7 +80,12 @@ if make dmg >/tmp/preflight-dmg.log 2>&1; then
     bad "没有 dist/SwiftInstall-$norm-*.dmg（make dmg 可能用了别的 VERSION）"
   else
     app="dist/SwiftInstall.app"
-    echo "  ✓ $dmg（$(du -h "$dmg" | cut -f1)）"
+    size="$(wc -c < "$dmg" | tr -d ' ')"
+    if [ "$size" -lt 1048576 ]; then
+      bad "dmg 只有 $size 字节，疑似半成品或占位文件：$dmg"
+    else
+      echo "  ✓ $dmg（$(du -h "$dmg" | cut -f1)）"
+    fi
     plist="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo "")"
     if [ "$plist" = "$norm" ]; then
       echo "  ✓ Info.plist 版本 $plist"

@@ -18,7 +18,8 @@
 
 ## 2. 本地前置检查（自动）
 
-先跑一次干净环境演练（新建 clone → verify → simulate-release → preflight）：
+先跑一次干净环境演练（新建 clone → verify → simulate-release → preflight）。
+**注意：演练对象是已提交的 HEAD**——改完 `VERSION` 要先 commit 再演练，否则 clone 里还是旧版本：
 
 ```bash
 make rehearse VERSION_OVERRIDE=0.5.0

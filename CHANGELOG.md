@@ -12,7 +12,7 @@
 
 ### 新增
 
-- **干净环境演练（Round 26）**：`make rehearse` 在全新 clone 里跑 `verify → simulate-release → preflight`，实测三步全过；`simulate-release` 的 `git rev-parse` 增加无 `.git` 回退（源码包也能构建）。
+- **干净环境演练（Round 26）**：`make rehearse` 在全新 clone 里跑 `verify → simulate-release → preflight`，实测三步全过；`simulate-release` 的 `git rev-parse` 增加无 `.git` 回退（源码包也能构建）。QA 复核后补：演练打印 commit/分支与未提交改动警告、版本格式前置校验、preflight 支持 `SKIP_VERIFY=1`、dmg 增加 1 MB 下限。
 
 - **Windows 本地可验证部分（Round 22）**：`winget` 参数拼装抽成纯函数并加测试（list/install/uninstall、`--proxy` 追加、ID 永远作为单个参数）；补 `InstallID` 与「Windows 清单必须填 winget」的测试。真机运行时仍未验证。
 
