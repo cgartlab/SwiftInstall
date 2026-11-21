@@ -8,6 +8,7 @@
 
   /* ---------------- 基础工具 ---------------- */
   const $ = (s, r) => (r || document).querySelector(s);
+  const t = (window.sisI18n && window.sisI18n.t) || ((k) => k);
   const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
@@ -109,12 +110,12 @@
   /* ---------------- 路由 ---------------- */
   const ORDER = ["library", "discover", "scan", "decide", "health", "share"];
   const META = {
-    library: { t: "清单", s: () => `${S.packages.length} 个软件` },
-    discover: { t: "发现", s: () => `${S.catalogs.length} 份精选清单` },
-    scan: { t: "体检", s: () => "只做检查，不改动任何东西" },
-    decide: { t: "决策", s: () => "逐条决定要不要换" },
-    health: { t: "自检", s: () => "环境是否就绪" },
-    share: { t: "分享", s: () => "把清单变成一张图" },
+    library: { k: "meta.library", s: () => t("meta.library.sub", { n: S.packages.length }) },
+    discover: { k: "meta.discover", s: () => t("meta.discover.sub", { n: S.catalogs.length }) },
+    scan: { k: "meta.scan", s: () => t("meta.scan.sub") },
+    decide: { k: "meta.decide", s: () => t("meta.decide.sub") },
+    health: { k: "meta.health", s: () => t("meta.health.sub") },
+    share: { k: "meta.share", s: () => t("meta.share.sub") },
   };
 
   function go(view, dir) {
@@ -134,7 +135,7 @@
     if (view !== "library" && $("#detailCol") && !$("#detailCol").hidden) closeDetail();
     S.view = view;
     $$(".rail-item[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
-    $("#viewTitle").textContent = META[view].t;
+    $("#viewTitle").textContent = t(META[view].k);
     $("#viewSub").textContent = META[view].s();
     if (location.hash !== "#/" + view) history.replaceState(null, "", "#/" + view);
     moveIndicator();
@@ -249,21 +250,21 @@
     if (!S.packages.length) {
       // 首启：给出三步路径，而不是一句"去发现"。三步是真实顺序，所以用编号。
       host.innerHTML = `<div class="onboarding">
-        <h2 class="view-title">先花两分钟，把该装的挑出来</h2>
-        <p class="view-sub">不用先懂包管理器。三步走完，你会得到一份属于自己的软件清单。</p>
+        <h2 class="view-title">${t("onboarding.title")}</h2>
+        <p class="view-sub">${t("onboarding.sub")}</p>
         <ol class="steps">
           <li><span class="step-n">1</span>
-            <div><b>体检这台机器</b><span>看看已经装了什么、哪些有免费平替。只读，不改动任何东西。</span></div></li>
+            <div><b>${t("onboarding.s1.title")}</b><span>${t("onboarding.s1.body")}</span></div></li>
           <li><span class="step-n">2</span>
-            <div><b>挑一份清单</b><span>12 份精选，只收免费或开源、免费版够用的工具。</span></div></li>
+            <div><b>${t("onboarding.s2.title")}</b><span>${t("onboarding.s2.body")}</span></div></li>
           <li><span class="step-n">3</span>
-            <div><b>勾选并安装</b><span>回到这里勾选，一次装完；装完可以直接卸载不想要的。</span></div></li>
+            <div><b>${t("onboarding.s3.title")}</b><span>${t("onboarding.s3.body")}</span></div></li>
         </ol>
         <div class="listbar" style="padding-top:0">
-          <button class="btn btn-primary" id="goDiscover">去挑清单</button>
-          <button class="btn" id="goScan">先体检</button>
+          <button class="btn btn-primary" id="goDiscover">${t("onboarding.cta.pick")}</button>
+          <button class="btn" id="goScan">${t("onboarding.cta.scan")}</button>
           <span class="toolbar-spacer"></span>
-          <label class="btn btn-ghost" style="cursor:pointer">导入清单<input id="importOnboard" type="file" accept=".yaml,.yml,.txt" hidden></label>
+          <label class="btn btn-ghost" style="cursor:pointer">${t("action.import")}<input id="importOnboard" type="file" accept=".yaml,.yml,.txt" hidden></label>
         </div>
       </div>`;
       const b = $("#goDiscover");
@@ -279,7 +280,7 @@
 
     const list = visiblePackages();
     if (!list.length) {
-      host.innerHTML = `<div class="empty"><strong>没有匹配的软件</strong><p>换个关键词，或把筛选切回「全部」。</p></div>`;
+      host.innerHTML = `<div class="empty"><strong>${t("empty.noMatch.title")}</strong><p>${t("empty.noMatch.body")}</p></div>`;
       updateSelBar();
       return;
     }
@@ -303,7 +304,7 @@
             <span class="row-name">${esc(p.id)}</span>
             ${p.kind === "cask" || p.kind === "winget" ? `<span class="chip row-kind">${esc(KIND[p.kind])}</span>` : ""}
           </span>
-          <span class="pill ${on ? "pill-on" : "pill-off"}"><span class="dot"></span>${on ? "已安装" : "未安装"}</span>
+          <span class="pill ${on ? "pill-on" : "pill-off"}"><span class="dot"></span>${on ? t("status.installed") : t("status.missing")}</span>
         </div>`;
       });
       html += "</div>";
@@ -344,7 +345,7 @@
     const bar = $("#actionbar");
     if (bar) bar.classList.toggle("show", n > 0);
     const hint = $("#stHint");
-    if (hint) hint.textContent = n ? `已选 ${n} 个` : "";
+    if (hint) hint.textContent = n ? t("action.selected", { n }) : "";
   }
 
   /* ---------------- 详情（右侧并置列） ---------------- */
@@ -392,7 +393,7 @@
       <div class="drawer-body">
         <dl class="kv">
           <dt>安装方式</dt><dd>${esc(KIND[p.kind] || "自动")}</dd>
-          <dt>状态</dt><dd>${on ? "已安装" : "未安装"}</dd>
+          <dt>状态</dt><dd>${on ? t("status.installed") : t("status.missing")}</dd>
         </dl>
         <div id="detailInfo" class="view-sub">正在读取详情…</div>
       </div>
@@ -517,7 +518,7 @@
     if (!S.catalogs.length) {
       if (S.catalogsError) {
         grid.innerHTML = `<div class="empty">
-          <strong>清单加载失败</strong><p>${esc(S.catalogsError)}</p>
+          <strong>${t("empty.catalogsFailed.title")}</strong><p>${esc(S.catalogsError)}</p>
           <button class="btn" id="catRetry">重试</button></div>`;
         const r = $("#catRetry");
         if (r) r.onclick = () => { S.catalogsError = ""; S.catalogsLoaded = false; loadCatalogs(); };
@@ -529,8 +530,8 @@
         return;
       }
       grid.innerHTML = `<div class="empty">
-        <strong>这台机器上还没有可用的清单</strong>
-        <p>可以导入一份 YAML 清单，或检查当前系统的包管理器是否可用。</p>
+        <strong>${t("empty.catalogs.title")}</strong>
+        <p>${t("empty.catalogs.body")}</p>
         <label class="btn btn-primary" style="cursor:pointer">导入清单<input id="importEmpty" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>`;
       const f = $("#importEmpty");
@@ -601,8 +602,8 @@
         <span class="toolbar-spacer"></span>
         <label class="btn" style="cursor:pointer">导入清单<input id="importFile" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>
-      ${itemCount ? items : `<div class="empty"><strong>这份清单还没有条目</strong>
-        <p>清单文件里 items 为空。可以导入一份新的清单，或等它更新。</p>
+      ${itemCount ? items : `<div class="empty"><strong>${t("empty.catalogEmpty.title")}</strong>
+        <p>${t("empty.catalogEmpty.body")}</p>
         <label class="btn" style="cursor:pointer">导入清单<input id="importEmptyCat" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>`}`;
 
@@ -993,7 +994,7 @@
     if (!S.catalog) {
       if (!S.catalogId && S.catalogs.length) S.catalogId = S.catalogs[0].id;
       if (S.catalogId) await loadCatalog(S.catalogId);
-      if (!S.catalog) { host.innerHTML = `<div class="empty"><p>正在读取清单…</p></div>`; return; }
+      if (!S.catalog) { host.innerHTML = `<div class="empty"><p>${t("empty.loading")}</p></div>`; return; }
     }
     const c = S.catalog;
     const items = (c.items || []).slice(0, 14);
@@ -1206,45 +1207,45 @@
     drawerEl.innerHTML = `<div class="drawer-scrim" data-close></div>
       <aside class="drawer" role="dialog" aria-modal="true" aria-label="应用更新">
         <div class="drawer-head">
-          <div style="flex:1"><div class="drawer-title">应用更新</div>
-            <div class="view-sub">当前版本 v${esc(VERSION || "dev")}</div></div>
+          <div style="flex:1"><div class="drawer-title">${t("update.title")}</div>
+            <div class="view-sub">${t("update.current", { v: esc(VERSION || "dev") })}</div></div>
           <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
         <div class="drawer-body" id="updateBody">
-          <div class="view-sub">正在检查…</div>
+          <div class="view-sub">${t("update.checking")}</div>
         </div>
         <div class="drawer-foot">
           <button class="btn" data-close>关闭</button>
           <span class="toolbar-spacer"></span>
-          <button class="btn btn-primary" id="updateCheck">检查</button>
+          <button class="btn btn-primary" id="updateCheck">${t("update.check")}</button>
         </div></aside>`;
     document.body.appendChild(drawerEl);
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
 
     const body = $("#updateBody", drawerEl);
     const runCheck = async () => {
-      body.innerHTML = `<div class="view-sub">正在检查…</div>`;
+      body.innerHTML = `<div class="view-sub">${t("update.checking")}</div>`;
       try {
         const u = await api("/api/update");
         if (u.has_update) {
           body.innerHTML = `
             <div class="plan-item"><span class="plan-ic on">↑</span>
-              <div>有新版本 v${esc(String(u.latest || "").replace(/^v/, ""))}
+              <div>${t("update.hasNew", { v: esc(String(u.latest || "").replace(/^v/, "")) })}
                 <div class="plan-desc">发布 ${esc((u.published || "").slice(0, 10))}</div></div></div>
             ${u.notes ? `<p class="view-sub" style="white-space:pre-wrap">${esc(u.notes)}</p>` : ""}`;
           const cta = $("#updateCheck", drawerEl);
           if (cta && u.url) {
-            cta.textContent = "打开发布页";
+            cta.textContent = t("update.openRelease");
             cta.onclick = () => window.open(u.url, "_blank", "noopener");
           }
         } else {
           body.innerHTML = `<div class="plan-item"><span class="plan-ic on">✓</span>
-            <div>已是最新<div class="plan-desc">最新版本 v${esc(String(u.latest || VERSION || "?").replace(/^v/, ""))}</div></div></div>`;
+            <div>${t("update.uptodate")}<div class="plan-desc">${t("update.latest", { v: esc(String(u.latest || VERSION || "?").replace(/^v/, "")) })}</div></div></div>`;
         }
       } catch (e) {
-        body.innerHTML = `<div class="empty"><strong>检查失败</strong><p>${esc(e.message)}</p></div>`;
+        body.innerHTML = `<div class="empty"><strong>${t("update.failed")}</strong><p>${esc(e.message)}</p></div>`;
       }
     };
     $("#updateCheck", drawerEl).onclick = runCheck;
@@ -1260,8 +1261,8 @@
       <aside class="drawer" role="dialog" aria-modal="true" aria-label="版本与云端服务">
         <div class="drawer-head">
           <div style="flex:1">
-            <div class="drawer-title">${cloud ? "云端账号" : "免费版"}</div>
-            <div class="view-sub">${cloud ? "登录后获得云端增强" : "本地功能全部可用，不联网"}</div>
+            <div class="drawer-title">${cloud ? t("nav.login") : t("plan.title")}</div>
+            <div class="view-sub">${cloud ? t("plan.cloud.body") : t("plan.sub")}</div>
           </div>
           <button class="btn btn-ghost btn-icon" data-close aria-label="关闭">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -1269,30 +1270,30 @@
         </div>
         <div class="drawer-body">
           <div class="plan-item"><span class="plan-ic on">✓</span>
-            <div>本地核心功能
-              <div class="plan-desc">清单、发现、体检、决策、自检、分享；安装与卸载都在本机完成，数据不出机器。</div>
+            <div>${t("plan.local.title")}
+              <div class="plan-desc">${t("plan.local.body")}</div>
             </div>
           </div>
           <div class="plan-item"><span class="plan-ic off">–</span>
-            <div>云端增强<span class="chip" style="margin-left:var(--s-2)">尚未开放</span>
-              <div class="plan-desc">更细的评估数据、按人推荐的软件清单、跨设备同步。需要登录账号。</div>
+            <div>${t("plan.cloud.title")}<span class="chip" style="margin-left:var(--s-2)">${t("plan.cloud.tag")}</span>
+              <div class="plan-desc">${t("plan.cloud.body")}</div>
             </div>
           </div>
           <div class="plan-item"><span class="plan-ic on">↑</span>
-            <div>应用更新
-              <div class="plan-desc">检查 SwiftInstall 自身有没有新版本，不擅自下载替换。</div>
+            <div>${t("plan.update.title")}
+              <div class="plan-desc">${t("plan.update.body")}</div>
             </div>
           </div>
           <div class="plan-item"><span class="plan-ic off">–</span>
-            <div>团队与共享
-              <div class="plan-desc">把一份清单发给同事，对方用自己的机器体检后再决定。</div>
+            <div>${t("plan.team.title")}
+              <div class="plan-desc">${t("plan.team.body")}</div>
             </div>
           </div>
         </div>
         <div class="drawer-foot">
           <button class="btn" data-close>关闭</button>
           <span class="toolbar-spacer"></span>
-          <button class="btn btn-primary" id="planCta" ${cloud ? "" : "disabled"}>${cloud ? "登录" : "云端服务准备中"}</button>
+          <button class="btn btn-primary" id="planCta" ${cloud ? "" : "disabled"}>${cloud ? t("nav.login") : t("plan.cta.wait")}</button>
         </div></aside>`;
     document.body.appendChild(drawerEl);
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
@@ -1413,11 +1414,13 @@
   const VERSION = window.__SIS_VERSION__ || "";
   document.documentElement.dataset.host = HOST;
 
-  const HOST_LABEL = { native: "桌面版", web: "网页版", cloud: "云端" };
+  const HOST_LABEL = { native: t("host.native"), web: t("host.web"), cloud: t("host.cloud") };
   const hostEl = $("#stHost"), verEl = $("#stVersion"), planEl = $("#planLabel");
-  if (hostEl) hostEl.textContent = HOST_LABEL[HOST] || "本地";
+  if (hostEl) hostEl.textContent = HOST_LABEL[HOST] || t("host.web");
   if (verEl) verEl.textContent = VERSION ? "v" + VERSION : "";
   if (planEl) planEl.textContent = HOST === "cloud" ? "登录" : "免费版";
+
+  if (window.sisI18n) window.sisI18n.apply(document);
 
   const hashBody = (location.hash || "").replace(/^#\/?/, "");
   const hashParts = hashBody.split("/");
