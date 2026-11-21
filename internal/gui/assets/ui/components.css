@@ -748,6 +748,11 @@ kbd {
   --accent-ink: #1f5343;
   --accent-soft: #e8f0eb;
   --on-accent: #ffffff;
+  --danger: #a03a2e;
+  --danger-soft: #f6e9e6;
+  --warn: #7b5e16;
+  --warn-soft: #f5eddc;
+  --on-warn: #ffffff;
   color-scheme: light;
   /* color 是继承值，必须在这里重新解析，否则暗色下仍是浅色字。 */
   color: var(--ink);

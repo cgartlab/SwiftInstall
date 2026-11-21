@@ -27,6 +27,13 @@ PAIRS = [
     ("warn", "base"), ("warn", "surface"), ("warn", "warn-soft"),
 ]
 
+# 每套主题都必须具备这些令牌；改名或误删会让检查静默变少，所以显式断言。
+REQUIRED = {
+    "ink", "ink-2", "muted", "faint", "accent", "accent-ink",
+    "on-accent", "on-warn", "danger", "warn",
+    "base", "surface", "sunken", "accent-soft", "danger-soft", "warn-soft",
+}
+
 THEMES = {
     "light": ("tokens.css", ":root {"),
     "dark": ("tokens.css", ':root[data-theme="dark"] {'),
@@ -82,9 +89,14 @@ def main() -> int:
         if file not in sources:
             sources[file] = (UI / file).read_text(encoding="utf-8")
         colors = parse_block(sources[file], selector)
+        missing = sorted(REQUIRED - set(colors))
+        if missing:
+            failures.append(f"{theme}: 缺少令牌 " + ", ".join("--" + m for m in missing))
+            continue
         for fg, bg in PAIRS:
             if fg not in colors or bg not in colors:
-                continue  # 海报只覆盖部分令牌；实际用到的组合两边都在
+                failures.append(f"{theme}: 无法校验 --{fg} on --{bg}（令牌缺失）")
+                continue
             r = ratio(colors[fg], colors[bg])
             checked += 1
             if r < MIN_RATIO:
@@ -94,6 +106,10 @@ def main() -> int:
         print("\n对比度未达标：", file=sys.stderr)
         for f in failures:
             print("  ✗ " + f, file=sys.stderr)
+        return 1
+    expected = len(THEMES) * len(PAIRS)
+    if checked != expected:
+        print(f"\ncontrast: 只检查了 {checked} 对，应为 {expected} 对", file=sys.stderr)
         return 1
     print(f"\ncontrast: OK（{len(THEMES)} 套主题共 {checked} 对，全部 ≥ {MIN_RATIO}:1）")
     return 0
