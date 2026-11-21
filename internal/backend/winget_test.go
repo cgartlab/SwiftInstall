@@ -1,6 +1,7 @@
 package backend
 
 import (
+	"os/exec"
 	"reflect"
 	"testing"
 )
@@ -57,5 +58,17 @@ func TestWingetArgsKeepIDAsSingleArgument(t *testing.T) {
 		if !found {
 			t.Fatalf("ID 没有被当作单个参数保留：%v", args)
 		}
+	}
+}
+
+// 真实 exec.Command 的 argv：ID 必须是独立元素，不能整体拼成一个字符串。
+func TestWingetArgsReachExecAsSeparateArgv(t *testing.T) {
+	weird := `a b; c && d | e`
+	cmd := exec.Command("winget", wingetInstallArgs(weird, InstallOptions{})...)
+	if len(cmd.Args) != 8 {
+		t.Fatalf("argv 数量 = %d, want 8（程序名 + 7 个参数）：%v", len(cmd.Args), cmd.Args)
+	}
+	if cmd.Args[3] != weird {
+		t.Fatalf("argv[3] = %q, want %q", cmd.Args[3], weird)
 	}
 }

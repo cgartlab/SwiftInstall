@@ -9,6 +9,7 @@ import (
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
+	"runtime"
 )
 
 // fakeBackend implements backend.Backend plus backend.InstalledSetProvider so
@@ -100,6 +101,41 @@ func TestHandleRunRejectsBadInput(t *testing.T) {
 		testServer().handleRun(rec, httptest.NewRequest(http.MethodGet, url, nil))
 		if rec.Code != http.StatusBadRequest {
 			t.Errorf("%s: status = %d, want 400", url, rec.Code)
+		}
+	}
+}
+
+// 清单 JSON 必须带服务端按平台算好的 install_id，前端不再自己猜 brew/winget。
+func TestToollistJSONHasInstallID(t *testing.T) {
+	rec := httptest.NewRecorder()
+	testServer().handleToollist(rec, httptest.NewRequest(http.MethodGet, "/api/toollist?toollist=essentials", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	var cat struct {
+		Items []struct {
+			Brew      string `json:"brew"`
+			Winget    string `json:"winget"`
+			InstallID string `json:"install_id"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &cat); err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(cat.Items) == 0 {
+		t.Fatal("清单为空")
+	}
+	for _, it := range cat.Items {
+		want := it.Brew
+		if runtime.GOOS == "windows" {
+			if it.Winget != "" {
+				want = it.Winget
+			}
+		} else if want == "" {
+			want = it.Winget
+		}
+		if it.InstallID != want {
+			t.Fatalf("install_id = %q，期望 %q（brew=%q winget=%q）", it.InstallID, want, it.Brew, it.Winget)
 		}
 	}
 }

@@ -35,13 +35,27 @@ type Item struct {
 	Maintenance string `yaml:"maintenance" json:"maintenance,omitempty"`
 	// Privacy 数据去向：""（未填）| local-only | telemetry-opt-in | cloud-required。
 	Privacy string `yaml:"privacy" json:"privacy,omitempty"`
+	// InstallIDValue 是服务端按当前平台填好的安装标识（只出现在 JSON，不写回 YAML）。
+	InstallIDValue string `yaml:"-" json:"install_id,omitempty"`
 }
 
-// InstallID returns the package-manager id used when saving a toollist as an
-// install preset. macOS catalogs use brew, Windows catalogs use winget.
-func (it Item) InstallID() string {
-	if it.Brew != "" && it.Brew != "homebrew" {
-		return it.Brew
+// InstallIDFor returns the package-manager id to use on goos when saving a
+// toollist as an install preset. Platform matters: an item may carry both a
+// brew token and a winget id (imported catalogs without a platform are visible
+// everywhere), and handing a brew token to winget would always fail.
+func (it Item) InstallIDFor(goos string) string {
+	brew := it.Brew
+	if brew == "homebrew" {
+		brew = ""
+	}
+	if goos == "windows" {
+		if it.Winget != "" {
+			return it.Winget
+		}
+		return brew
+	}
+	if brew != "" {
+		return brew
 	}
 	return it.Winget
 }

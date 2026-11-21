@@ -620,10 +620,10 @@
 
   async function saveAsPreset(c) {
     try {
+      // install_id 由服务端按当前平台算好（Windows 优先 winget），前端不再自己猜。
       const packages = (c.items || []).map((it) => ({
-        id: it.install_id || it.brew || it.winget || it.name,
+        id: it.install_id || it.name,
         category: it.category || "",
-        kind: it.brew ? "" : "",
       })).filter((p) => p.id);
       const r = await api("/api/preset?action=save", {
         method: "POST",

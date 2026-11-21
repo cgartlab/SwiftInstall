@@ -601,7 +601,18 @@ func (s *server) handleToollist(w http.ResponseWriter, r *http.Request) {
 		writeCatalogError(w, id, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, cat)
+	writeJSON(w, http.StatusOK, withInstallIDs(cat, runtime.GOOS))
+}
+
+// withInstallIDs 返回一份副本，给每个条目填上当前平台的 install_id。
+// 前端"设为安装清单"直接用它，不再自己猜 brew/winget。
+func withInstallIDs(cat *toollist.Catalog, goos string) *toollist.Catalog {
+	out := *cat
+	out.Items = append([]toollist.Item(nil), cat.Items...)
+	for i := range out.Items {
+		out.Items[i].InstallIDValue = out.Items[i].InstallIDFor(goos)
+	}
+	return &out
 }
 
 // handleToollistExport streams a toollist as a shareable YAML file.
