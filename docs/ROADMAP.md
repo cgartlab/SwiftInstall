@@ -112,7 +112,7 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 公开清单页（SEO：`XX 的免费软件清单`）、分享图、社区纠错入口、版本更新日志订阅。
 
 **进度（Round 10）**：`sis toollist site` 生成 13 份清单的静态页（索引 + 每份一页，无 JS、无外部资源），
-输出到 `docs/catalog/`，每页有独立 title/description。**未做**：分享图、部署配置、英文版。**已补（Round 11）**：sitemap / feed / OG / 跨清单推荐。**分享图（Round 12）**：`--og-image` 生成 1200×630 PNG。
+输出到 `docs/catalog/`，每页有独立 title/description。**未做**：分享图、部署配置、英文版。**已补（Round 11）**：sitemap / feed / OG / 跨清单推荐。**分享图（Round 12）**：`--og-image` 生成 1200×630 PNG。**收尾（Round 13）**：robots.txt / 404.html，`make site` 固化参数。
 
 ---
 

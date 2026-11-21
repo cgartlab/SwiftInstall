@@ -37,9 +37,9 @@ func TestGenerate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// index + 1 页 + feed.xml
-	if len(files) != 3 {
-		t.Fatalf("应生成 index + 1 页 + feed，got %v", files)
+	// index + 1 页 + feed + robots + 404
+	if len(files) != 5 {
+		t.Fatalf("应生成 index + 1 页 + feed + robots + 404，got %v", files)
 	}
 	index, err := os.ReadFile(filepath.Join(dir, "index.html"))
 	if err != nil {
@@ -106,9 +106,9 @@ func TestGenerateHandlesCollision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// index + 2 页 + feed.xml
-	if len(files) != 4 {
-		t.Fatalf("应生成 index + 2 页 + feed，got %v", files)
+	// index + 2 页 + feed + robots + 404
+	if len(files) != 6 {
+		t.Fatalf("应生成 index + 2 页 + feed + robots + 404，got %v", files)
 	}
 	seen := map[string]bool{}
 	for _, f := range files {
@@ -219,5 +219,26 @@ func TestGenerateEscapesXML(t *testing.T) {
 		if !strings.Contains(string(raw), "&lt;&amp;&gt;") {
 			t.Fatalf("%s 应含转义文本: %s", name, raw)
 		}
+	}
+}
+
+func TestGenerateRobotsAnd404(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Generate(sample(), Options{OutDir: dir, BaseURL: "https://example.com/catalog"}); err != nil {
+		t.Fatal(err)
+	}
+	robots, err := os.ReadFile(filepath.Join(dir, "robots.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(robots), "Sitemap: https://example.com/catalog/sitemap.xml") {
+		t.Fatalf("robots 缺少 sitemap: %s", robots)
+	}
+	nf, err := os.ReadFile(filepath.Join(dir, "404.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(nf), "页面不存在") || !strings.Contains(string(nf), "index.html") {
+		t.Fatalf("404 页内容不对: %s", nf)
 	}
 }

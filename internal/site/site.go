@@ -107,6 +107,16 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 		return written, err
 	}
 	written = append(written, filepath.Join(opt.OutDir, "feed.xml"))
+
+	if err := renderRobots(opt); err != nil {
+		return written, err
+	}
+	written = append(written, filepath.Join(opt.OutDir, "robots.txt"))
+
+	if err := render404(opt); err != nil {
+		return written, err
+	}
+	written = append(written, filepath.Join(opt.OutDir, "404.html"))
 	return written, nil
 }
 
@@ -307,6 +317,8 @@ p{margin:8px 0}
 .role{color:var(--muted);font-size:14px}
 .badge{background:var(--accent-soft);color:var(--accent);font-size:12px;padding:1px 8px;border-radius:999px}
 .items p{color:var(--muted);font-size:14px;margin:4px 0 0}
+.btn{display:inline-block;background:var(--accent);color:#fff;padding:10px 18px;border-radius:10px;font-size:15px}
+.btn:hover{text-decoration:none;opacity:.92}
 .also{font-size:13px!important}
 .also a{margin-right:2px}
 .eq{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
@@ -418,4 +430,25 @@ func writeFile(path, content string) error {
 		return fmt.Errorf("%s 是符号链接，拒绝写入", path)
 	}
 	return os.WriteFile(path, []byte(content), 0o644)
+}
+
+// renderRobots 生成 robots.txt：始终允许抓取；有 BaseURL 时带上 sitemap 地址。
+func renderRobots(opt Options) error {
+	var b strings.Builder
+	b.WriteString("User-agent: *\nAllow: /\n")
+	if opt.BaseURL != "" {
+		fmt.Fprintf(&b, "\nSitemap: %s/sitemap.xml\n", strings.TrimRight(opt.BaseURL, "/"))
+	}
+	return writeFile(filepath.Join(opt.OutDir, "robots.txt"), b.String())
+}
+
+// render404 生成静态 404 页（GitHub Pages / Cloudflare Pages 都会用它）。
+func render404(opt Options) error {
+	var b strings.Builder
+	b.WriteString(pageHead("页面不存在 · "+opt.Title, "这个地址没有对应的清单页。", opt, ""))
+	b.WriteString(`<header><h1>页面不存在</h1>`)
+	b.WriteString(`<p class="lead">链接可能过期了，或者清单被重命名。</p></header>`)
+	b.WriteString(`<p><a class="btn" href="index.html">回到全部清单</a></p>`)
+	b.WriteString(pageFoot(opt))
+	return writeFile(filepath.Join(opt.OutDir, "404.html"), b.String())
 }

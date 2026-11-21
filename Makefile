@@ -37,12 +37,15 @@ verify-release:
 	@if [ -z "$(TAG)" ]; then echo '用法: make verify-release TAG=v0.4.1'; exit 2; fi
 	./scripts/verify-release.sh "$(TAG)" --download
 
+# 生成公开清单站。带 base-url 与固定日期，避免抹掉 canonical / 产物跨日 diff。
+BASE_URL ?= https://cgartlab.com/catalog
+SITE_NOW ?= $(shell date +%F)
 site:
-	go run ./cmd/sis toollist site --out docs/catalog
+	go run ./cmd/sis toollist site --out docs/catalog --base-url "$(BASE_URL)" --now "$(SITE_NOW)"
 
 site-og:
 	@if [ -z "$(CHROME)" ]; then echo '用法: make site-og CHROME=/path/to/chrome'; exit 2; fi
-	go run ./cmd/sis toollist site --out docs/catalog --base-url https://cgartlab.com/catalog --og-image --chrome "$(CHROME)"
+	go run ./cmd/sis toollist site --out docs/catalog --base-url "$(BASE_URL)" --now "$(SITE_NOW)" --og-image --chrome "$(CHROME)"
 
 tokens:
 	go run ./cmd/sis toollist tokens
