@@ -135,7 +135,10 @@
     }
     if (view !== "library" && $("#detailCol") && !$("#detailCol").hidden) closeDetail();
     S.view = view;
-    $$(".rail-item[data-view]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === view)));
+    $$(".rail-item[data-view]").forEach((b) => {
+      if (b.dataset.view === view) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
     $("#viewTitle").textContent = t(META[view].k);
     $("#viewSub").textContent = META[view].s();
     if (location.hash !== "#/" + view) history.replaceState(null, "", "#/" + view);
@@ -144,7 +147,7 @@
   }
 
   function moveIndicator() {
-    const active = $('.rail-item[aria-selected="true"]');
+    const active = $('.rail-item[aria-current="page"]');
     const ind = $("#railIndicator");
     if (!active || !ind) return;
     const r = active.getBoundingClientRect();
@@ -331,11 +334,11 @@
       cb.onclick = (e) => e.stopPropagation();
       // 官网是行内的独立链接：点它不能顺带打开详情。
       $$(".row-site", row).forEach((a) => (a.onclick = (e) => e.stopPropagation()));
-      row.onclick = () => openDetail(id);
+      row.onclick = () => openDetail(id, false);
       row.onkeydown = (e) => {
         // 行内的官网链接/复选框有自己的键盘行为；只有焦点在行本身时才打开详情。
         if (e.target !== row) return;
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(id); }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(id, true); }
       };
     });
     updateSelBar();
@@ -356,8 +359,29 @@
 
   /* ---------------- 详情（右侧并置列） ---------------- */
   let drawerEl = null;
+  let drawerReturnFocus = null;
+
+  // 抽屉是 aria-modal 对话框：打开时把焦点移进去，关闭时还给来源，Tab 不跑出抽屉。
+  function mountDrawer() {
+    document.body.appendChild(drawerEl);
+    drawerReturnFocus = document.activeElement;
+    const first = drawerEl.querySelector("input:not([type=hidden]), button, a[href]");
+    if (first) first.focus();
+    drawerEl.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab" || !drawerEl) return;
+      const items = Array.from(drawerEl.querySelectorAll("button, input, select, textarea, a[href]"))
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!items.length) return;
+      const firstEl = items[0], lastEl = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+    });
+  }
+
   function closeDrawer() {
     if (drawerEl) { drawerEl.remove(); drawerEl = null; }
+    if (drawerReturnFocus && drawerReturnFocus.isConnected) drawerReturnFocus.focus();
+    drawerReturnFocus = null;
   }
 
   // 只显示域名，用户能一眼看出是不是官方站点。
@@ -365,9 +389,12 @@
     try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; }
   }
 
+  let detailReturnFocus = null;
+
   function closeDetail() {
     const col = $("#detailCol");
     if (!col) return;
+    const hadFocusInside = !!(document.activeElement && col.contains(document.activeElement));
     S.detailId = "";
     col.hidden = true;
     col.innerHTML = "";
@@ -376,11 +403,14 @@
     const sel = $('.row[aria-current="true"]');
     if (sel) sel.removeAttribute("aria-current");
     if (location.hash.indexOf("#/library/") === 0) history.replaceState(null, "", "#/library");
+    if (hadFocusInside && detailReturnFocus && detailReturnFocus.isConnected) detailReturnFocus.focus();
+    detailReturnFocus = null;
   }
 
-  async function openDetail(id) {
+  async function openDetail(id, focusInto) {
     const col = $("#detailCol");
     if (!col) return;
+    detailReturnFocus = document.activeElement;
     const p = S.packages.find((x) => x.id === id) || { id };
     // 官网来自清单本身，离线可用；不依赖 /api/info 的 Homebrew 查询。
     const item = (S.catalog && S.catalog.items || []).find(
@@ -420,6 +450,10 @@
       </div>`;
 
     $$("[data-close]", col).forEach((b) => (b.onclick = closeDetail));
+    if (focusInto) {
+      const close = $("[data-close]", col);
+      if (close) close.focus();
+    }
     const act = $("#detailAct", col);
     act.onclick = () => { closeDetail(); run(S.installed[id] ? "uninstall" : "install", [id]); };
     if (location.hash !== "#/library/" + id) history.replaceState(null, "", "#/library/" + id);
@@ -558,7 +592,7 @@
       return;
     }
     grid.innerHTML = S.catalogs.map((c) => `
-      <button class="cat-card" data-cat="${esc(c.id)}" aria-selected="${String(c.id === S.catalogId)}">
+      <button class="cat-card" data-cat="${esc(c.id)}" aria-pressed="${String(c.id === S.catalogId)}">
         <span class="cat-title">${esc(c.title)}</span>
         <span class="cat-meta num">${esc(t("discover.cardMeta", { n: c.items, m: c.equivalences }) + (c.stale ? t("discover.cardStale", { n: c.stale }) : ""))}</span>
       </button>`).join("");
@@ -1257,7 +1291,7 @@
         </div>
         <div class="drawer-foot"><button class="btn" data-close>${t("common.cancel")}</button><span class="toolbar-spacer"></span>
           <button class="btn btn-primary" id="llmSave">${t("common.save")}</button></div></aside>`;
-    document.body.appendChild(drawerEl);
+    mountDrawer();
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
     $("#llmSave", drawerEl).onclick = async () => {
       const body = {
@@ -1294,7 +1328,7 @@
           <span class="toolbar-spacer"></span>
           <button class="btn btn-primary" id="updateCheck">${t("update.check")}</button>
         </div></aside>`;
-    document.body.appendChild(drawerEl);
+    mountDrawer();
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
 
     const body = $("#updateBody", drawerEl);
@@ -1368,7 +1402,7 @@
           <span class="toolbar-spacer"></span>
           <button class="btn btn-primary" id="planCta" ${cloud ? "" : "disabled"}>${cloud ? t("nav.login") : t("plan.cta.wait")}</button>
         </div></aside>`;
-    document.body.appendChild(drawerEl);
+    mountDrawer();
     $$("[data-close]", drawerEl).forEach((b) => (b.onclick = closeDrawer));
     const cta = $("#planCta", drawerEl);
     cta.onclick = () => toast(t("toast.cloudNotReady"));
@@ -1418,7 +1452,7 @@
           const cb = $('input[type="checkbox"]', rows[idx]);
           cb.checked = !cb.checked; cb.dispatchEvent(new Event("change"));
           return;
-        } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); rows[idx].click(); return; }
+        } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); openDetail(rows[idx].dataset.id, true); return; }
         else return;
         rows.forEach((r, i) => r.classList.toggle("kb", i === idx));
         if (rows[idx]) rows[idx].scrollIntoView({ block: "nearest" });

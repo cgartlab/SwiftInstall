@@ -59,6 +59,8 @@
 
 ### 修复
 
+- **键盘与无障碍（Round 35）**：抽屉打开时移入焦点、Tab 在抽屉内循环、关闭归还焦点；键盘打开详情时焦点进入关闭按钮、关闭后还给原行；侧栏与清单卡的无效 `aria-selected` 改为 `aria-current` / `aria-pressed`。
+
 - **六视图截图巡检（Round 34）**：六视图 × 1280、关键视图 × 900、三视图英文逐张核对，未发现布局溢出或英文残留；修自检页「299 项」的口径含糊——拆成「252 条软件 · 47 组平替」，`/api/health` 增加 `apps`/`equivalences` 字段。QA 复核后修 375px 横向溢出（底栏、筛选条、自检按钮重新排版），并把 `/api/health` 写进 JSON 契约。
 
 - **改动后重跑干净环境演练（Round 33）**：`make rehearse` 在新 clone 中跑通 verify → simulate-release → preflight 七项；`docs-stats` 与 STATUS 一致；官网链接复检 0 死链、0 可疑（19 个因网络超时记为未核实）。QA 复核后修：站点过期与生成失败改为阻塞 preflight、链接检查纳入平替官网、STATUS 的 dmg 体积与平替口径对齐。

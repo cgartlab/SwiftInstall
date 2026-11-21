@@ -105,7 +105,7 @@ a:hover { text-decoration: underline; }
   transition: background var(--t-1) var(--ease-out), color var(--t-1) var(--ease-out);
 }
 .rail-item:hover { background: var(--sunken); color: var(--ink); }
-.rail-item[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.rail-item[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .rail-item svg { width: 16px; height: 16px; flex: none; }
 .rail-item .kbd-hint {
   margin-left: auto;
@@ -633,7 +633,7 @@ kbd {
   transition: border-color var(--t-1) var(--ease-out), background var(--t-1) var(--ease-out);
 }
 .cat-card:hover { border-color: var(--line-strong); background: var(--sunken); }
-.cat-card[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.cat-card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .cat-title { font-size: var(--fs-l); font-weight: 600; }
 .cat-meta { font-size: var(--fs-s); color: var(--muted); }
 

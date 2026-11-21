@@ -26,37 +26,37 @@
   <!-- ============ 侧栏 ============ -->
   <nav class="rail" aria-label="主导航" data-i18n-title="nav.rail">
     <span class="rail-indicator" id="railIndicator"></span>
-    <button class="rail-item" data-view="library" aria-selected="true">
+    <button class="rail-item" data-view="library" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
       <span data-i18n="nav.library">清单</span><span class="kbd-hint">1</span>
     </button>
-    <button class="rail-item" data-view="discover" aria-selected="false">
+    <button class="rail-item" data-view="discover" >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <span data-i18n="nav.discover">发现</span><span class="kbd-hint">2</span>
     </button>
-    <button class="rail-item" data-view="scan" aria-selected="false">
+    <button class="rail-item" data-view="scan" >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
       <span data-i18n="nav.scan">体检</span><span class="kbd-hint">3</span>
     </button>
-    <button class="rail-item" data-view="decide" aria-selected="false">
+    <button class="rail-item" data-view="decide" >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M9 20h10a2 2 0 0 0 2-2V6"/></svg>
       <span data-i18n="nav.decide">决策</span><span class="kbd-hint">4</span>
     </button>
-    <button class="rail-item" data-view="health" aria-selected="false">
+    <button class="rail-item" data-view="health" >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
       <span data-i18n="nav.health">自检</span><span class="kbd-hint">5</span>
     </button>
-    <button class="rail-item" data-view="share" aria-selected="false">
+    <button class="rail-item" data-view="share" >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>
       <span data-i18n="nav.share">分享</span><span class="kbd-hint">6</span>
     </button>
     <span class="rail-sep"></span>
     <div class="rail-foot">
-      <button class="rail-item" id="planBtn" aria-selected="false">
+      <button class="rail-item" id="planBtn" >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>
         <span id="planLabel" data-i18n="nav.plan">免费版</span>
       </button>
-      <button class="rail-item" id="settingsBtn" aria-selected="false">
+      <button class="rail-item" id="settingsBtn" >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         <span data-i18n="nav.settings">设置</span>
       </button>
