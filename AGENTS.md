@@ -59,6 +59,7 @@ internal/
   desktop/        Native window (Wails v2 + system WebKit). Only window/menu glue;
                   build tag `desktop`, stub elsewhere so Linux/Windows CI needs no GTK
   tui/            Interactive terminal UI (bubbletea/lipgloss)
+  site/           Static HTML generator for public toollists (no JS, no external assets)
   preset/         Named manifest presets (save/list/load/delete) — the only persistence sis keeps
   ui/             Renderer interface + terminal | json | silent implementations
 ```

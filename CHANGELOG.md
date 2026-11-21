@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- **静态清单站（Round 10）**：新增 `sis toollist site --out docs/catalog`，把 13 份清单渲染成无 JS、无外部资源的静态 HTML（索引页 + 每份清单页，含分类分组、许可徽标、可折叠的迁移指导），单页 7–19 KB，可直接放 GitHub Pages 或本地打开。生成器带转义测试。
+
+
 - **迁移指导质量闸门 + Windows 侧补齐（Round 09）**：新增 `sis toollist lint --all`，检查 `data_fidelity` 是否短到说不清（<90 字为错误）以及是否使用「基本兼容/需核对」这类空话。Windows 侧 3 组升级到 286–297 字（RAR 不能造、PSD 图层丢失、密码库附件与通行密钥丢失），新增 Beyond Compare→WinMerge、Acrobat→SumatraPDF、Evernote→Joplin、EndNote→JabRef、Office→LibreOffice 五组平替；Windows 8 组平替均为 286–297 字的迁移说明。
 
 

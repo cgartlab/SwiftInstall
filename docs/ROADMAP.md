@@ -107,8 +107,12 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 `windows-essentials` 19 → 52 条（Round 07 到 33、Round 08 到 52），新增条目全部先核验后写入；`toollist verify` 增加重复标识检查；Windows 侧 8 组平替全部带 150 字以上的迁移说明（Round 09）；`GOOS=windows` 编译通过。
 **未验证**：没有 Windows 机器，`winget install`、Windows 上的 GUI、原生窗口都未实测。
 
-### P5 · 增长（持续）
+### P5 · 增长（持续）· 进行中
+
 公开清单页（SEO：`XX 的免费软件清单`）、分享图、社区纠错入口、版本更新日志订阅。
+
+**进度（Round 10）**：`sis toollist site` 生成 13 份清单的静态页（索引 + 每份一页，无 JS、无外部资源），
+输出到 `docs/catalog/`，每页有独立 title/description。**未做**：分享图、部署配置、交叉推荐、英文版。
 
 ---
 

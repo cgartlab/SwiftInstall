@@ -65,6 +65,7 @@ func newToollistCmd() *cobra.Command {
 	cmd.AddCommand(newToollistVerifyCmd())
 	cmd.AddCommand(newToollistTokensCmd())
 	cmd.AddCommand(newToollistLintCmd())
+	cmd.AddCommand(newToollistSiteCmd())
 	return cmd
 }
 

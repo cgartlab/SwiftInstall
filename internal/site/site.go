@@ -1,0 +1,217 @@
+// Package site 把内置清单渲染成不依赖 JS 的静态 HTML，用于分享与 SEO。
+package site
+
+import (
+	"fmt"
+	"html/template"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/cgartlab/SwiftInstall/internal/toollist"
+)
+
+// catalogPage 是索引页上的一张卡片。
+type catalogPage struct {
+	ID, Title, Audience, Platform string
+	Items, Equivs, Playbooks      int
+	Updated                       string
+}
+
+// Options 控制生成的站点内容。
+type Options struct {
+	OutDir  string
+	Title   string
+	RepoURL string
+	Now     time.Time
+}
+
+// Generate 为每份清单生成一页，外加一个索引页。
+func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
+	if opt.OutDir == "" {
+		return nil, fmt.Errorf("缺少输出目录")
+	}
+	if opt.Title == "" {
+		opt.Title = "SwiftInstall 软件清单"
+	}
+	if opt.RepoURL == "" {
+		opt.RepoURL = "https://github.com/cgartlab/SwiftInstall"
+	}
+	if opt.Now.IsZero() {
+		opt.Now = time.Now()
+	}
+	if err := os.MkdirAll(opt.OutDir, 0o755); err != nil {
+		return nil, err
+	}
+
+	var pages []catalogPage
+	var written []string
+
+	for _, c := range catalogs {
+		if c == nil {
+			continue
+		}
+		files, err := renderCatalog(c, opt)
+		if err != nil {
+			return written, err
+		}
+		written = append(written, files...)
+		pages = append(pages, catalogPage{
+			ID: c.ID, Title: c.Title, Audience: c.Audience, Platform: c.Platform,
+			Items: len(c.Items), Equivs: len(c.Equivalences), Playbooks: countPlaybooks(c),
+			Updated: c.Updated,
+		})
+	}
+
+	sort.Slice(pages, func(i, j int) bool { return pages[i].Items > pages[j].Items })
+	if err := renderIndex(pages, opt); err != nil {
+		return written, err
+	}
+	written = append(written, filepath.Join(opt.OutDir, "index.html"))
+	return written, nil
+}
+
+func countPlaybooks(c *toollist.Catalog) int {
+	n := 0
+	for i := range c.Equivalences {
+		if c.Equivalences[i].Playbook != nil {
+			n++
+		}
+	}
+	return n
+}
+
+func renderIndex(pages []catalogPage, opt Options) error {
+	var b strings.Builder
+	b.WriteString(pageHead(opt.Title, "免费与开源的软件清单，逐条说明为什么值得装。"))
+	b.WriteString(`<header><h1>` + template.HTMLEscapeString(opt.Title) + `</h1>`)
+	b.WriteString(`<p class="lead">只收免费 / 开源、免费版够用的工具，每条写清推荐理由与核验日期；平替带迁移指导。</p></header>`)
+	b.WriteString(`<ul class="cards">`)
+	for _, p := range pages {
+		plat := "macOS"
+		if p.Platform == "windows" {
+			plat = "Windows"
+		}
+		fmt.Fprintf(&b, `<li><a href="%s.html"><strong>%s</strong>
+<span class="meta">%s · %d 个软件 · %d 组平替</span>
+<span class="sub">%s</span></a></li>`,
+			template.HTMLEscapeString(p.ID), template.HTMLEscapeString(p.Title),
+			plat, p.Items, p.Equivs, template.HTMLEscapeString(p.Audience))
+	}
+	b.WriteString(`</ul>`)
+	b.WriteString(pageFoot(opt))
+	return os.WriteFile(filepath.Join(opt.OutDir, "index.html"), []byte(b.String()), 0o644)
+}
+
+func renderCatalog(c *toollist.Catalog, opt Options) ([]string, error) {
+	var b strings.Builder
+	desc := c.Audience + "，只有免费或开源、免费版够用的工具。"
+	b.WriteString(pageHead(c.Title, desc))
+	fmt.Fprintf(&b, `<header><p class="crumb"><a href="index.html">%s</a></p><h1>%s</h1>`,
+		template.HTMLEscapeString(opt.Title), template.HTMLEscapeString(c.Title))
+	fmt.Fprintf(&b, `<p class="lead">%s</p><p class="meta">%d 个软件 · %d 组平替 · 更新于 %s</p></header>`,
+		template.HTMLEscapeString(c.Audience), len(c.Items), len(c.Equivalences), template.HTMLEscapeString(c.Updated))
+
+	// 按 category 分组，保持原有顺序
+	order := []string{}
+	groups := map[string][]*toollist.Item{}
+	for i := range c.Items {
+		it := &c.Items[i]
+		if _, ok := groups[it.Category]; !ok {
+			order = append(order, it.Category)
+		}
+		groups[it.Category] = append(groups[it.Category], it)
+	}
+	for _, cat := range order {
+		name := cat
+		if name == "" {
+			name = "其他"
+		}
+		fmt.Fprintf(&b, `<h2>%s</h2><ul class="items">`, template.HTMLEscapeString(name))
+		for _, it := range groups[cat] {
+			badge := licenseBadge(it.License)
+			fmt.Fprintf(&b, `<li><div class="row"><strong>%s</strong><span class="role">%s</span>%s</div>
+<p>%s</p></li>`,
+				template.HTMLEscapeString(it.Name), template.HTMLEscapeString(it.Role), badge,
+				template.HTMLEscapeString(it.Why))
+		}
+		b.WriteString(`</ul>`)
+	}
+
+	if len(c.Equivalences) > 0 {
+		b.WriteString(`<h2>平替与迁移</h2>`)
+		for i := range c.Equivalences {
+			eq := &c.Equivalences[i]
+			fmt.Fprintf(&b, `<details class="eq"><summary><strong>%s</strong> → <strong>%s</strong><span class="meta">%s</span></summary>`,
+				template.HTMLEscapeString(strings.Join(eq.From, " / ")),
+				template.HTMLEscapeString(eq.To.Name),
+				template.HTMLEscapeString(eq.Why))
+			if pb := eq.Playbook; pb != nil {
+				fmt.Fprintf(&b, `<p class="fid"><b>迁移时会怎样：</b>%s</p><ol>`, template.HTMLEscapeString(pb.DataFidelity))
+				for _, st := range pb.Steps {
+					fmt.Fprintf(&b, `<li><b>%s</b> %s</li>`, template.HTMLEscapeString(st.Title), template.HTMLEscapeString(st.Detail))
+				}
+				b.WriteString(`</ol>`)
+			}
+			b.WriteString(`</details>`)
+		}
+	}
+
+	b.WriteString(pageFoot(opt))
+	path := filepath.Join(opt.OutDir, c.ID+".html")
+	return []string{path}, os.WriteFile(path, []byte(b.String()), 0o644)
+}
+
+func licenseBadge(l string) string {
+	label := map[string]string{"oss": "开源", "free": "免费", "freemium": "免费版够用"}[l]
+	if label == "" {
+		return ""
+	}
+	return `<span class="badge">` + label + `</span>`
+}
+
+func pageHead(title, desc string) string {
+	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>` + template.HTMLEscapeString(title) + `</title>
+<meta name="description" content="` + template.HTMLEscapeString(desc) + `">
+<style>` + pageCSS + `</style></head><body><main>`
+}
+
+func pageFoot(opt Options) string {
+	return `</main><footer><p>由 SwiftInstall 生成 · ` + opt.Now.Format("2006-01-02") +
+		` · <a href="` + template.HTMLEscapeString(opt.RepoURL) + `">源码与清单</a></p>
+<p class="meta">清单只收免费或开源、免费版够用的工具；推荐理由与核验日期随条目给出。</p></footer></body></html>`
+}
+
+const pageCSS = `
+:root{--bg:#f8f5f0;--surface:#fffdf9;--ink:#26231f;--muted:#6f6a62;--line:#e5dfd5;--accent:#4f7355;--accent-soft:#e6efe7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:56px 24px 40px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:32px;line-height:1.25;margin:8px 0 12px;letter-spacing:-.01em}
+h2{font-size:19px;margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+p{margin:8px 0}
+.lead{color:var(--muted);font-size:17px}
+.meta{color:var(--muted);font-size:13px}
+.crumb{font-size:13px}
+.cards{list-style:none;padding:0;display:grid;gap:12px}
+.cards li a{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.cards .meta,.cards .sub{display:block}
+.cards .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.items{list-style:none;padding:0}
+.items li{padding:12px 0;border-bottom:1px solid var(--line)}
+.items .row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.role{color:var(--muted);font-size:14px}
+.badge{background:var(--accent-soft);color:var(--accent);font-size:12px;padding:1px 8px;border-radius:999px}
+.items p{color:var(--muted);font-size:14px;margin:4px 0 0}
+.eq{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+.eq summary{cursor:pointer}
+.eq summary .meta{margin-left:8px}
+.fid{font-size:14px}
+footer{max-width:760px;margin:0 auto;padding:24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+`

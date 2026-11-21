@@ -9,7 +9,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli dmg tokens verify-release clean
+.PHONY: app cli dmg site tokens verify-release clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -36,6 +36,9 @@ dmg: app
 verify-release:
 	@if [ -z "$(TAG)" ]; then echo '用法: make verify-release TAG=v0.4.1'; exit 2; fi
 	./scripts/verify-release.sh "$(TAG)" --download
+
+site:
+	go run ./cmd/sis toollist site --out docs/catalog
 
 tokens:
 	go run ./cmd/sis toollist tokens
