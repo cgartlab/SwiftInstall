@@ -1,45 +1,77 @@
-# 发布就绪清单（Release Readiness）
+# 发布清单（未签名开源版）
 
-> 目的：在提交/发布前，用可核验的证据确认"这个本地版本可以发"。最后更新：2026-11-16（版本 0.4.0）。
+> 目标：把"本地能验证的"和"必须人工确认的"分开，避免发布时才发现缺口。
+> 配套脚本：`scripts/preflight-release.sh <version>`、`scripts/verify-release.sh <tag> --download`
 
-## 一、当前状态
+## 0. 前置
 
-- 版本：`VERSION = 0.4.0`，与 `CHANGELOG.md` 的 `## [0.4.0] - 2026-11-16` 一致；`Unreleased` 为空。
-- **尚未提交**：改动仍在本地工作区（这是唯一未完成项，需作者授权提交/开 PR）。
-- 安装脚本：`install.sh` / `install.ps1` 仓库指向 `cgartlab/SwiftInstall`，支持 `SIS_VERSION` / `SIS_MIRROR`，macOS 自动检测架构、可回退 `~/bin`。
+- [ ] 用户明确授权推送 tag（本仓库约定：远程写操作必须逐次授权）。
+- [ ] 工作区干净：`git status --short` 为空。
+- [ ] 在 `feat/p1-content`（或已合并到 `main`）的最新提交上操作。
 
-## 二、回归结果（本轮实测）
+## 1. 定版本号
 
-| 项目 | 结果 |
-|---|---|
-| `go build ./...` / `go vet ./...` / `gofmt -l` | ✅ 通过 / 干净 |
-| `go test -race ./...` | ✅ 全部包通过 |
-| CLI 全命令冒烟 | **23 / 23**（version/help/doctor/audit×3/toollist×4/guide×2/list/status/preset/mirror/llm/search + 4 条预期失败路径） |
-| GUI 路由 | **12 / 12**（`/`、`/audit`、`/toollists`、`/swap`、`/health`、`/api/health`、`/api/audit`、`/api/toollists`、`/api/toollist`、`/api/toollist/export`、`/api/explain`(400)、`/cmdk.js`） |
-| `sis version` | `sis 0.4.0` |
-| `sis doctor` | Homebrew ✓ · 扫描 233 · 5 份清单 100 项「新鲜」· LLM 未配置（可选） |
+- [ ] 选定版本（预发布用 `0.5.0-rc1` 这类带 `-` 的形式，GitHub 会标 pre-release）。
+- [ ] 改 `VERSION` 文件；`go run ./cmd/sis version` 应显示新版本。
+- [ ] `CHANGELOG.md` 顶部把 `[Unreleased]` 改成对应版本 + 日期。
+- [ ] `docs/STATUS.md` 的"最后核对"日期与版本同步。
 
-> 注：`/audit.html` 直接访问返回 200 属正常（静态资源可直连），不是缺陷。
+## 2. 本地前置检查（自动）
 
-## 三、发布步骤（待授权后执行）
+```bash
+./scripts/preflight-release.sh 0.5.0
+```
 
-1. **提交 & PR**：
-   ```bash
-   git checkout -b feat/product-v0.3
-   git add -A && git commit -m "feat: 产品化升级 —— 体检/软件清单/迁移指导/AI/自检 + 交互与设计系统 (v0.4.0)"
-   git push -u origin feat/product-v0.3
-   # 在 GitHub 开 PR；CI（ci.yml）跑 build/vet/test
-   ```
-2. **打 tag 触发发布**（合并后）：
-   ```bash
-   git tag v0.4.0 && git push origin v0.4.0
-   ```
-   `release.yml` 矩阵构建 `darwin/arm64·amd64`、`windows/amd64`、`linux/amd64`，并校验 `sis version` 含 tag。
-3. **发布后验证**：下载各平台产物运行 `sis version`；`install.sh` / `install.ps1` 一键安装可用。
+它会依次验证 6 项，任何一项失败即退出非 0：
 
-## 四、已知边界（发布说明应提及）
+1. 目标版本与仓库 `VERSION` 的一致性提示；
+2. `make verify`（build / vet / test -race / regression / verify / lint / docs）；
+3. `toollist tokens`（brew + winget 标识真实存在；网络失败 exit 2 会单独提示）；
+4. `make dmg` 产物 + `Info.plist` 版本与目标一致 + ad-hoc 签名；
+5. `docs/catalog` 产物齐全（sitemap / 404）；
+6. 结论与后续命令。
 
-- **LLM 功能可选**：`sis explain` / GUI 的 AI 查询需 `sis llm set` 配置；未配置时有友好提示，不影响其它功能。
-- **AI 端到端**：本机以本地 mock 覆盖了 llm→advice→GUI 全链路；需在有 key 的环境做一次真机验收。
-- **交互层自动化**：TUI/GUI 以真机冒烟为主，未做 UI 自动化；核心逻辑与 handler 有单测。
-- **目录规模**：5 份精选清单共 100 项，主打"深度与可信"，非"全量目录"。
+## 3. 人工确认（脚本替不了）
+
+- [ ] **首启体验**：在干净机器/新用户下打开 dmg，按「如何打开.txt」放行，能进主界面。
+- [ ] **退出码语义**：故意用错误参数跑一次 `sis toollist lint`，确认 exit 1。
+- [ ] **未验证项**：读一遍 `STATUS.md` §2，确认没有把未验证项写成已完成。
+
+## 4. 推送与发布
+
+```bash
+git tag v0.5.0
+git push origin v0.5.0
+```
+
+workflow 会做：
+
+- 4 平台二进制构建 + 版本号校验；
+- macOS `.app`（双架构）+ dmg + `SHA256SUMS`；
+- `verify` job：检查两份 dmg 与校验和，**产物不合格直接红掉**。
+
+## 5. 发布后验证（必须做）
+
+```bash
+./scripts/verify-release.sh v0.5.0 --download
+go run ./cmd/sis update --format json
+```
+
+- [ ] `verify-release` 打印"两个架构的 dmg 均已下载并校验"。
+- [ ] `sis update` 显示 `has_update=false`（刚发布）或正确识别。
+- [ ] 在浏览器里打开下载页，确认 dmg 与 `SHA256SUMS` 可下载。
+
+## 6. 回退
+
+产物有问题时：
+
+1. **不要**直接删 tag 重推（会破坏已下载用户的校验和记录）；
+2. 在 GitHub 上把该 release 标为 pre-release 或删除 release（保留 tag）；
+3. 修好后发更高版本（`0.5.1`）；
+4. 若只是元数据错误（如 CHANGELOG 笔误），直接改 release 说明，不重新构建。
+
+## 7. 发布后
+
+- [ ] `docs/STATUS.md`：P2 从"端到端未验证"改为"已验证"，附 `verify-release` 输出。
+- [ ] `docs/rounds/` 记录当轮发布动作与验证结果。
+- [ ] `ROADMAP.md` P2 标记完成。
