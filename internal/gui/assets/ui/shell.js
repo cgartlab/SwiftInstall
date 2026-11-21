@@ -826,9 +826,12 @@
     S.decidedKeep = [];
   }
   function buildDeckFromReport(r) {
+    // /api/audit 的 replaces 已经带 homepage；这里必须一并映射，
+    // 否则从体检进入决策的卡片会没有官网链接（QA 第三十轮 P1）。
     S.deck = (r.replaces || []).map((x) => ({
       from: x.from, fromRole: x.from_role || "", name: x.name, license: x.license,
       why: x.why, playbook: x.playbook || null,
+      id: x.brew || x.name, homepage: x.homepage || "",
     }));
     S.deckIndex = 0; S.decidedSwap = []; S.decidedKeep = [];
   }
