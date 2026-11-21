@@ -32,7 +32,13 @@ adds 17 条
 - JSON 黄金快照随字段更新（`audit.json` 新增 homepage 类型）；
 - `make verify` 全绿。
 
-## 说明
+## 顺带：决策卡片也带官网
+
+决策视图的平替卡片同样显示「官网 · 域名」（如 `官网 · kdenlive.org`）。
+卡片本身可拖拽，所以链接必须阻止拖拽：`bindDrag` 的 pointerdown 里加
+`if (e.target.closest("a")) return;`，否则点链接会变成一次拖拽判定。
+
+## 验证
 
 体检入口页需要点击"开始体检"才出结果，headless 截图只能停在入口页；
 结果区渲染由 QA 用 CDP 点击后截图复核。

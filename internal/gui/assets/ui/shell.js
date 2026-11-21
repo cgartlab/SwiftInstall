@@ -816,6 +816,7 @@
       fromRole: eq.from_role || "",
       name: eq.to.name,
       id: eq.to.install_id || eq.to.name,
+      homepage: eq.to.homepage || "",
       license: eq.to.license,
       why: eq.why,
       playbook: eq.playbook || null,
@@ -874,6 +875,7 @@
               <span class="deck-to">${esc(it.name)}</span>
             </div>
             <div class="deck-why">${esc(it.why || "")}</div>
+            ${it.homepage ? `<a class="ext-link deck-site" href="${esc(it.homepage)}" target="_blank" rel="noopener noreferrer" title="${esc(t("detail.site"))} · ${esc(domainOf(it.homepage))}">${esc(t("detail.site"))} · ${esc(domainOf(it.homepage))}</a>` : ""}
             <div class="deck-foot">
               <span class="view-sub">${t("decide.hint")}</span>
             </div>
@@ -929,6 +931,8 @@
     let sx = 0, sy = 0, dx = 0, st = 0, dragging = false;
     card.addEventListener("pointerdown", (e) => {
       if (e.target.closest("[data-flip]")) { card.classList.toggle("flipped"); return; }
+      // 卡片上的官网链接是普通链接，不能触发拖拽。
+      if (e.target.closest("a")) return;
       dragging = true; sx = e.clientX; sy = e.clientY; st = performance.now();
       card.classList.add("dragging"); card.setPointerCapture(e.pointerId);
     });
