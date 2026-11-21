@@ -1024,11 +1024,16 @@
 
   /* ---------------- 分享视图 ---------------- */
   // 只有整份清单都带官网时才显示"每条附官网"——导入的自建清单不保证。
-  function catalogTrusted(c) {
+  // 返回 ""（不显示）/ "weak"（每条附官网）/ "strong"（只指向官方站点）。
+  // 导入清单的官网没有经过我们核验，只能用弱措辞。
+  function trustLevel(c) {
     const items = c.items || [];
-    if (!items.length) return false;
-    if (!items.every((it) => it.homepage)) return false;
-    return (c.equivalences || []).every((eq) => eq && eq.to && eq.to.homepage);
+    if (!items.length || !items.every((it) => it.homepage)) return "";
+    if (!(c.equivalences || []).every((eq) => eq && eq.to && eq.to.homepage)) return "";
+    return c.imported ? "weak" : "strong";
+  }
+  function trustText(level) {
+    return level === "strong" ? t("share.trust") : t("share.trustWeak");
   }
 
   async function renderShare() {
@@ -1054,7 +1059,7 @@
         ${(c.items || []).length > items.length ? `<div class="poster-sub" style="margin-top:var(--s-2)">${esc(t("share.more", { n: (c.items || []).length - items.length }))}</div>` : ""}
         <div class="poster-foot">
           <div><div class="poster-brand">SwiftInstall</div><div class="poster-tag">${t("share.tagline")}</div></div>
-          ${catalogTrusted(c) ? `<div class="poster-tag poster-trust">${t("share.trust")}</div>` : ""}
+          ${trustLevel(c) ? `<div class="poster-tag poster-trust">${trustText(trustLevel(c))}</div>` : ""}
         </div>
       </div>
       <div class="listbar" style="justify-content:center">
@@ -1107,9 +1112,23 @@
     g.fillText(t("share.tagline"), pad, H - pad);
 
     // 用户真正分享出去的是这张图：信任行必须画进 canvas，而不只是 DOM 预览。
-    if (catalogTrusted(c)) {
+    const level = trustLevel(c);
+    if (level) {
+      let label = trustText(level);
+      const tagW = g.measureText(t("share.tagline")).width;
+      const avail = W - pad * 2 - tagW - 32;
+      let size = 20;
+      g.font = `400 ${size}px -apple-system,"PingFang SC",sans-serif`;
+      while (size > 14 && g.measureText(label).width > avail) {
+        size -= 2;
+        g.font = `400 ${size}px -apple-system,"PingFang SC",sans-serif`;
+      }
+      if (g.measureText(label).width > avail) {
+        while (label.length > 4 && g.measureText(label + "…").width > avail) label = label.slice(0, -1);
+        label += "…";
+      }
       g.textAlign = "right";
-      g.fillText(t("share.trust"), W - pad, H - pad);
+      g.fillText(label, W - pad, H - pad);
       g.textAlign = "left";
     }
 

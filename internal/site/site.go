@@ -160,7 +160,7 @@ func countPlaybooks(c *toollist.Catalog) int {
 
 func renderIndex(pages []catalogPage, opt Options) error {
 	var b strings.Builder
-	b.WriteString(pageHead(opt.Title, "免费与开源的软件清单，逐条说明为什么值得装。", opt, "index.html"))
+	b.WriteString(pageHead(opt.Title, "免费与开源的软件清单，逐条说明为什么值得装，每条附官网。", opt, "index.html"))
 	b.WriteString(`<header><h1>` + template.HTMLEscapeString(opt.Title) + `</h1>`)
 	b.WriteString(`<p class="lead">只收免费 / 开源、免费版够用的工具，每条写清推荐理由与核验日期；平替带迁移指导。</p></header>`)
 	b.WriteString(`<ul class="cards">`)
