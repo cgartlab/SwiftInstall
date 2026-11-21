@@ -39,9 +39,24 @@ QA 用六类真实故障做变异（删页、断链、删分享图、删 sitemap
 | canonical 恰好一条且等于 `cgartlab.com/catalog/<page>` | 改成 `example.com` → exit 1 |
 | 标题两页不得重复 | — |
 | og:image 若是绝对地址必须在本域；文件须是有效 PNG 且 >1KB | 0 字节/白图会被拦住 |
-| 根相对链接按站点根解析（修掉潜在误报） | — |
+| 根相对链接按 `/catalog/` 前缀解析（`/catalog/x` → `docs/catalog/x`，其它根路径判为站外） | `/catalog/av.html` 通过；`/av.html` exit 1 |
 | 页面内锚点必须有对应 id | — |
 | 禁止 `<script src>` / 外部样式表 / 内联事件处理器 | — |
+
+## QA 第四十二轮：我上一版把根相对路径修错了
+
+第一版把 `/x` 直接拼到 `docs/catalog`，于是 `/catalog/av.html` 被解析成
+`docs/catalog/catalog/av.html` ——合法链接被误拦，而 `/av.html`（线上不存在）反而通过。
+这是**注释与实现不符**，谢谢 QA 抓住。
+
+已改为按部署前缀解析：
+
+- `/catalog/x` → `docs/catalog/x`
+- `/catalog` → `docs/catalog/index.html`
+- `/x` → 判为"站点之外"（线上不属于本目录）
+
+同轮还修：缺 `<title>` 时给可读错误而不是 traceback；协议相对地址 `//cdn/x` 不再重复报两条；
+外部资源检查扩到 `iframe/object/embed/video/source/audio`；CI 补 `toollist lint --all`。
 
 ## 接进 CI
 

@@ -42,7 +42,11 @@ def check_page(page: Path) -> None:
         fail(f"{name}: 重复 id {dup}")
 
     # 标题不能两页撞车
-    title = re.search(r"<title>([^<]+)</title>", html).group(1)
+    title_match = re.search(r"<title>([^<]+)</title>", html)
+    if not title_match:
+        fail(f"{name}: <title> 缺失")
+        return
+    title = title_match.group(1)
     if page.name != "404.html":
         if title in titles:
             fail(f"{name}: 标题与 {titles[title]} 重复")
@@ -59,8 +63,8 @@ def check_page(page: Path) -> None:
     # 站点承诺"无 JS、无外部资源"
     if re.search(r'<script\b', html) or re.search(r'\son\w+=', html):
         fail(f"{name}: 出现脚本或内联事件处理器")
-    for tag in re.findall(r'<(?:script|img)\b[^>]*>', html):
-        if re.search(r'src="(?:https?:)?//', tag):
+    for tag in re.findall(r'<(?:script|img|iframe|object|embed|video|source|audio)\b[^>]*>', html):
+        if re.search(r'(?:src|data)="(?:https?:)?//', tag):
             fail(f"{name}: 出现外部资源 {tag[:80]}")
     for tag in re.findall(r'<link\b[^>]*>', html):
         # canonical 是元数据，允许绝对地址；样式表等资源不允许外链
@@ -78,8 +82,21 @@ def check_page(page: Path) -> None:
             if anchor and f'id="{anchor}"' not in html:
                 fail(f"{name}: 页内锚点 #{anchor} 没有对应 id")
             continue
+        if attr.startswith("//"):
+            continue  # 协议相对地址属于外部资源
         path = attr.split("#")[0].split("?")[0]
-        target = (SITE / path.lstrip("/")) if path.startswith("/") else (page.parent / path)
+        if path.startswith("/"):
+            # 站点部署在 <host>/catalog/ 下：/catalog/x → docs/catalog/x，
+            # 其它根路径（/x）在线上不属于本目录，直接判为站外。
+            if path == "/catalog" or path == "/catalog/":
+                target = SITE / "index.html"
+            elif path.startswith("/catalog/"):
+                target = SITE / path[len("/catalog/"):]
+            else:
+                fail(f"{name}: 根相对链接指向站点之外 {attr}")
+                continue
+        else:
+            target = page.parent / path
         target = target.resolve()
         if not target.exists():
             fail(f"{name}: 内部链接指向不存在的文件 {attr}")

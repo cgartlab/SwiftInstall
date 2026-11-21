@@ -58,6 +58,7 @@ jobs:
       # 站点产物与文档门禁：PR 改了 docs/catalog 或令牌也会在这里被拦。
       - name: Site / docs / i18n / contrast gates
         run: |
+          go run ./cmd/sis toollist lint --all
           bash scripts/check-docs.sh
           python3 scripts/i18n-check.py
           python3 scripts/check-contrast.py
