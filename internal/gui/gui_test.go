@@ -288,3 +288,23 @@ func TestStateFirstRunClearedAfterPreset(t *testing.T) {
 		t.Errorf("source 未指向预设: %q", out.Source)
 	}
 }
+
+// 保存预设与前端状态轮询并发时，FirstRun 的读写必须在同一把锁下（-race 会抓）。
+func TestConcurrentStateAndPresetSave(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	srv := &server{opts: Options{Manifest: &manifest.Manifest{}, FirstRun: true, Backend: fakeBackend{}}}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := 0; i < 20; i++ {
+			rec := httptest.NewRecorder()
+			srv.handleState(rec, httptest.NewRequest(http.MethodGet, "/api/state", nil))
+		}
+	}()
+	for i := 0; i < 20; i++ {
+		body := strings.NewReader(`{"name":"race","packages":[{"id":"git"}]}`)
+		rec := httptest.NewRecorder()
+		srv.handlePreset(rec, httptest.NewRequest(http.MethodPost, "/api/preset?action=save", body))
+	}
+	<-done
+}

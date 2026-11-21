@@ -94,3 +94,11 @@ func TestSaveFileIsValidManifest(t *testing.T) {
 		t.Fatalf("preset path not absolute: %s", p)
 	}
 }
+
+// 空预设写进去后，启动器会拒绝读取——所以保存阶段就要拒绝。
+func TestSaveRejectsEmptyPreset(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := Save("empty", &manifest.Manifest{}); err == nil {
+		t.Fatal("空预设应保存失败")
+	}
+}

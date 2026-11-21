@@ -81,6 +81,10 @@ func Save(name string, m *manifest.Manifest) error {
 		m = &manifest.Manifest{}
 	}
 	m.Packages = manifest.Dedupe(m.Packages)
+	if len(m.Packages) == 0 {
+		// 与 manifest.Validate 对齐：空清单能写进来，但下次启动会被拒绝。
+		return fmt.Errorf("预设不能为空：至少需要一个软件")
+	}
 
 	var buf strings.Builder
 	fmt.Fprintf(&buf, "# SwiftInstall preset: %s\n", name)

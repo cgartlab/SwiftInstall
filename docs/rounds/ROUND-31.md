@@ -39,6 +39,14 @@ HOME=临时目录 sis gui --port 7838
 
 新增 `TestStateFirstRunClearedAfterPreset` 锁住该行为。
 
+## QA 第三十三轮
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| **P1** | 本轮引入了 data race：`FirstRun` 在 `loadPreset` 里持锁写、`handleState` 里裸读 | 新增 `currentFirstRun()`（RLock），`handleState` 改用；新增并发测试在 `-race` 下锁住 |
+| P3 | `preset.Save` 允许空清单，写出一个**启动器自己会拒绝**的预设 | `Save` 拒绝空预设，与 `manifest.Validate` 对齐 |
+| P3 | `--preset work` 启动时底栏显示绝对路径 | 显示 `preset: work`，与 session 内切换一致 |
+
 ## 未做
 
 - 清单加载失败的错误页：GUI 根本不会启动，属于 CLI 启动期错误，不在 GUI 状态里。

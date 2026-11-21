@@ -93,6 +93,13 @@ func (s *server) currentManifest() *manifest.Manifest {
 }
 
 // currentSource returns the display source for the current manifest.
+// currentFirstRun 与 Manifest/Source 使用同一把锁：loadPreset 会在运行时把它改为 false。
+func (s *server) currentFirstRun() bool {
+	s.manMu.RLock()
+	defer s.manMu.RUnlock()
+	return s.opts.FirstRun
+}
+
 func (s *server) currentSource() string {
 	s.manMu.RLock()
 	defer s.manMu.RUnlock()
@@ -326,7 +333,7 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 		"host":      host,
 		"version":   s.opts.Version,
 		"source":    s.currentSource(),
-		"first_run": s.opts.FirstRun,
+		"first_run": s.currentFirstRun(),
 		"packages":  pkgs,
 		"settings": map[string]any{
 			"skip_existing": s.opts.SkipExisting,
