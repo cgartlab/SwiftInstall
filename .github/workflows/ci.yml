@@ -42,8 +42,13 @@ jobs:
       - name: Test
         run: go test ./...
       - name: JSON snapshots unchanged
-        # 快照只能由人工在本地显式更新并评审；CI 里被改写说明有东西在偷偷改契约
-        run: git diff --exit-code internal/cli/testdata/json
+        # 快照只能由人工在本地显式更新并评审；CI 里被改写或新增都说明契约被动过
+        run: |
+          if [ -n "$(git status --porcelain internal/cli/testdata/json)" ]; then
+            echo "::error::JSON 快照在 CI 里被改动或新增，请本地人工更新并提交"
+            git status --porcelain internal/cli/testdata/json
+            exit 1
+          fi
 
       # 清单质量门：字段完整性 / 日期 / 来源 / 重复 / freemium 说明。
       # 与 scripts/regression.sh 中的同一项检查等价，CI 必须执行它。

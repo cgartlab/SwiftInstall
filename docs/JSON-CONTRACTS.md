@@ -109,8 +109,15 @@
   `git diff --exit-code internal/cli/testdata/json`，防止快照被偷偷改写；
 - 覆盖：`toollist list/show/verify/lint`、`audit`、`doctor`、`preset list`。
 
-**已知盲区**：空数组只记 `"[]"`，元素类型无从校验（例如 `preset list` 在隔离环境里永远为空，
-`presets` 的元素类型是永久盲区）。关键数组靠非空用例或单独的类型测试兜底。
+**空数组是通配的**：空数组记作 `"[]"`，比对时**任一侧为空都视为"元素形状未知"并放行**。
+这是为了兼容 CI runner（没有已装软件、没有包管理器，数组天然为空）；
+代价是"元素类型"在空数组上无法校验（`preset list` 的 `presets` 就是永久盲区）。
+非空数组仍取所有元素的键并集，元素字段改名/改类型会失败。
+
+**平台快照**：Windows 的清单多 `winget` 字段，快照按平台分文件（`*.windows.json`）。
+
+**`doctor` 的键已固定**：`package_manager` / `installed` / `toollists` 即使取不到值也输出
+`error: ""` 与零值，所以换机器不会改变形状。
 
 改了字段之后：
 

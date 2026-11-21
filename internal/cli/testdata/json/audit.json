@@ -1,11 +1,25 @@
 {
-  "adds": "array",
+  "adds": [
+    {
+      "brew": "string",
+      "category": "string",
+      "free_tier_enough": "bool",
+      "kind": "string",
+      "license": "string",
+      "name": "string",
+      "role": "string",
+      "sources": "string",
+      "stale": "string",
+      "verified_at": "string",
+      "why": "string"
+    }
+  ],
   "catalog_id": "string",
   "catalog_title": "string",
   "installed_count": "number",
-  "keeps": "array",
-  "replaces": "array",
+  "keeps": "string",
+  "replaces": "[]",
   "stale_count": "number",
   "unmatched_count": "number",
-  "unmatched_sample": "array"
+  "unmatched_sample": "string"
 }

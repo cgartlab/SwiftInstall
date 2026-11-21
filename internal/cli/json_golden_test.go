@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -19,7 +20,7 @@ import (
 // 更新快照：UPDATE_GOLDEN=1 go test ./internal/cli/ -run TestJSONGolden
 func TestJSONGolden(t *testing.T) {
 	if os.Getenv("UPDATE_GOLDEN") == "1" {
-		if os.Getenv("CI") != "" || os.Getenv("GITHUB_ACTIONS") != "" {
+		if isCI() {
 			t.Fatal("CI 环境下禁止重写 JSON 快照：契约变更必须走代码评审")
 		}
 	}
@@ -30,18 +31,18 @@ func TestJSONGolden(t *testing.T) {
 	}
 
 	cases := []struct {
-		name    string
-		args    []string
-		shallow bool // 只看顶层字段，用于依赖宿主环境的命令
-		setup   func(t *testing.T)
+		name string
+		args []string
+
+		setup func(t *testing.T)
 	}{
 		{name: "toollist-list", args: []string{"toollist", "list", "--format", "json"}},
 		{name: "toollist-show", args: []string{"toollist", "show", catalog, "--format", "json"}},
 		{name: "toollist-verify", args: []string{"toollist", "verify", "--all", "--format", "json"}},
 		{name: "toollist-lint", args: []string{"toollist", "lint", "--all", "--format", "json"}},
 		// audit 的形状取决于本机装了什么、有没有包管理器；只校验顶层契约。
-		{name: "audit", shallow: true, args: []string{"audit", "--toollist", catalog, "--format", "json"}},
-		{name: "doctor", shallow: true, args: []string{"doctor", "--format", "json"}},
+		{name: "audit", args: []string{"audit", "--toollist", catalog, "--format", "json"}},
+		{name: "doctor", args: []string{"doctor", "--format", "json"}},
 		{name: "preset-list", args: []string{"preset", "list", "--format", "json"}, setup: func(t *testing.T) {
 			// preset 走 os.UserConfigDir()：macOS 看 HOME，Linux 看 XDG_CONFIG_HOME，
 			// Windows 看 USERPROFILE。三个都要隔离，否则读到真实预设。
@@ -67,13 +68,14 @@ func TestJSONGolden(t *testing.T) {
 			if err := json.Unmarshal([]byte(out), &doc); err != nil {
 				t.Fatalf("输出不是合法 JSON: %v\n%s", err, out)
 			}
-			got, err := json.MarshalIndent(shapeOf(doc, c.shallow), "", "  ")
+			shape := shapeOf(doc, false)
+			got, err := json.MarshalIndent(shape, "", "  ")
 			if err != nil {
 				t.Fatal(err)
 			}
 			got = append(got, '\n')
 
-			path := filepath.Join(dir, c.name+".json")
+			path := filepath.Join(dir, snapshotName(c.name))
 			if os.Getenv("UPDATE_GOLDEN") == "1" {
 				if err := os.WriteFile(path, got, 0o644); err != nil {
 					t.Fatal(err)
@@ -84,7 +86,11 @@ func TestJSONGolden(t *testing.T) {
 			if err != nil {
 				t.Fatalf("缺少快照 %s：先跑 UPDATE_GOLDEN=1 go test ./internal/cli/ -run TestJSONGolden 并提交", path)
 			}
-			if string(want) != string(got) {
+			var wantShape any
+			if err := json.Unmarshal(want, &wantShape); err != nil {
+				t.Fatalf("快照不是合法 JSON: %v", err)
+			}
+			if !shapeMatch(wantShape, shape) {
 				t.Fatalf("JSON 形状变了：%s\n--- 期望 ---\n%s\n--- 实际 ---\n%s\n若确属新增字段，更新快照并同步 docs/JSON-CONTRACTS.md", path, want, got)
 			}
 		})
@@ -166,4 +172,69 @@ func arrayShape(items []any) any {
 		return "[]"
 	}
 	return []any{merged}
+}
+
+// snapshotName 按平台区分：windows 清单多了 winget 字段，不能与 macOS 共用一份快照。
+func snapshotName(name string) string {
+	if runtime.GOOS == "windows" {
+		return name + ".windows.json"
+	}
+	return name + ".json"
+}
+
+func isCI() bool {
+	for _, k := range []string{"CI", "GITHUB_ACTIONS"} {
+		switch strings.ToLower(strings.TrimSpace(os.Getenv(k))) {
+		case "", "0", "false", "no":
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+// shapeMatch 递归比对形状。
+// 约定：期望值 "[]" 表示"这里是个数组，元素形状不作要求"——
+// 干净 runner 上数组常为空，元素形状无法观测，不能因此判失败。
+func shapeMatch(want, got any) bool {
+	if w, ok := want.(string); ok {
+		if w == "[]" {
+			return isArrayShape(got)
+		}
+		return want == got
+	}
+	switch w := want.(type) {
+	case map[string]any:
+		g, ok := got.(map[string]any)
+		if !ok || len(w) != len(g) {
+			return false
+		}
+		for k, wv := range w {
+			gv, ok := g[k]
+			if !ok || !shapeMatch(wv, gv) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		// 对称通配：实际为空数组（干净 runner 上很常见）视为"元素形状未知"，放行。
+		if gs, ok := got.(string); ok && gs == "[]" {
+			return true
+		}
+		g, ok := got.([]any)
+		if !ok || len(g) == 0 {
+			return false
+		}
+		return shapeMatch(w[0], g[0])
+	}
+	return false
+}
+
+// isArrayShape 判断一个"形状"是否描述数组。
+func isArrayShape(v any) bool {
+	if s, ok := v.(string); ok {
+		return s == "[]"
+	}
+	_, ok := v.([]any)
+	return ok
 }

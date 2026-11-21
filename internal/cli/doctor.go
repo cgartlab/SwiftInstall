@@ -62,21 +62,22 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	cfg, _ := llm.Load()
 
 	if format == "json" {
-		pm := map[string]any{"name": pmName, "ok": pmErr == nil}
+		// 键固定：即使取不到值也输出零值，避免"换台机器 JSON 形状就变"。
+		pm := map[string]any{"name": pmName, "ok": pmErr == nil, "error": ""}
 		if pmErr != nil {
 			pm["error"] = pmErr.Error()
 		}
-		inst := map[string]any{"ok": instErr == nil}
+		inst := map[string]any{"ok": instErr == nil, "count": 0, "error": ""}
 		if instErr != nil {
 			inst["error"] = instErr.Error()
 		} else {
 			inst["count"] = instCount
 		}
-		var tl map[string]any
+		tl := map[string]any{"ok": listErr == nil, "lists": 0, "items": 0, "fresh": 0, "aging": 0, "stale": 0, "error": ""}
 		if listErr != nil {
-			tl = map[string]any{"ok": false, "error": listErr.Error()}
+			tl["error"] = listErr.Error()
 		} else {
-			tl = map[string]any{"ok": true, "lists": len(listNames), "items": total, "fresh": fresh, "aging": aging, "stale": stale}
+			tl = map[string]any{"ok": true, "lists": len(listNames), "items": total, "fresh": fresh, "aging": aging, "stale": stale, "error": ""}
 		}
 		out := map[string]any{
 			"os": runtime.GOOS, "arch": runtime.GOARCH,

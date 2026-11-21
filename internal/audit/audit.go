@@ -126,7 +126,7 @@ type Report struct {
 	Keeps           []string         `json:"keeps"`
 	StaleCount      int              `json:"stale_count"`
 	UnmatchedCount  int              `json:"unmatched_count"`
-	UnmatchedSample []string         `json:"unmatched_sample,omitempty"`
+	UnmatchedSample []string         `json:"unmatched_sample"`
 }
 
 // Normalize lowercases and strips everything but letters/digits/CJK so that

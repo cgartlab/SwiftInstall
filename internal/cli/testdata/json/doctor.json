@@ -1,8 +1,27 @@
 {
   "arch": "string",
-  "installed": "object",
-  "llm": "object",
+  "installed": {
+    "count": "number",
+    "error": "string",
+    "ok": "bool"
+  },
+  "llm": {
+    "configured": "bool",
+    "model": "string"
+  },
   "os": "string",
-  "package_manager": "object",
-  "toollists": "object"
+  "package_manager": {
+    "error": "string",
+    "name": "string",
+    "ok": "bool"
+  },
+  "toollists": {
+    "aging": "number",
+    "error": "string",
+    "fresh": "number",
+    "items": "number",
+    "lists": "number",
+    "ok": "bool",
+    "stale": "number"
+  }
 }
