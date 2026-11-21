@@ -98,9 +98,14 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 
 **门槛**：免费用户 → 付费转化可测量（目标 ≥ 2%）。
 
-### P4 · Windows（4 周，Mac 稳定后）
+### P4 · Windows（4 周，Mac 稳定后）· 进行中
+
 同仓库分支 `feat/windows-native`，winget 后端、WebView2、同 UI；
 差异只在包管理器与安装路径。最终合回 `main`，按系统自动选择。
+
+**进度（Round 07）**：winget id 可核验（`sis toollist tokens --platform windows`，查 `microsoft/winget-pkgs`）；
+`windows-essentials` 19 → 32 条，新增条目全部先核验后写入；`GOOS=windows` 编译通过。
+**未验证**：没有 Windows 机器，`winget install`、Windows 上的 GUI、原生窗口都未实测。
 
 ### P5 · 增长（持续）
 公开清单页（SEO：`XX 的免费软件清单`）、分享图、社区纠错入口、版本更新日志订阅。

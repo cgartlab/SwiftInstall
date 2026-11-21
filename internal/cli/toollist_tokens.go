@@ -11,16 +11,38 @@ import (
 	"github.com/spf13/cobra"
 )
 
+type tokenCheckResult struct {
+	Checked int                   `json:"checked"`
+	Issues  []toollist.TokenIssue `json:"issues"`
+}
+
+type wingetCheckResult struct {
+	Checked int                    `json:"checked"`
+	Issues  []toollist.WingetIssue `json:"issues"`
+}
+
 func newToollistTokensCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "tokens",
-		Short: "核验清单里的 brew token 是否真实可安装（缺失 / 被禁用 / 已弃用）",
-		Long: `逐个查询 Homebrew 官方 JSON API，找出装不上的条目。
+		Short: "核验清单里的安装标识是否真实存在（Homebrew token / winget id）",
+		Long: `逐个查询官方索引，找出装不上的条目。
 
-字段校验（sis toollist verify）只能保证格式合规，管不了"token 真实但装不了"：
-例如 cask 已被 Homebrew 禁用、或者 token 早已改名/删除。
-本命令需要联网，默认不进 CI 的 PR 门禁，可放进定时任务或发布前检查。`,
+字段校验（sis toollist verify）只能保证格式合规，管不了"标识真实但装不了"：
+brew cask 被 Homebrew 禁用、token 改名；winget id 在 winget-pkgs 里根本没有清单。
+
+- macOS：查 Homebrew API（missing / disabled / deprecated）
+- Windows：查 microsoft/winget-pkgs 的清单目录（missing / rate-limited）
+
+需要联网，默认不进 CI 的 PR 门禁，放在定时任务或发布前检查。
+winget 部分可设 GITHUB_TOKEN 提升限额。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			platform, _ := cmd.Flags().GetString("platform")
+			switch platform {
+			case "all", "macos", "windows":
+			default:
+				return fmt.Errorf("--platform 只支持 all / macos / windows，得到 %q", platform)
+			}
+
 			names, err := toollist.EmbeddedNames()
 			if err != nil {
 				return err
@@ -34,36 +56,62 @@ func newToollistTokensCmd() *cobra.Command {
 				cats[c.ID] = c
 			}
 
-			apiBase := os.Getenv("SIS_BREW_API")
-			ctx, cancel := context.WithTimeout(cmd.Context(), 3*time.Minute)
+			ctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Minute)
 			defer cancel()
-			issues, checked := toollist.CheckBrewTokens(ctx, apiBase, cats)
+
+			var brew tokenCheckResult
+			var wing wingetCheckResult
+			if platform == "all" || platform == "macos" {
+				issues, checked := toollist.CheckBrewTokens(ctx, os.Getenv("SIS_BREW_API"), cats)
+				if issues == nil {
+					issues = []toollist.TokenIssue{}
+				}
+				brew = tokenCheckResult{Checked: checked, Issues: issues}
+			}
+			if platform == "all" || platform == "windows" {
+				issues, checked := toollist.CheckWingetTokens(ctx, os.Getenv("SIS_GITHUB_API"), cats)
+				if issues == nil {
+					issues = []toollist.WingetIssue{}
+				}
+				wing = wingetCheckResult{Checked: checked, Issues: issues}
+			}
 
 			format, _ := cmd.Flags().GetString("format")
-			if format == "json" {
-				out := struct {
-					Checked int                   `json:"checked"`
-					Issues  []toollist.TokenIssue `json:"issues"`
-				}{Checked: checked, Issues: issues}
-				if out.Issues == nil {
-					out.Issues = []toollist.TokenIssue{}
+			switch format {
+			case "json":
+				out := map[string]any{}
+				if platform == "all" || platform == "macos" {
+					out["brew"] = brew
+				}
+				if platform == "all" || platform == "windows" {
+					out["winget"] = wing
 				}
 				if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
 					return err
 				}
-			} else if format != "silent" {
-				for _, is := range issues {
-					fmt.Printf("%-14s %-22s %-22s %s\n", is.Catalog, is.Token, is.Status, is.Detail)
+			case "silent":
+			default:
+				for _, is := range brew.Issues {
+					fmt.Printf("brew   %-14s %-24s %-12s %s\n", is.Catalog, is.Token, is.Status, is.Detail)
 				}
-				fmt.Printf("\n共检查 %d 个 token；问题 %d 个。\n", checked, len(issues))
+				for _, is := range wing.Issues {
+					fmt.Printf("winget %-14s %-24s %-12s %s\n", is.Catalog, is.ID, is.Status, is.Detail)
+				}
+				if platform == "all" || platform == "macos" {
+					fmt.Printf("\nbrew token：检查 %d 个，问题 %d 个。\n", brew.Checked, len(brew.Issues))
+				}
+				if platform == "all" || platform == "windows" {
+					fmt.Printf("winget id：检查 %d 个，问题 %d 个。\n", wing.Checked, len(wing.Issues))
+				}
 			}
 
-			if len(issues) > 0 {
-				return fmt.Errorf("有 %d 个 token 装不上", len(issues))
+			if n := len(brew.Issues) + len(wing.Issues); n > 0 {
+				return fmt.Errorf("有 %d 个安装标识不可用", n)
 			}
 			return nil
 		},
 	}
 	cmd.Flags().String("format", "table", "输出格式：table | json | silent")
+	cmd.Flags().String("platform", "all", "检查范围：all | macos | windows")
 	return cmd
 }

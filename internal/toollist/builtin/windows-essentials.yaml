@@ -245,6 +245,170 @@ items:
     maintenance: active
     privacy: self-hostable
 
+  # 命令行 / 开发
+  - name: PowerShell 7
+    winget: Microsoft.PowerShell
+    role: 命令行 / 脚本
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 跨平台的新版 PowerShell，脚本与模块比自带控制台好管。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/PowerShell/PowerShell]
+    maintenance: active
+    privacy: local-only
+
+  - name: VSCodium
+    winget: VSCodium.VSCodium
+    role: 代码编辑器（去遥测版 VS Code）
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: VS Code 的开源构建，默认不带微软遥测与商店。
+    verified_at: "2026-11-21"
+    sources: [https://vscodium.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: Node.js
+    winget: OpenJS.NodeJS
+    role: 前端运行时
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 前端与脚本生态的运行时，装完 npm 一起有。
+    verified_at: "2026-11-21"
+    sources: [https://nodejs.org]
+    maintenance: active
+    privacy: local-only
+
+  # 文件 / 系统
+  - name: WinMerge
+    winget: WinMerge.WinMerge
+    role: 文件与目录对比
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    alternative_to: Beyond Compare
+    why: 文件夹与文本差异对比，合并改动比肉眼可靠。
+    verified_at: "2026-11-21"
+    sources: [https://winmerge.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: ShareX
+    winget: ShareX.ShareX
+    role: 截图 / 录屏 / 上传
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    why: 截图、滚动截图、录屏与自动化动作都在一个工具里。
+    verified_at: "2026-11-21"
+    sources: [https://getsharex.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: Rufus
+    winget: Rufus.Rufus
+    role: 启动 U 盘制作
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 把 ISO 写成可启动 U 盘，重装系统前必备。
+    verified_at: "2026-11-21"
+    sources: [https://rufus.ie]
+    maintenance: active
+    privacy: local-only
+
+  # 文本 / 办公
+  - name: Notepad++
+    winget: Notepad++.Notepad++
+    role: 文本编辑器
+    category: 文本
+    license: oss
+    free_tier_enough: true
+    why: 轻量文本编辑，大文件与编码转换都稳。
+    verified_at: "2026-11-21"
+    sources: [https://notepad-plus-plus.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Sublime Text 4
+    winget: SublimeHQ.SublimeText.4
+    role: 代码 / 文本编辑
+    category: 文本
+    license: freemium
+    free_tier_enough: true
+    version_note: 可无限期试用，仅偶尔弹购买提示；长期使用建议购买授权。
+    why: 打开快、大文件不卡，未购买也能一直用。
+    verified_at: "2026-11-21"
+    sources: [https://www.sublimetext.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: LibreOffice
+    winget: TheDocumentFoundation.LibreOffice
+    role: 办公套件
+    category: 办公
+    license: oss
+    free_tier_enough: true
+    alternative_to: Microsoft Office
+    why: 文档、表格、演示一套齐，日常办公够用。
+    verified_at: "2026-11-21"
+    sources: [https://www.libreoffice.org]
+    maintenance: active
+    privacy: local-only
+
+  # 网络
+  - name: qBittorrent
+    winget: qBittorrent.qBittorrent
+    role: BT 下载
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 无广告的 BT 客户端，开源、跨平台。
+    verified_at: "2026-11-21"
+    sources: [https://www.qbittorrent.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: WireGuard
+    winget: WireGuard.WireGuard
+    role: VPN 隧道
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 配置简单、代码量小的 VPN，自建服务器即可用。
+    verified_at: "2026-11-21"
+    sources: [https://www.wireguard.com]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: Tailscale
+    winget: Tailscale.Tailscale
+    role: 异地组网
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    version_note: 个人免费额度（3 用户 / 100 设备）足够自用，团队需付费。
+    why: 把几台设备连成内网，不用配端口转发。
+    verified_at: "2026-11-21"
+    sources: [https://tailscale.com]
+    maintenance: active
+    privacy: cloud-required
+
+  - name: Google Chrome
+    winget: Google.Chrome
+    role: 浏览器
+    category: 网络
+    license: free
+    free_tier_enough: true
+    why: 兼容性最好的浏览器，扩展与调试工具齐全。
+    verified_at: "2026-11-21"
+    sources: [https://www.google.com/chrome/]
+    maintenance: active
+    privacy: telemetry-opt-in
+
 equivalences:
   - from: [WinRAR, "付费压缩软件"]
     from_role: 压缩 / 解压

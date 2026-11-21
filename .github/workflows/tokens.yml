@@ -23,5 +23,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - name: Check tokens
+      - name: Check tokens (brew + winget)
+        env:
+          # winget 检查走 GitHub API，匿名只有 60 次/小时，用内置 token 提额
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: go run ./cmd/sis toollist tokens
