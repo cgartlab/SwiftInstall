@@ -41,6 +41,9 @@ jobs:
 
       - name: Test
         run: go test ./...
+      - name: JSON snapshots unchanged
+        # 快照只能由人工在本地显式更新并评审；CI 里被改写说明有东西在偷偷改契约
+        run: git diff --exit-code internal/cli/testdata/json
 
       # 清单质量门：字段完整性 / 日期 / 来源 / 重复 / freemium 说明。
       # 与 scripts/regression.sh 中的同一项检查等价，CI 必须执行它。

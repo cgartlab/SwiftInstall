@@ -101,9 +101,16 @@
 
 `internal/cli/json_golden_test.go` 对 7 条命令做**黄金快照**：只比对"字段树 + 类型"，不比对具体值。
 
-- 换机器、换清单内容不会误报；
-- **删字段、改字段名、改类型、改数组元素形状会立刻失败**；
+- 数组取**所有元素的键并集**，所以清单增删条目、调整顺序不会误报；
+- **删字段、改字段名、改类型会立刻失败**；
+- `audit` / `doctor` 只校验**顶层字段**（数组记为 `"array"`）：它们的深层形状取决于本机装了什么、
+  有没有包管理器，写进快照会让 CI 在 ubuntu 上必红；
+- `UPDATE_GOLDEN=1` 在 `CI` / `GITHUB_ACTIONS` 下**拒绝执行**；CI 另跑
+  `git diff --exit-code internal/cli/testdata/json`，防止快照被偷偷改写；
 - 覆盖：`toollist list/show/verify/lint`、`audit`、`doctor`、`preset list`。
+
+**已知盲区**：空数组只记 `"[]"`，元素类型无从校验（例如 `preset list` 在隔离环境里永远为空，
+`presets` 的元素类型是永久盲区）。关键数组靠非空用例或单独的类型测试兜底。
 
 改了字段之后：
 
