@@ -1,0 +1,31 @@
+{
+  "audience": "string",
+  "curator": "string",
+  "equivalences": "[]",
+  "id": "string",
+  "items": [
+    {
+      "alternative_to": "string",
+      "brew": "string",
+      "category": "string",
+      "free_tier_enough": "bool",
+      "license": "string",
+      "maintenance": "string",
+      "name": "string",
+      "privacy": "string",
+      "role": "string",
+      "sources": [
+        "string"
+      ],
+      "verified_at": "string",
+      "version_note": "string",
+      "why": "string"
+    }
+  ],
+  "platform": "string",
+  "standard": [
+    "string"
+  ],
+  "title": "string",
+  "updated": "string"
+}

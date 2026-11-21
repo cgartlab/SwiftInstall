@@ -1,0 +1,9 @@
+[
+  {
+    "equivalences": "number",
+    "id": "string",
+    "items": "number",
+    "playbooks": "number",
+    "title": "string"
+  }
+]

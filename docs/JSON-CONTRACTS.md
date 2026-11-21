@@ -97,7 +97,24 @@
 {"current":"0.5.0","latest":"v0.4.0","has_update":false,"url":"…","published":"…","notes":"…"}
 ```
 
-## 稳定性
+## 稳定性（有测试保证）
+
+`internal/cli/json_golden_test.go` 对 7 条命令做**黄金快照**：只比对"字段树 + 类型"，不比对具体值。
+
+- 换机器、换清单内容不会误报；
+- **删字段、改字段名、改类型、改数组元素形状会立刻失败**；
+- 覆盖：`toollist list/show/verify/lint`、`audit`、`doctor`、`preset list`。
+
+改了字段之后：
+
+```bash
+UPDATE_GOLDEN=1 go test ./internal/cli/ -run TestJSONGolden
+# 然后同步本文件，并在 CHANGELOG 说明是新增还是破坏性变更
+```
+
+未覆盖：`search`、`update`、`toollist tokens`（需要网络，不适合做快照）；它们靠形状测试与人工核对。
+
+## 版本规则
 
 - 字段**只增不改**；删字段或改类型视为破坏性变更，需要主版本号。
 - 新增可选字段时调用方可忽略。

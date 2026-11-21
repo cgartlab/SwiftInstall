@@ -12,6 +12,9 @@
 
 ### 新增
 
+- **JSON 契约加固（Round 18）**：新增黄金快照测试，对 `toollist list/show/verify/lint`、`audit`、`doctor`、`preset list` 七条命令比对字段树与类型；改字段名/类型会失败，只增字段需同步更新快照与 `docs/JSON-CONTRACTS.md`。`search`/`update`/`tokens` 因需联网未纳入。
+
+
 - **静态站收尾（Round 13）**：新增 `robots.txt`（带 Sitemap 地址）与静态 `404.html`；`make site` / `make site-og` 固定带上 `--base-url` 与 `--now`（默认日期固定为 2026-11-21），避免漏参数把 canonical 抹掉、或产物跨日全量 diff。QA 复核后补：404 页不再输出悬空 og:image、`make site` 不再删掉已存在的 og 标记、无 base-url 时清理旧 sitemap。
 
 - **分享图（Round 12）**：`sis toollist site --og-image` 用本机 Chrome/Chromium 把 HTML 卡片渲成 1200×630 PNG（每份清单一张，含标题、受众、前 6 个软件与统计），页面自动带 `og:image`；支持 `--chrome` / `SIS_CHROME` 指定浏览器。不引入 Go 绘图依赖与内嵌字体。QA 复核后补：索引页也有分享图、无 Chrome 时不落盘、长标题最多 3 行不挤掉统计。

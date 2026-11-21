@@ -1,0 +1,24 @@
+{
+  "arch": "string",
+  "installed": {
+    "count": "number",
+    "ok": "bool"
+  },
+  "llm": {
+    "configured": "bool",
+    "model": "string"
+  },
+  "os": "string",
+  "package_manager": {
+    "name": "string",
+    "ok": "bool"
+  },
+  "toollists": {
+    "aging": "number",
+    "fresh": "number",
+    "items": "number",
+    "lists": "number",
+    "ok": "bool",
+    "stale": "number"
+  }
+}
