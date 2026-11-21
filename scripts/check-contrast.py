@@ -1,28 +1,36 @@
 #!/usr/bin/env python3
 """校验设计令牌的 WCAG AA 对比度（正文 4.5:1）。
 
-暗色是后加的，--faint / --warn 这类小字最容易不达标；这里把两套主题都钉住，
-改色时直接失败，而不是等用户看不清。
+覆盖浅色、深色与分享海报（固定浅色）三套令牌。检查的是"实际会用到的
+前景/背景组合"，包括状态胶囊用的 sunken 底——上一版只查 base/surface，
+漏掉了 faint on sunken（4.34），门禁给了假保证。
 """
 import re
 import sys
 from pathlib import Path
 
-TOKENS = Path("internal/gui/assets/ui/tokens.css")
-
-# 前景/背景必须在正文对比度上可读。
-PAIRS = [
-    ("ink", "base"), ("ink", "surface"),
-    ("ink-2", "base"), ("ink-2", "surface"),
-    ("muted", "base"), ("muted", "surface"),
-    ("faint", "base"), ("faint", "surface"),
-    ("accent", "base"), ("accent", "surface"),
-    ("accent-ink", "base"), ("accent-ink", "surface"),
-    ("on-accent", "accent"),
-    ("danger", "danger-soft"),
-    ("warn", "warn-soft"),
-]
+UI = Path("internal/gui/assets/ui")
 MIN_RATIO = 4.5
+
+# 只列真实会出现的组合；on-accent 只配 accent，不与浅底相乘。
+PAIRS = [
+    ("ink", "base"), ("ink", "surface"), ("ink", "sunken"),
+    ("ink-2", "base"), ("ink-2", "surface"), ("ink-2", "sunken"),
+    ("muted", "base"), ("muted", "surface"), ("muted", "sunken"), ("muted", "accent-soft"),
+    ("faint", "base"), ("faint", "surface"), ("faint", "sunken"),
+    ("faint", "accent-soft"), ("faint", "danger-soft"), ("faint", "warn-soft"),
+    ("accent", "base"), ("accent", "surface"), ("accent", "accent-soft"),
+    ("accent-ink", "base"), ("accent-ink", "surface"), ("accent-ink", "accent-soft"),
+    ("on-accent", "accent"),
+    ("danger", "base"), ("danger", "surface"), ("danger", "danger-soft"),
+    ("warn", "base"), ("warn", "surface"), ("warn", "warn-soft"),
+]
+
+THEMES = {
+    "light": ("tokens.css", ":root {"),
+    "dark": ("tokens.css", ':root[data-theme="dark"] {'),
+    "poster": ("components.css", "\n.poster {"),
+}
 
 
 def luminance(hex_color: str) -> float:
@@ -48,6 +56,7 @@ def parse_block(src: str, selector: str) -> dict:
     start = src.index(selector)
     depth = 0
     body_start = src.index("{", start)
+    body = ""
     for i in range(body_start, len(src)):
         if src[i] == "{":
             depth += 1
@@ -58,32 +67,34 @@ def parse_block(src: str, selector: str) -> dict:
                 break
     else:
         raise SystemExit(f"无法解析 {selector} 块")
-    return {m.group(1).lstrip("-"): m.group(2) for m in re.finditer(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})", body)}
+    return {
+        m.group(1).lstrip("-"): m.group(2)
+        for m in re.finditer(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})", body)
+    }
 
 
 def main() -> int:
-    src = TOKENS.read_text(encoding="utf-8")
-    themes = {
-        "light": parse_block(src, ":root {"),
-        "dark": parse_block(src, ':root[data-theme="dark"] {'),
-    }
+    sources = {}
     failures = []
-    for theme, colors in themes.items():
+    checked = 0
+    for theme, (file, selector) in THEMES.items():
+        if file not in sources:
+            sources[file] = (UI / file).read_text(encoding="utf-8")
+        colors = parse_block(sources[file], selector)
         for fg, bg in PAIRS:
             if fg not in colors or bg not in colors:
-                failures.append(f"{theme}: 缺少令牌 --{fg} 或 --{bg}")
-                continue
+                continue  # 海报只覆盖部分令牌；实际用到的组合两边都在
             r = ratio(colors[fg], colors[bg])
-            status = "ok" if r >= MIN_RATIO else "FAIL"
-            if status == "FAIL":
+            checked += 1
+            if r < MIN_RATIO:
                 failures.append(f"{theme}: --{fg} on --{bg} = {r:.2f} < {MIN_RATIO}")
-            print(f"  {theme:5s} --{fg:11s} on --{bg:11s} {r:5.2f}  {status}")
+            print(f"  {theme:6s} --{fg:11s} on --{bg:11s} {r:5.2f}  {'ok' if r >= MIN_RATIO else 'FAIL'}")
     if failures:
         print("\n对比度未达标：", file=sys.stderr)
         for f in failures:
             print("  ✗ " + f, file=sys.stderr)
         return 1
-    print(f"\ncontrast: OK（{len(themes)} 套主题 × {len(PAIRS)} 对，全部 ≥ {MIN_RATIO}:1）")
+    print(f"\ncontrast: OK（{len(THEMES)} 套主题共 {checked} 对，全部 ≥ {MIN_RATIO}:1）")
     return 0
 
 
