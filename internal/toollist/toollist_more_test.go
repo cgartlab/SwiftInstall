@@ -46,8 +46,6 @@ func TestBuiltinIntegrity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowedCat := map[string]bool{"效率": true, "系统": true, "文件": true, "设计": true,
-		"开发": true, "写作": true, "媒体": true, "网络": true, "安全": true}
 	allowedLic := map[string]bool{"free": true, "oss": true, "freemium": true}
 
 	for _, it := range c.Items {
@@ -56,9 +54,6 @@ func TestBuiltinIntegrity(t *testing.T) {
 		}
 		if !allowedLic[it.License] {
 			t.Errorf("item %q has unexpected license %q", it.Name, it.License)
-		}
-		if !allowedCat[it.Category] {
-			t.Errorf("item %q has unexpected category %q", it.Name, it.Category)
 		}
 		if it.VerifiedAt == "" {
 			t.Errorf("item %q missing verified_at", it.Name)
@@ -172,7 +167,6 @@ func TestAllBuiltinsIntegrity(t *testing.T) {
 	if len(names) < 2 {
 		t.Fatalf("expected >=2 builtin toollists, got %v", names)
 	}
-	allowedCat := map[string]bool{"效率": true, "系统": true, "文件": true, "设计": true, "开发": true, "写作": true, "媒体": true, "网络": true, "安全": true}
 	for _, n := range names {
 		c, err := LoadBuiltinNamed(n)
 		if err != nil {
@@ -185,11 +179,6 @@ func TestAllBuiltinsIntegrity(t *testing.T) {
 		// （category 是展示分组，不属于清单质量门）。
 		for _, p := range Validate(c) {
 			t.Errorf("%s: %s: %s", n, p.Where, p.Msg)
-		}
-		for _, it := range c.Items {
-			if !allowedCat[it.Category] {
-				t.Errorf("%s: item %q bad category %q", n, it.Name, it.Category)
-			}
 		}
 	}
 }

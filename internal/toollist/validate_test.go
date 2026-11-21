@@ -23,6 +23,8 @@ func validCatalog() *Catalog {
 			Why:            "免费版已覆盖启动器与剪贴板历史",
 			VerifiedAt:     "2020-01-02",
 			Sources:        []string{"https://example.com/raycast"},
+			Maintenance:    "active",
+			Privacy:        "local-only",
 		}},
 		Equivalences: []Equivalence{{
 			From:       []string{"Alfred"},
@@ -186,10 +188,10 @@ func TestValidateMaintenanceAndPrivacy(t *testing.T) {
 		t.Fatalf("合法 maintenance/privacy 不应报错，got %v", ps)
 	}
 
-	// 这两个字段允许为空（存量内容尚未补齐）
+	// 存量内容已全部补齐，这两个字段现在是必填。
 	r.Items[0].Maintenance, r.Items[0].Privacy = "", ""
-	if ps := Validate(r); len(ps) != 0 {
-		t.Fatalf("空 maintenance/privacy 应放行，got %v", ps)
+	if ps := Validate(r); !hasProblem(ps, "maintenance") || !hasProblem(ps, "privacy") {
+		t.Fatalf("空 maintenance/privacy 应当报错，got %v", ps)
 	}
 
 	r.Items[0].Maintenance = "dead"

@@ -148,7 +148,20 @@ func TestPresetTraversalRejected(t *testing.T) {
 func TestImportThenFetch(t *testing.T) {
 	ts := newTestServer(t)
 	defer ts.Close()
-	body := "id: clitest\ntitle: 测试清单\nitems:\n  - name: Foo\n    why: reason\n    license: oss\n    category: 效率\n"
+	body := "id: clitest\n" +
+		"title: 测试清单\n" +
+		"audience: 测试用户\n" +
+		"items:\n" +
+		"  - name: Foo\n" +
+		"    brew: foo\n" +
+		"    role: 工具\n" +
+		"    why: reason\n" +
+		"    license: oss\n" +
+		"    category: 效率\n" +
+		"    verified_at: \"2024-06-01\"\n" +
+		"    sources: [\"https://example.com/foo\"]\n" +
+		"    maintenance: active\n" +
+		"    privacy: local-only\n"
 	resp, err := http.Post(ts.URL+"/api/toollist/import", "application/x-yaml", strings.NewReader(body))
 	if err != nil {
 		t.Fatal(err)

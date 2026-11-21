@@ -20,6 +20,8 @@ items:
     why: 按个快捷键就能打开任何软件、算数、找文件；免费版就够用。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Rectangle
     brew: rectangle
@@ -30,6 +32,8 @@ items:
     why: 用快捷键把窗口摆到左半屏/右半屏/全屏，不用再拖着窗口费劲对齐。
     verified_at: "2026-11-05"
     sources: [https://rectangleapp.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Maccy
     brew: maccy
@@ -40,6 +44,8 @@ items:
     why: 帮你记住复制过的内容，粘错了还能找回上一条。
     verified_at: "2026-11-05"
     sources: [https://maccy.app]
+    maintenance: active
+    privacy: local-only
 
   - name: Mos
     brew: mos
@@ -50,6 +56,8 @@ items:
     why: 让鼠标滚动更顺滑，并统一触控板与鼠标的滚动方向。
     verified_at: "2026-11-05"
     sources: [https://mos.caldis.me]
+    maintenance: active
+    privacy: local-only
 
   # 系统
   - name: Stats
@@ -61,6 +69,8 @@ items:
     why: 在菜单栏就能看到电脑的 CPU、内存、电量和网速。
     verified_at: "2026-11-05"
     sources: [https://github.com/exelban/stats]
+    maintenance: active
+    privacy: local-only
 
   - name: Ice
     brew: jordanbaird-ice
@@ -71,6 +81,8 @@ items:
     why: 菜单栏图标太多时，可以一键收起来，界面更清爽。
     verified_at: "2026-11-05"
     sources: [https://github.com/jordanbaird/Ice]
+    maintenance: slow
+    privacy: local-only
 
   - name: PearCleaner
     brew: pearcleaner
@@ -81,6 +93,8 @@ items:
     why: 把软件删干净，连残留的小文件一起清理。
     verified_at: "2026-11-05"
     sources: [https://github.com/alienator88/Pearcleaner]
+    maintenance: active
+    privacy: local-only
 
   # 文件
   - name: Keka
@@ -92,6 +106,8 @@ items:
     why: 双击就能解压 zip、rar 等压缩包，也能自己打包压缩。
     verified_at: "2026-11-05"
     sources: [https://www.keka.io]
+    maintenance: active
+    privacy: local-only
 
   - name: LocalSend
     brew: localsend
@@ -102,6 +118,8 @@ items:
     why: 同一个 WiFi 下，电脑和手机互传照片文件，不用数据线也不用微信压画质。
     verified_at: "2026-11-05"
     sources: [https://localsend.org]
+    maintenance: active
+    privacy: local-only
 
   # 媒体
   - name: IINA
@@ -113,6 +131,8 @@ items:
     why: 几乎什么格式的视频都能放，还能调字幕，比自带播放器好用。
     verified_at: "2026-11-05"
     sources: [https://iina.io]
+    maintenance: active
+    privacy: local-only
 
   # 网络
   - name: Firefox
@@ -124,6 +144,8 @@ items:
     why: 免费开源的浏览器，隐私保护和插件都很齐全，可作备选浏览器。
     verified_at: "2026-11-05"
     sources: [https://www.mozilla.org/firefox/]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: NetNewsWire
     brew: netnewswire
@@ -134,6 +156,8 @@ items:
     why: 把喜欢的网站/博客订阅到一个地方看，不用一个个打开。
     verified_at: "2026-11-05"
     sources: [https://netnewswire.com]
+    maintenance: active
+    privacy: local-only
 
   # 写作
   - name: Obsidian
@@ -145,14 +169,7 @@ items:
     why: 免费的个人笔记软件，文件存在自己电脑里，换电脑也好迁移。
     verified_at: "2026-11-05"
     sources: [https://obsidian.md/pricing]
+    maintenance: active
+    privacy: local-only
 
   # 开发 / 进阶
-  - name: Homebrew
-    brew: homebrew
-    role: 包管理
-    category: 开发
-    license: oss
-    free_tier_enough: true
-    why: Mac 上装软件的“应用商店命令行版”，以后装开发工具基本都靠它。
-    verified_at: "2026-11-05"
-    sources: [https://brew.sh]

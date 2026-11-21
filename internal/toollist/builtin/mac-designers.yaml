@@ -22,6 +22,8 @@ items:
     version_note: 适用 2026.11，免费功能未缩水
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Maccy
     brew: maccy
@@ -32,6 +34,8 @@ items:
     why: 轻量开源的剪贴板历史，无保存条数与时间限制。
     verified_at: "2026-11-05"
     sources: [https://maccy.app]
+    maintenance: active
+    privacy: local-only
 
   - name: Rectangle
     brew: rectangle
@@ -42,6 +46,8 @@ items:
     why: 开源免费的窗口管理，快捷键拖拽即可，无需订阅类工具。
     verified_at: "2026-11-05"
     sources: [https://rectangleapp.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Mos
     brew: mos
@@ -52,6 +58,8 @@ items:
     why: 开源，平滑鼠标滚动并统一触控板与鼠标的滚动方向。
     verified_at: "2026-11-05"
     sources: [https://mos.caldis.me]
+    maintenance: active
+    privacy: local-only
 
   # 系统
   - name: Ice
@@ -63,6 +71,8 @@ items:
     why: 开源，隐藏 / 整理菜单栏项目，适合小屏与刘海屏。
     verified_at: "2026-11-05"
     sources: [https://github.com/jordanbaird/Ice]
+    maintenance: slow
+    privacy: local-only
 
   - name: Stats
     brew: stats
@@ -73,6 +83,8 @@ items:
     why: 开源，菜单栏内显示 CPU / 内存 / 网络 / 电池等信息。
     verified_at: "2026-11-05"
     sources: [https://github.com/exelban/stats]
+    maintenance: active
+    privacy: local-only
 
   - name: PearCleaner
     brew: pearcleaner
@@ -83,6 +95,8 @@ items:
     why: 开源的应用卸载与残留清理，替代付费清理工具的基础功能。
     verified_at: "2026-11-05"
     sources: [https://github.com/alienator88/Pearcleaner]
+    maintenance: active
+    privacy: local-only
 
   # 文件
   - name: Keka
@@ -94,6 +108,8 @@ items:
     why: 开源、支持常见压缩格式，够用。
     verified_at: "2026-11-05"
     sources: [https://www.keka.io]
+    maintenance: active
+    privacy: local-only
 
   - name: LocalSend
     brew: localsend
@@ -104,6 +120,8 @@ items:
     why: 开源、去中心化、端到端加密的跨平台文件传输。
     verified_at: "2026-11-05"
     sources: [https://localsend.org]
+    maintenance: active
+    privacy: local-only
 
   # 设计
   - name: ImageOptim
@@ -115,6 +133,8 @@ items:
     why: 开源无损压缩，可清除 EXIF 元数据。
     verified_at: "2026-11-05"
     sources: [https://imageoptim.com]
+    maintenance: slow
+    privacy: local-only
 
   - name: GIMP
     brew: gimp
@@ -126,6 +146,8 @@ items:
     why: 开源位图编辑，覆盖修图、合成等大部分日常需求，无需订阅。
     verified_at: "2026-11-05"
     sources: [https://www.gimp.org]
+    maintenance: active
+    privacy: local-only
 
   - name: Inkscape
     brew: inkscape
@@ -137,6 +159,8 @@ items:
     why: 开源矢量编辑，适合图标、插画与 SVG 工作流。
     verified_at: "2026-11-05"
     sources: [https://inkscape.org]
+    maintenance: active
+    privacy: local-only
 
   - name: Figma
     brew: figma
@@ -148,17 +172,10 @@ items:
     why: 免费版即可完成个人与小型协作设计；重度依赖插件生态时再评估。
     verified_at: "2026-11-05"
     sources: [https://www.figma.com/pricing/]
+    maintenance: active
+    privacy: cloud-required
 
   # 开发
-  - name: Homebrew
-    brew: homebrew
-    role: 包管理
-    category: 开发
-    license: oss
-    free_tier_enough: true
-    why: macOS 上事实标准的包管理器，几乎所有开源工具的地基。
-    verified_at: "2026-11-05"
-    sources: [https://brew.sh]
 
   - name: Visual Studio Code
     brew: visual-studio-code
@@ -169,6 +186,8 @@ items:
     why: 免费、插件生态完备，绝大部分开发场景够用。
     verified_at: "2026-11-05"
     sources: [https://code.visualstudio.com]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: iTerm2
     brew: iterm2
@@ -179,6 +198,8 @@ items:
     why: 免费、功能强大的终端，分屏、搜索、触发器齐全。
     verified_at: "2026-11-05"
     sources: [https://iterm2.com]
+    maintenance: active
+    privacy: local-only
 
   # 写作
   - name: CotEditor
@@ -190,6 +211,8 @@ items:
     why: 开源的原生纯文本编辑器，语法高亮与正则查找齐全。
     verified_at: "2026-11-05"
     sources: [https://coteditor.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Obsidian
     brew: obsidian
@@ -201,6 +224,8 @@ items:
     why: 本地优先、免费个人使用；数据在自己手里，可按需选云端同步。
     verified_at: "2026-11-05"
     sources: [https://obsidian.md/pricing]
+    maintenance: active
+    privacy: local-only
 
   - name: Zotero
     brew: zotero
@@ -211,6 +236,8 @@ items:
     why: 开源文献管理，配合插件可做引用与笔记，个人使用免费够用。
     verified_at: "2026-11-05"
     sources: [https://www.zotero.org]
+    maintenance: active
+    privacy: local-only
 
   # 媒体
   - name: IINA
@@ -222,9 +249,11 @@ items:
     why: 开源、基于 mpv，几乎支持所有音视频格式。
     verified_at: "2026-11-05"
     sources: [https://iina.io]
+    maintenance: active
+    privacy: local-only
 
   - name: OBS Studio
-    brew: obs-studio
+    brew: obs
     role: 录屏 / 直播
     category: 媒体
     license: oss
@@ -232,6 +261,8 @@ items:
     why: 开源的专业录屏与直播工具，免费且功能完整。
     verified_at: "2026-11-05"
     sources: [https://obsproject.com]
+    maintenance: active
+    privacy: local-only
 
   - name: HandBrake
     brew: handbrake
@@ -242,6 +273,8 @@ items:
     why: 开源视频转码，支持批量与常见格式压缩。
     verified_at: "2026-11-05"
     sources: [https://handbrake.fr]
+    maintenance: active
+    privacy: local-only
 
   # 网络
   - name: NetNewsWire
@@ -253,6 +286,8 @@ items:
     why: 开源、简洁、无遥测的 RSS 阅读器。
     verified_at: "2026-11-05"
     sources: [https://netnewswire.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Firefox
     brew: firefox
@@ -263,6 +298,8 @@ items:
     why: 免费开源内核浏览器，隐私控制与扩展生态完善。
     verified_at: "2026-11-05"
     sources: [https://www.mozilla.org/firefox/]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: KeePassXC
     brew: keepassxc
@@ -274,6 +311,8 @@ items:
     why: 开源、离线、跨平台，本地加密数据库；个人使用免费且数据完全自持。
     verified_at: "2026-11-05"
     sources: [https://keepassxc.org]
+    maintenance: active
+    privacy: local-only
 
 equivalences:
   - from: ["CleanShot X", "cleanshot"]

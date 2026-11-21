@@ -7,7 +7,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli clean
+.PHONY: app cli tokens clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -20,6 +20,9 @@ app:
 
 cli:
 	go build -ldflags "-s -w -X main.Version=$(VERSION)" -o dist/sis ./cmd/sis/
+
+tokens:
+	go run ./cmd/sis toollist tokens
 
 clean:
 	rm -rf dist

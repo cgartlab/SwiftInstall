@@ -74,6 +74,8 @@
     statusLoaded: false,
     selected: new Set(),
     catalogs: [],
+    catalogsLoaded: false,
+    catalogsError: "",
     catalogId: "",
     catalog: null,
     audit: null,
@@ -197,11 +199,15 @@
       const r = await api("/api/toollists");
       S.catalogs = Array.isArray(r) ? r : (r.toollists || []);
       if (!S.catalogId && S.catalogs.length) S.catalogId = S.catalogs[0].id;
+      S.catalogsLoaded = true;
+      S.catalogsError = "";
       renderDiscover();
       updateSub();
       if (S.view === "decide" || S.view === "share") render(S.view);
     } catch (e) {
-      $("#catGrid").innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`;
+      S.catalogsLoaded = true;
+      S.catalogsError = e.message;
+      renderDiscover();
     }
   }
 
@@ -488,7 +494,26 @@
     const grid = $("#catGrid");
     if (!grid) return;
     if (!S.catalogs.length) {
-      grid.innerHTML = `<div class="empty"><p>正在读取清单…</p></div>`;
+      if (S.catalogsError) {
+        grid.innerHTML = `<div class="empty">
+          <strong>清单加载失败</strong><p>${esc(S.catalogsError)}</p>
+          <button class="btn" id="catRetry">重试</button></div>`;
+        const r = $("#catRetry");
+        if (r) r.onclick = () => { S.catalogsError = ""; S.catalogsLoaded = false; loadCatalogs(); };
+        return;
+      }
+      if (!S.catalogsLoaded) {
+        grid.innerHTML = Array.from({ length: 3 }).map(() =>
+          `<div class="cat-card"><span class="skeleton" style="width:70%"></span><span class="skeleton" style="width:40%;margin-top:8px"></span></div>`).join("");
+        return;
+      }
+      grid.innerHTML = `<div class="empty">
+        <strong>这台机器上还没有可用的清单</strong>
+        <p>可以导入一份 YAML 清单，或检查当前系统的包管理器是否可用。</p>
+        <label class="btn btn-primary" style="cursor:pointer">导入清单<input id="importEmpty" type="file" accept=".yaml,.yml,.txt" hidden></label>
+      </div>`;
+      const f = $("#importEmpty");
+      if (f) f.onchange = importCatalog;
       return;
     }
     grid.innerHTML = S.catalogs.map((c) => `
@@ -541,6 +566,7 @@
       items += "</div>";
     });
 
+    const itemCount = (c.items || []).length;
     host.innerHTML = `
       <div style="display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap">
         <h2 class="view-title">${esc(c.title)}</h2>
@@ -554,7 +580,13 @@
         <span class="toolbar-spacer"></span>
         <label class="btn" style="cursor:pointer">导入清单<input id="importFile" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>
-      ${items}`;
+      ${itemCount ? items : `<div class="empty"><strong>这份清单还没有条目</strong>
+        <p>清单文件里 items 为空。可以导入一份新的清单，或等它更新。</p>
+        <label class="btn" style="cursor:pointer">导入清单<input id="importEmptyCat" type="file" accept=".yaml,.yml,.txt" hidden></label>
+      </div>`}`;
+
+    const fe = $("#importEmptyCat");
+    if (fe) fe.onchange = importCatalog;
 
     $("#catAsPreset").onclick = () => saveAsPreset(c);
     $("#catScan").onclick = () => { go("scan", 1); startScan(c.id); };
@@ -593,7 +625,13 @@
       await loadCatalogs();
       await loadCatalog(r.id);
     } catch (e) {
-      toast("导入失败：" + e.message);
+      const ps = (e.body && e.body.problems) || [];
+      if (ps.length) {
+        const head = ps.slice(0, 3).map((p) => `${p.where}: ${p.msg}`).join("；");
+        toast(`导入被拒绝：${head}${ps.length > 3 ? ` 等 ${ps.length} 处` : ""}`);
+      } else {
+        toast("导入失败：" + e.message);
+      }
     }
   }
 

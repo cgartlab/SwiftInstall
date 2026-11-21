@@ -131,7 +131,7 @@ items:
     category: 系统
     license: oss
     free_tier_enough: true
-    maintenance: slow
+    maintenance: active
     privacy: local-only
     alternative_to: Bartender
     why: 收起不常用的菜单栏图标，屏幕小也不挤。
@@ -158,7 +158,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     alternative_to: 1Password
     why: 免费版就能跨设备存密码，比记在备忘录里安全。
     verified_at: "2026-11-19"

@@ -20,6 +20,8 @@ items:
     why: 微软官方开源的效率工具集，窗口布局、批量重命名、取色器、键盘映射都在一个包里，免费且持续维护。
     verified_at: "2026-11-07"
     sources: [https://github.com/microsoft/PowerToys]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Everything
     winget: voidtools.Everything
@@ -30,6 +32,8 @@ items:
     why: 按文件名即时检索全盘，比系统自带搜索快一个数量级，个人使用免费。
     verified_at: "2026-11-07"
     sources: [https://www.voidtools.com/]
+    maintenance: slow
+    privacy: local-only
 
   - name: 7-Zip
     winget: 7zip.7zip
@@ -40,6 +44,8 @@ items:
     why: 开源压缩工具，支持 7z / zip / rar 等常见格式，无广告无付费墙。
     verified_at: "2026-11-07"
     sources: [https://www.7-zip.org/]
+    maintenance: active
+    privacy: local-only
 
   # 开发
   - name: Windows Terminal
@@ -51,6 +57,8 @@ items:
     why: 微软官方开源终端，多标签、分栏、GPU 渲染，PowerShell / WSL / CMD 统一管理。
     verified_at: "2026-11-07"
     sources: [https://github.com/microsoft/terminal]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Visual Studio Code
     winget: Microsoft.VisualStudioCode
@@ -61,6 +69,8 @@ items:
     why: 免费且跨平台的编辑器，扩展生态完整，日常写脚本、改配置、做开发都够用。
     verified_at: "2026-11-07"
     sources: [https://code.visualstudio.com/]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Git
     winget: Git.Git
@@ -71,6 +81,8 @@ items:
     why: 事实标准的版本控制工具，Windows 官方安装包带 Git Bash，够用且免费。
     verified_at: "2026-11-07"
     sources: [https://git-scm.com/]
+    maintenance: active
+    privacy: local-only
 
   # 设计
   - name: GIMP
@@ -82,6 +94,8 @@ items:
     why: 开源位图编辑，修图与合成覆盖日常需求，可替代付费图像软件的基础功能。
     verified_at: "2026-11-07"
     sources: [https://www.gimp.org/]
+    maintenance: active
+    privacy: local-only
 
   - name: Inkscape
     winget: Inkscape.Inkscape
@@ -92,6 +106,8 @@ items:
     why: 开源矢量工具，图标、插画与 SVG 工作流够用，导出格式开放。
     verified_at: "2026-11-07"
     sources: [https://inkscape.org/]
+    maintenance: active
+    privacy: local-only
 
   - name: Blender
     winget: BlenderFoundation.Blender
@@ -102,6 +118,8 @@ items:
     why: 开源 3D 套件，建模 / 渲染 / 动画一体，完全免费。
     verified_at: "2026-11-07"
     sources: [https://www.blender.org/]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   # 媒体
   - name: OBS Studio
@@ -113,6 +131,8 @@ items:
     why: 开源的专业录屏与直播工具，免费且功能完整，Windows 上原生支持。
     verified_at: "2026-11-07"
     sources: [https://obsproject.com/]
+    maintenance: active
+    privacy: local-only
 
   - name: VLC
     winget: VideoLAN.VLC
@@ -123,6 +143,8 @@ items:
     why: 开源播放器，几乎支持所有常见音视频格式，不需要额外装解码器。
     verified_at: "2026-11-07"
     sources: [https://www.videolan.org/]
+    maintenance: slow
+    privacy: local-only
 
   - name: Audacity
     winget: Audacity.Audacity
@@ -133,6 +155,8 @@ items:
     why: 开源音频工具，播客与配音剪辑够用，Windows 上开箱即用。
     verified_at: "2026-11-07"
     sources: [https://www.audacityteam.org/]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: HandBrake
     winget: HandBrake.HandBrake
@@ -143,6 +167,8 @@ items:
     why: 开源视频转码，支持批量与常见格式压缩，无付费版限制。
     verified_at: "2026-11-07"
     sources: [https://handbrake.fr/]
+    maintenance: active
+    privacy: local-only
 
   # 网络
   - name: Firefox
@@ -154,6 +180,8 @@ items:
     why: 开源浏览器，隐私设置与扩展生态完整，不绑定账号体系。
     verified_at: "2026-11-07"
     sources: [https://www.mozilla.org/firefox/]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Thunderbird
     winget: Mozilla.Thunderbird
@@ -164,6 +192,8 @@ items:
     why: 开源邮件客户端，本地归档与多账号管理，数据可导出。
     verified_at: "2026-11-07"
     sources: [https://www.thunderbird.net/]
+    maintenance: active
+    privacy: local-only
 
   - name: LocalSend
     winget: LocalSend.LocalSend
@@ -174,6 +204,8 @@ items:
     why: 开源、端到端加密的跨平台局域网传输，不用数据线也不用云端中转。
     verified_at: "2026-11-07"
     sources: [https://localsend.org/]
+    maintenance: active
+    privacy: local-only
 
   # 写作
   - name: Obsidian
@@ -185,6 +217,8 @@ items:
     why: 本地优先的 Markdown 笔记，个人使用免费，文件就是纯文本，方便迁移。
     verified_at: "2026-11-07"
     sources: [https://obsidian.md/]
+    maintenance: active
+    privacy: local-only
 
   # 安全
   - name: KeePassXC
@@ -196,6 +230,8 @@ items:
     why: 开源离线密码库，数据库文件自己保管，不依赖厂商云。
     verified_at: "2026-11-07"
     sources: [https://keepassxc.org/]
+    maintenance: active
+    privacy: local-only
 
   - name: Bitwarden
     winget: Bitwarden.Bitwarden
@@ -206,6 +242,8 @@ items:
     why: 免费版已覆盖无限设备与密码同步，客户端开源，跨 Windows / macOS / 手机。
     verified_at: "2026-11-07"
     sources: [https://bitwarden.com/pricing/]
+    maintenance: active
+    privacy: self-hostable
 
 equivalences:
   - from: [WinRAR, "付费压缩软件"]

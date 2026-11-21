@@ -1,0 +1,309 @@
+id: photography
+platform: macos
+title: 摄影与图像处理的 Mac 软件清单
+audience: 摄影师 / 修图 / 素材管理
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # RAW 冲洗 / 修图
+  - name: RawTherapee
+    brew: rawtherapee
+    role: RAW 解码 / 细节处理
+    category: 图像
+    license: oss
+    free_tier_enough: true
+    alternative_to: Capture One
+    why: 开源 RAW 处理，多线程与局部调整齐全，无订阅。
+    verified_at: "2026-11-20"
+    sources: [https://www.rawtherapee.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: GIMP
+    brew: gimp
+    role: 位图编辑 / 精修
+    category: 图像
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Photoshop
+    why: 开源位图编辑，图层、蒙版与脚本都可扩展。
+    verified_at: "2026-11-20"
+    sources: [https://www.gimp.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Krita
+    brew: krita
+    role: 数字绘画 / 手绘修饰
+    category: 图像
+    license: oss
+    free_tier_enough: true
+    alternative_to: Corel Painter
+    why: 开源数字绘画，笔刷引擎与逐帧动画完善。
+    verified_at: "2026-11-20"
+    sources: [https://krita.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Inkscape
+    brew: inkscape
+    role: 矢量绘图 / 标志与排版元素
+    category: 矢量
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Illustrator
+    why: 开源矢量工具，完整支持 SVG 与路径布尔运算。
+    verified_at: "2026-11-20"
+    sources: [https://inkscape.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Scribus
+    brew: scribus
+    role: 画册 / 摄影书排版
+    category: 排版
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe InDesign
+    why: 开源版式设计，可导出印刷级 PDF，做摄影书够用。
+    verified_at: "2026-11-20"
+    sources: [https://www.scribus.net]
+    maintenance: active
+    privacy: local-only
+
+  - name: Blender
+    brew: blender
+    role: 三维 / 合成
+    category: 三维
+    license: oss
+    free_tier_enough: true
+    alternative_to: Cinema 4D
+    why: 开源三维，内置合成节点与视频序列器，可做合成。
+    verified_at: "2026-11-20"
+    sources: [https://www.blender.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Luminance HDR
+    brew: luminance-hdr
+    role: HDR 合成 / 色调映射
+    category: 图像
+    license: oss
+    free_tier_enough: true
+    alternative_to: Photomatix Pro
+    why: 开源 HDR 合成与色调映射，风光后期够用。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/LuminanceHDR/LuminanceHDR]
+    maintenance: slow
+    privacy: local-only
+
+  # 批量 / 命令行流水线
+  - name: ImageMagick
+    brew: imagemagick
+    role: 批量缩放 / 加水印 / 转格式
+    category: 命令行
+    license: oss
+    free_tier_enough: true
+    why: 脚本批量缩放、加水印、转格式，素材流水线常用。
+    verified_at: "2026-11-20"
+    sources: [https://imagemagick.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: libvips
+    brew: vips
+    role: 高性能图像处理
+    category: 命令行
+    license: oss
+    free_tier_enough: true
+    why: 内存占用低，大批量缩略图与转码明显更快。
+    verified_at: "2026-11-20"
+    sources: [https://www.libvips.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: ExifTool
+    brew: exiftool
+    role: 元数据读写 / 批量改 EXIF
+    category: 命令行
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Bridge
+    why: 批量读写 EXIF、版权与拍摄参数，改元数据首选。
+    verified_at: "2026-11-20"
+    sources: [https://exiftool.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: exiv2
+    brew: exiv2
+    role: EXIF / IPTC 命令行
+    category: 命令行
+    license: oss
+    free_tier_enough: true
+    why: 命令行读写元数据与内嵌缩略图，适合自动化。
+    verified_at: "2026-11-20"
+    sources: [https://exiv2.org]
+    maintenance: slow
+    privacy: local-only
+
+  - name: libheif
+    brew: libheif
+    role: HEIC 转换
+    category: 命令行
+    license: oss
+    free_tier_enough: true
+    why: 命令行把 iPhone 的 HEIC 批量转成 JPEG 或 PNG。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/strukturag/libheif]
+    maintenance: active
+    privacy: local-only
+
+  - name: dcraw
+    brew: dcraw
+    role: RAW 解码
+    category: 命令行
+    license: oss
+    free_tier_enough: true
+    why: 老牌 RAW 解码器，脚本可批量抽出 16 位 TIFF。
+    verified_at: "2026-11-20"
+    sources: [https://dechifro.org/dcraw/]
+    maintenance: dormant
+    privacy: local-only
+
+  # 出图瘦身
+  - name: pngquant
+    brew: pngquant
+    role: PNG 有损压缩
+    category: 压缩
+    license: oss
+    free_tier_enough: true
+    alternative_to: TinyPNG
+    why: 有损量化压缩 PNG，网页图片体积下降明显。
+    verified_at: "2026-11-20"
+    sources: [https://pngquant.org]
+    maintenance: slow
+    privacy: local-only
+
+  - name: oxipng
+    brew: oxipng
+    role: PNG 无损压缩
+    category: 压缩
+    license: oss
+    free_tier_enough: true
+    why: 多线程无损压缩 PNG，只减体积不改画面。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/oxipng/oxipng]
+    maintenance: active
+    privacy: local-only
+
+  - name: jpegoptim
+    brew: jpegoptim
+    role: JPEG 压缩
+    category: 压缩
+    license: oss
+    free_tier_enough: true
+    why: 无损或按质量压缩 JPEG，批量处理不上传。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/tjko/jpegoptim]
+    maintenance: slow
+    privacy: local-only
+
+  - name: ImageOptim
+    brew: imageoptim
+    role: 图形化图片压缩
+    category: 压缩
+    license: oss
+    free_tier_enough: true
+    why: 拖进去就压缩，集成多种无损算法，交付前瘦身。
+    verified_at: "2026-11-20"
+    sources: [https://imageoptim.com/mac]
+    maintenance: active
+    privacy: local-only
+
+  # 素材管理
+  - name: XnViewMP
+    brew: xnviewmp
+    role: 看图 / 批量重命名 / 转格式
+    category: 素材管理
+    license: freemium
+    free_tier_enough: true
+    alternative_to: Adobe Bridge
+    why: 免费看图与批量重命名转换，格式支持极广。
+    verified_at: "2026-11-20"
+    sources: [https://www.xnview.com/en/xnviewmp/]
+    maintenance: active
+    privacy: local-only
+
+  - name: Czkawka
+    brew: czkawka
+    role: 重复 / 相似图查重
+    category: 素材管理
+    license: oss
+    free_tier_enough: true
+    why: 开源查重，按相似图清掉重复照片，省硬盘。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/qarmin/czkawka]
+    maintenance: active
+    privacy: local-only
+
+equivalences:
+  - from: ["Adobe Lightroom", "Lightroom Classic", "lightroom"]
+    from_role: 照片管理与调色
+    to:
+      name: RawTherapee
+      brew: rawtherapee
+      license: oss
+    free_tier_enough: true
+    why: "免费开源，RAW 冲洗与批量导出够用；Lightroom 的目录结构需重新组织。"
+    verified_at: "2026-11-21"
+    sources: [https://www.rawtherapee.com]
+
+  - from: ["Adobe Photoshop", "Photoshop", "photoshop"]
+    from_role: 位图精修
+    to:
+      name: GIMP
+      brew: gimp
+      license: oss
+    free_tier_enough: true
+    why: "图层、蒙版、通道、脚本齐全；修图与出图够用，不再按月订阅。"
+    verified_at: "2026-11-20"
+    sources: [https://www.gimp.org]
+
+  - from: ["Capture One", "DxO PhotoLab"]
+    from_role: RAW 解码与细节处理
+    to:
+      name: RawTherapee
+      brew: rawtherapee
+      license: oss
+    free_tier_enough: true
+    why: "开源 RAW 处理，多线程解码与局部调整足够应付日常修图。"
+    verified_at: "2026-11-20"
+    sources: [https://www.rawtherapee.com]
+
+  - from: ["Adobe Bridge", "Photo Mechanic"]
+    from_role: 选片 / 素材浏览
+    to:
+      name: XnViewMP
+      brew: xnviewmp
+      license: freemium
+    free_tier_enough: true
+    why: "个人使用免费，看图、批量重命名与转格式都覆盖。"
+    verified_at: "2026-11-20"
+    sources: [https://www.xnview.com/en/xnviewmp/]
+
+  - from: ["Photomatix Pro", "Aurora HDR"]
+    from_role: HDR 合成
+    to:
+      name: Luminance HDR
+      brew: luminance-hdr
+      license: oss
+    free_tier_enough: true
+    why: "开源合成与色调映射，多张包围曝光即可出图。"
+    verified_at: "2026-11-20"
+    sources: [https://github.com/LuminanceHDR/LuminanceHDR]

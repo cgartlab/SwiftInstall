@@ -1,0 +1,27 @@
+name: Toollist tokens
+
+# 字段校验管不了"token 真实但装不了"（被禁用 / 改名 / 删除）。
+# 这类检查要联网，放进定时任务 + 手动触发，避免 PR 时被网络波动误伤。
+on:
+  schedule:
+    - cron: "0 1 * * 1"   # 每周一 01:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOPROXY: https://goproxy.cn,https://proxy.golang.org,direct
+
+jobs:
+  tokens:
+    name: Check brew tokens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Check tokens
+        run: go run ./cmd/sis toollist tokens

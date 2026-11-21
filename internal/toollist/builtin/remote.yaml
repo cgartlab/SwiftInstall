@@ -18,7 +18,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     alternative_to: Zoom
     why: 免费开视频会议，不限时长，也能自己搭服务器。
     verified_at: "2026-11-19"
@@ -45,7 +45,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     alternative_to: Slack
     why: 基于 Matrix 协议，聊天记录存在自己选的服务器上。
     verified_at: "2026-11-19"
@@ -71,7 +71,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     alternative_to: Slack
     why: 可自建的团队 IM，免费版消息历史不设上限。
     verified_at: "2026-11-19"
@@ -84,7 +84,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     why: 按话题分线程，异步讨论不容易被刷屏淹没。
     verified_at: "2026-11-19"
     sources: [https://zulip.com/]
@@ -97,7 +97,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     alternative_to: TeamViewer
     why: 免费开源远控，可自建中继，跨平台连接稳定。
     verified_at: "2026-11-19"
@@ -135,7 +135,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: self-hostable
     alternative_to: Google Drive
     why: 自建或托管网盘，文件、日历、共享都在一处。
     verified_at: "2026-11-19"
@@ -149,7 +149,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: local-only
     why: 菜单栏显示下一场会议，点一下就能进。
     verified_at: "2026-11-19"
     sources: [https://github.com/leits/MeetingBar]
@@ -160,7 +160,7 @@ items:
     category: 媒体
     license: oss
     free_tier_enough: true
-    maintenance: slow
+    maintenance: dormant
     privacy: local-only
     alternative_to: ScreenFlow
     why: 录屏导出 GIF 和 MP4 都很轻，反馈问题够用。
@@ -174,7 +174,7 @@ items:
     license: oss
     free_tier_enough: true
     maintenance: active
-    privacy: cloud-required
+    privacy: local-only
     alternative_to: Microsoft 365
     why: 兼容 Office 格式，写文档不用订阅，能连自建服务协作。
     verified_at: "2026-11-19"
@@ -199,7 +199,7 @@ items:
     category: 媒体
     license: oss
     free_tier_enough: true
-    maintenance: slow
+    maintenance: active
     privacy: local-only
     alternative_to: Loopback
     why: 把系统声音送进会议或录音软件，录课直播都用得上。

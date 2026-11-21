@@ -125,7 +125,20 @@ func TestShellHasDiscoverView(t *testing.T) {
 
 func TestHandleToollistImport(t *testing.T) {
 	srv := &server{}
-	yaml := "id: imported-x\nitems:\n  - name: Keka\n    why: w\n    license: oss\n    category: 文件\n"
+	yaml := "id: imported-x\n" +
+		"title: 导入测试\n" +
+		"audience: 测试用户\n" +
+		"items:\n" +
+		"  - name: Keka\n" +
+		"    brew: keka\n" +
+		"    role: 解压\n" +
+		"    why: w\n" +
+		"    license: oss\n" +
+		"    category: 文件\n" +
+		"    verified_at: \"2024-06-01\"\n" +
+		"    sources: [\"https://example.com/keka\"]\n" +
+		"    maintenance: active\n" +
+		"    privacy: local-only\n"
 	rec := httptest.NewRecorder()
 	srv.handleToollistImport(rec, httptest.NewRequest(http.MethodPost, "/api/toollist/import", bytes.NewReader([]byte(yaml))))
 	if rec.Code != http.StatusOK {

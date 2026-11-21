@@ -1,0 +1,320 @@
+id: privacy-pro
+platform: macos
+title: 隐私进阶的 Mac 软件清单
+audience: 加密 / 网络 / 隔离 / 审计
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 网络与通讯
+  - name: Tor Browser
+    brew: tor-browser
+    role: 匿名浏览
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    alternative_to: 商业 VPN 订阅
+    why: Tor 网络匿名浏览，出口节点与本地身份隔离。
+    verified_at: "2026-11-19"
+    sources: [https://www.torproject.org]
+    maintenance: active
+    privacy: cloud-required
+
+  - name: Element
+    brew: element
+    role: 加密通讯 / 自建服务器
+    category: 通讯
+    license: oss
+    free_tier_enough: true
+    alternative_to: Slack
+    why: Matrix 客户端，端到端加密，可自建服务器。
+    verified_at: "2026-11-19"
+    sources: [https://element.io]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: Tailscale
+    brew: tailscale-app
+    role: 私有组网
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    alternative_to: 蒲公英异地组网
+    why: 免费额度够个人设备组网，基于 WireGuard 点对点。
+    verified_at: "2026-11-19"
+    sources: [https://tailscale.com]
+    maintenance: active
+    privacy: cloud-required
+
+  - name: WireGuard tools
+    brew: wireguard-tools
+    role: VPN 隧道
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    alternative_to: NordVPN
+    why: 轻量 VPN 协议工具，自建端点就不必买订阅。
+    verified_at: "2026-11-19"
+    sources: [https://www.wireguard.com]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: dnscrypt-proxy
+    brew: dnscrypt-proxy
+    role: 加密 DNS
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 本地 DNS 加密转发，可换解析器并自定义过滤。
+    verified_at: "2026-11-19"
+    sources: [https://dnscrypt.info]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: LuLu
+    brew: lulu
+    role: 出站防火墙
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    alternative_to: Little Snitch
+    why: 开源出站防火墙，拦截未知联网请求。
+    verified_at: "2026-11-19"
+    sources: [https://objective-see.org/products/lulu.html]
+    maintenance: active
+    privacy: local-only
+
+  # 加密
+  - name: GnuPG
+    brew: gnupg
+    role: 加密 / 签名
+    category: 加密
+    license: oss
+    free_tier_enough: true
+    why: 邮件与文件加密签名的标准实现，密钥自持。
+    verified_at: "2026-11-19"
+    sources: [https://gnupg.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: age
+    brew: age
+    role: 文件加密
+    category: 加密
+    license: oss
+    free_tier_enough: true
+    why: 现代文件加密工具，命令简洁、密钥短，替代 GnuPG 繁琐。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/FiloSottile/age]
+    maintenance: active
+    privacy: local-only
+
+  # 同步与备份
+  - name: Syncthing
+    brew: syncthing-app
+    role: 点对点同步
+    category: 同步
+    license: oss
+    free_tier_enough: true
+    alternative_to: Dropbox
+    why: 开源点对点同步，数据不落在第三方云盘。
+    verified_at: "2026-11-19"
+    sources: [https://syncthing.net]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: rclone
+    brew: rclone
+    role: 云存储挂载 / 加密同步
+    category: 同步
+    license: oss
+    free_tier_enough: true
+    why: 挂载并加密同步多家云盘，crypt 后端先加密再上传。
+    verified_at: "2026-11-19"
+    sources: [https://rclone.org]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: restic
+    brew: restic
+    role: 加密备份
+    category: 备份
+    license: oss
+    free_tier_enough: true
+    alternative_to: Backblaze
+    why: 去重加密备份，可存对象存储、SFTP 或本地盘。
+    verified_at: "2026-11-19"
+    sources: [https://restic.net]
+    maintenance: active
+    privacy: self-hostable
+
+  # 隔离
+  - name: UTM
+    brew: utm
+    role: 虚拟机隔离
+    category: 隔离
+    license: oss
+    free_tier_enough: true
+    alternative_to: Parallels Desktop
+    why: 开源虚拟机，隔离运行不可信系统与陌生软件。
+    verified_at: "2026-11-19"
+    sources: [https://mac.getutm.app]
+    maintenance: active
+    privacy: local-only
+
+  - name: Colima
+    brew: colima
+    role: 容器隔离
+    category: 隔离
+    license: oss
+    free_tier_enough: true
+    why: 轻量容器运行时，跑陌生镜像靠容器隔离。
+    verified_at: "2026-11-19"
+    sources: [https://colima.run]
+    maintenance: active
+    privacy: local-only
+
+  # 审计与检测
+  - name: Wireshark
+    brew: wireshark
+    role: 流量抓包 / 分析
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 抓包分析网络行为，排查异常外联与明文传输。
+    verified_at: "2026-11-19"
+    sources: [https://www.wireshark.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Nmap
+    brew: nmap
+    role: 端口扫描 / 暴露面自查
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 扫描本机与局域网开放端口，先看清暴露面。
+    verified_at: "2026-11-19"
+    sources: [https://nmap.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: osquery
+    brew: osquery
+    role: 系统状态查询
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 用 SQL 查询进程与配置，做合规与安全审计。
+    verified_at: "2026-11-19"
+    sources: [https://osquery.io]
+    maintenance: active
+    privacy: local-only
+
+  - name: ClamAV
+    brew: clamav
+    role: 恶意软件扫描
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 开源病毒扫描，配合定时任务做定期自查。
+    verified_at: "2026-11-19"
+    sources: [https://www.clamav.net]
+    maintenance: active
+    privacy: local-only
+
+  - name: BlockBlock
+    brew: blockblock
+    role: 持久化安装监控
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 监控启动项与持久化安装，异常写入即告警。
+    verified_at: "2026-11-19"
+    sources: [https://objective-see.org/products/blockblock.html]
+    maintenance: active
+    privacy: local-only
+
+  - name: KnockKnock
+    brew: knockknock
+    role: 启动项扫描
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 扫描常驻组件与登录项，识别可疑持久化。
+    verified_at: "2026-11-19"
+    sources: [https://objective-see.org/products/knockknock.html]
+    maintenance: active
+    privacy: local-only
+
+  - name: OverSight
+    brew: oversight
+    role: 摄像头 / 麦克风监控
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 监控摄像头与麦克风调用，可疑进程可直接阻断。
+    verified_at: "2026-11-19"
+    sources: [https://objective-see.org/products/oversight.html]
+    maintenance: active
+    privacy: local-only
+
+equivalences:
+  - from: ["Dropbox", "Google Drive", "OneDrive", "iCloud 云盘"]
+    from_role: 文件同步
+    to:
+      name: Syncthing
+      brew: syncthing-app
+      license: oss
+    free_tier_enough: true
+    why: "设备间点对点同步，数据不经厂商云，也没有容量订阅。"
+    verified_at: "2026-11-19"
+    sources: [https://syncthing.net]
+
+  - from: ["Little Snitch", "little-snitch"]
+    from_role: 出站防火墙
+    to:
+      name: LuLu
+      brew: lulu
+      license: oss
+    free_tier_enough: true
+    why: "开源免费，按应用拦截未知外联，覆盖日常防护。"
+    verified_at: "2026-11-19"
+    sources: [https://objective-see.org/products/lulu.html]
+
+  - from: ["Slack", "slack"]
+    from_role: 团队通讯
+    to:
+      name: Element
+      brew: element
+      license: oss
+    free_tier_enough: true
+    why: "Matrix 端到端加密通讯，可自建服务器，数据自己管。"
+    verified_at: "2026-11-19"
+    sources: [https://element.io]
+
+  - from: ["Parallels Desktop", "VMware Fusion"]
+    from_role: 虚拟机
+    to:
+      name: UTM
+      brew: utm
+      license: oss
+    free_tier_enough: true
+    why: "开源虚拟机，跑 Linux 与旧系统做隔离验证够用。"
+    verified_at: "2026-11-19"
+    sources: [https://mac.getutm.app]
+
+  - from: ["Backblaze", "Carbonite", "Acronis True Image"]
+    from_role: 云备份
+    to:
+      name: restic
+      brew: restic
+      license: oss
+    free_tier_enough: true
+    why: "加密去重备份，目标存储自选，没必要按年付费订备份。"
+    verified_at: "2026-11-19"
+    sources: [https://restic.net]

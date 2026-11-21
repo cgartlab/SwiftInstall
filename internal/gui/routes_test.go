@@ -44,7 +44,20 @@ func TestRoutes(t *testing.T) {
 
 	// POST import
 	resp, err := http.Post(ts.URL+"/api/toollist/import", "application/x-yaml",
-		strings.NewReader("id: rt-import\nitems:\n  - name: Keka\n    why: w\n    license: oss\n    category: 文件\n"))
+		strings.NewReader("id: rt-import\n"+
+			"title: 路由测试\n"+
+			"audience: 测试用户\n"+
+			"items:\n"+
+			"  - name: Keka\n"+
+			"    brew: keka\n"+
+			"    role: 解压\n"+
+			"    why: w\n"+
+			"    license: oss\n"+
+			"    category: 文件\n"+
+			"    verified_at: \"2024-06-01\"\n"+
+			"    sources: [\"https://example.com/keka\"]\n"+
+			"    maintenance: active\n"+
+			"    privacy: local-only\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

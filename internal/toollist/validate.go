@@ -29,16 +29,15 @@ var (
 		"paid":     true,
 	}
 	validMaintenance = map[string]bool{
-		"":        true,
 		"active":  true,
 		"slow":    true,
 		"dormant": true,
 	}
 	validPrivacy = map[string]bool{
-		"":                 true,
-		"local-only":       true,
-		"telemetry-opt-in": true,
-		"cloud-required":   true,
+		"local-only":       true, // 完全本地，无服务端
+		"self-hostable":    true, // 依赖服务端，但可自建
+		"telemetry-opt-in": true, // 有遥测，可关闭
+		"cloud-required":   true, // 必须使用厂商云
 	}
 )
 
@@ -96,10 +95,10 @@ func Validate(c *Catalog) []Problem {
 			add(where, fmt.Sprintf("license %q 非法（可选 free | oss | freemium | paid）", it.License))
 		}
 		if !validMaintenance[it.Maintenance] {
-			add(where, fmt.Sprintf("maintenance %q 非法（可选 active | slow | dormant | 空）", it.Maintenance))
+			add(where, fmt.Sprintf("maintenance %q 非法或缺失（必填：active | slow | dormant）", it.Maintenance))
 		}
 		if !validPrivacy[it.Privacy] {
-			add(where, fmt.Sprintf("privacy %q 非法（可选 local-only | telemetry-opt-in | cloud-required | 空）", it.Privacy))
+			add(where, fmt.Sprintf("privacy %q 非法或缺失（必填：local-only | self-hostable | telemetry-opt-in | cloud-required）", it.Privacy))
 		}
 
 		// 免费版够用是判断，付费墙位置是证据：freemium 二者必须至少有一个。

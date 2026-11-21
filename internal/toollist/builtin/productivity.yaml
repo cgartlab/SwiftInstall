@@ -1,0 +1,339 @@
+id: productivity
+platform: macos
+title: 效率与自动化的 Mac 软件清单
+audience: 日程 / 窗口 / 剪贴板 / 自动化
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 启动 / 窗口
+  - name: Raycast
+    brew: raycast
+    role: 启动器 / 命令面板
+    category: 效率
+    license: freemium
+    free_tier_enough: true
+    alternative_to: Alfred
+    why: 免费版含启动器、剪贴板历史、窗口管理与脚本命令。
+    verified_at: "2026-11-20"
+    sources: [https://www.raycast.com]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: Rectangle
+    brew: rectangle
+    role: 窗口吸附 / 分屏
+    category: 窗口
+    license: oss
+    free_tier_enough: true
+    alternative_to: Magnet
+    why: 开源窗口吸附，快捷键摆位，免费且无内购。
+    verified_at: "2026-11-20"
+    sources: [https://rectangleapp.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: Amethyst
+    brew: amethyst
+    role: 自动平铺窗口
+    category: 窗口
+    license: oss
+    free_tier_enough: true
+    alternative_to: Moom
+    why: 开源自动平铺布局，多显示器下窗口不打架。
+    verified_at: "2026-11-20"
+    sources: [https://ianyh.com/amethyst/]
+    maintenance: active
+    privacy: local-only
+
+  - name: AltTab
+    brew: alt-tab
+    role: 窗口缩略图切换
+    category: 窗口
+    license: oss
+    free_tier_enough: true
+    why: 开源窗口缩略图切换，找回 Windows 的切换手感。
+    verified_at: "2026-11-20"
+    sources: [https://alt-tab.app]
+    maintenance: active
+    privacy: local-only
+
+  # 键盘 / 输入
+  - name: Karabiner-Elements
+    brew: karabiner-elements
+    role: 键位映射 / 组合键
+    category: 自动化
+    license: oss
+    free_tier_enough: true
+    alternative_to: BetterTouchTool
+    why: 开源改键与复杂组合键，多套设备键位可一致。
+    verified_at: "2026-11-20"
+    sources: [https://karabiner-elements.pqrs.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Espanso
+    brew: espanso
+    role: 文本扩展 / 片段替换
+    category: 自动化
+    license: oss
+    free_tier_enough: true
+    alternative_to: TextExpander
+    why: 开源文本替换，输入缩写展开长句与模板。
+    verified_at: "2026-11-20"
+    sources: [https://espanso.org]
+    maintenance: active
+    privacy: local-only
+
+  # 自动化
+  - name: Hammerspoon
+    brew: hammerspoon
+    role: 脚本自动化
+    category: 自动化
+    license: oss
+    free_tier_enough: true
+    alternative_to: Keyboard Maestro
+    why: 用 Lua 脚本控制窗口、键鼠与应用，可做工作流。
+    verified_at: "2026-11-20"
+    sources: [https://www.hammerspoon.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Watchexec
+    brew: watchexec
+    role: 文件变化触发命令
+    category: 自动化
+    license: oss
+    free_tier_enough: true
+    alternative_to: Hazel
+    why: 监听文件变化自动跑命令，替代文件夹动作。
+    verified_at: "2026-11-20"
+    sources: [https://watchexec.github.io]
+    maintenance: active
+    privacy: local-only
+
+  - name: Taskwarrior
+    brew: task
+    role: 任务 / 待办
+    category: 日程
+    license: oss
+    free_tier_enough: true
+    alternative_to: Todoist
+    why: 命令行任务管理，可过滤、可脚本化，数据自持。
+    verified_at: "2026-11-20"
+    sources: [https://taskwarrior.org]
+    maintenance: active
+    privacy: local-only
+
+  # 剪贴板 / 截图
+  - name: Maccy
+    brew: maccy
+    role: 剪贴板历史
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    alternative_to: Paste
+    why: 开源剪贴板历史，模糊搜索与快捷粘贴。
+    verified_at: "2026-11-20"
+    sources: [https://maccy.app]
+    maintenance: active
+    privacy: local-only
+
+  - name: Shottr
+    brew: shottr
+    role: 截图 / 标注
+    category: 效率
+    license: free
+    free_tier_enough: true
+    alternative_to: CleanShot X
+    why: 免费截图与标注，滚动长截图上手快。
+    verified_at: "2026-11-20"
+    sources: [https://shottr.cc]
+    maintenance: active
+    privacy: local-only
+
+  # 日程 / 时间
+  - name: Itsycal
+    brew: itsycal
+    role: 菜单栏日历
+    category: 日程
+    license: oss
+    free_tier_enough: true
+    why: 菜单栏直接看日程，点一下跳到日历 App。
+    verified_at: "2026-11-20"
+    sources: [https://www.mowglii.com/itsycal/]
+    maintenance: slow
+    privacy: local-only
+
+  - name: MeetingBar
+    brew: meetingbar
+    role: 会议提醒 / 一键入会
+    category: 日程
+    license: oss
+    free_tier_enough: true
+    why: 菜单栏显示下一场会议，点击直接进会议链接。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/leits/MeetingBar]
+    maintenance: active
+    privacy: local-only
+
+  - name: ActivityWatch
+    brew: activitywatch
+    role: 时间追踪
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    alternative_to: RescueTime
+    why: 开源本地时间追踪，记录不上传服务器。
+    verified_at: "2026-11-20"
+    sources: [https://activitywatch.net]
+    maintenance: active
+    privacy: local-only
+
+  # 系统
+  - name: Ice
+    brew: jordanbaird-ice
+    role: 菜单栏管理
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    alternative_to: Bartender
+    why: 开源隐藏与分组菜单栏图标，收干净不花钱。
+    verified_at: "2026-11-20"
+    sources: [https://icemenubar.app]
+    maintenance: active
+    privacy: local-only
+
+  - name: KeepingYouAwake
+    brew: keepingyouawake
+    role: 防休眠
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    alternative_to: Amphetamine
+    why: 开源防休眠，菜单栏一键设定时长。
+    verified_at: "2026-11-20"
+    sources: [https://keepingyouawake.app]
+    maintenance: active
+    privacy: local-only
+
+  - name: MonitorControl
+    brew: monitorcontrol
+    role: 外接显示器亮度 / 音量
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 用键盘原生调外接屏亮度与音量，不用摸摇杆。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/MonitorControl/MonitorControl]
+    maintenance: active
+    privacy: local-only
+
+  - name: AppCleaner
+    brew: appcleaner
+    role: 卸载残留清理
+    category: 系统
+    license: free
+    free_tier_enough: true
+    alternative_to: CleanMyMac
+    why: 免费彻底卸载 App 与残留配置，不做多余扫描。
+    verified_at: "2026-11-20"
+    sources: [https://freemacsoft.net/appcleaner/]
+    maintenance: slow
+    privacy: local-only
+
+  - name: OnyX
+    brew: onyx
+    role: 系统维护 / 参数调整
+    category: 系统
+    license: free
+    free_tier_enough: true
+    why: 免费系统维护与隐藏参数调整，无需付费管家。
+    verified_at: "2026-11-20"
+    sources: [https://www.titanium-software.fr/en/onyx.html]
+    maintenance: active
+    privacy: local-only
+
+  - name: Logseq
+    brew: logseq
+    role: 大纲笔记 / 知识库
+    category: 知识
+    license: oss
+    free_tier_enough: true
+    alternative_to: Roam Research
+    why: 开源大纲笔记，本地存储加双向链接，离线可用。
+    verified_at: "2026-11-20"
+    sources: [https://logseq.com]
+    maintenance: active
+    privacy: local-only
+
+equivalences:
+  - from: ["Magnet", "magnet"]
+    from_role: 窗口分屏
+    to:
+      name: Rectangle
+      brew: rectangle
+      license: oss
+    free_tier_enough: true
+    why: "快捷键吸附窗口，开源免费，功能覆盖 Magnet 的常用布局。"
+    verified_at: "2026-11-20"
+    sources: [https://rectangleapp.com]
+
+  - from: ["Paste", "Paste 3", "paste"]
+    from_role: 剪贴板历史
+    to:
+      name: Maccy
+      brew: maccy
+      license: oss
+    free_tier_enough: true
+    why: "剪贴板历史、搜索与快捷粘贴都有，开源且免费。"
+    verified_at: "2026-11-20"
+    sources: [https://maccy.app]
+
+  - from: ["Keyboard Maestro", "keyboard-maestro"]
+    from_role: 自动化 / 宏
+    to:
+      name: Hammerspoon
+      brew: hammerspoon
+      license: oss
+    free_tier_enough: true
+    why: "Lua 脚本能实现窗口、键鼠与应用控制；写几次即够日常用。"
+    verified_at: "2026-11-20"
+    sources: [https://www.hammerspoon.org]
+
+  - from: ["TextExpander", "textexpander"]
+    from_role: 文本扩展
+    to:
+      name: Espanso
+      brew: espanso
+      license: oss
+    free_tier_enough: true
+    why: "缩写展开、变量、跨应用生效，开源免费无订阅。"
+    verified_at: "2026-11-20"
+    sources: [https://espanso.org]
+
+  - from: ["Bartender", "bartender"]
+    from_role: 菜单栏整理
+    to:
+      name: Ice
+      brew: jordanbaird-ice
+      license: oss
+    free_tier_enough: true
+    why: "隐藏与分组菜单栏图标，开源免费，够日常整理。"
+    verified_at: "2026-11-20"
+    sources: [https://icemenubar.app]
+
+  - from: ["CleanShot X", "cleanshot"]
+    from_role: 截图 / 标注 / 录屏
+    to:
+      name: Shottr
+      brew: shottr
+      license: free
+    free_tier_enough: true
+    why: "截图、标注、滚动长截图免费可用；需要录屏再配 OBS。"
+    verified_at: "2026-11-20"
+    sources: [https://shottr.cc]

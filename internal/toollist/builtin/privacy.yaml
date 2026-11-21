@@ -21,6 +21,8 @@ items:
     why: 免费开源内核，隐私控制与扩展完善，可作为主浏览器。
     verified_at: "2026-11-05"
     sources: [https://www.mozilla.org/firefox/]
+    maintenance: active
+    privacy: telemetry-opt-in
   - name: LibreWolf
     brew: librewolf
     role: 隐私浏览器
@@ -30,6 +32,8 @@ items:
     why: 基于 Firefox 的隐私加固版，默认去遥测、强跟踪保护。
     verified_at: "2026-11-05"
     sources: [https://librewolf.net]
+    maintenance: active
+    privacy: local-only
   - name: Signal
     brew: signal
     role: 私密通讯
@@ -39,6 +43,8 @@ items:
     why: 端到端加密的开源通讯，免费且无广告。
     verified_at: "2026-11-05"
     sources: [https://signal.org]
+    maintenance: active
+    privacy: cloud-required
   - name: Thunderbird
     brew: thunderbird
     role: 邮件
@@ -48,6 +54,8 @@ items:
     why: 开源邮件客户端，本地管理多账户，免费够用。
     verified_at: "2026-11-05"
     sources: [https://www.thunderbird.net]
+    maintenance: active
+    privacy: local-only
   - name: OnionShare
     brew: onionshare
     role: 匿名传输
@@ -57,6 +65,8 @@ items:
     why: 开源，经 Tor 匿名分享文件/网站，无需账号。
     verified_at: "2026-11-05"
     sources: [https://onionshare.org]
+    maintenance: active
+    privacy: local-only
   # 安全
   - name: KeePassXC
     brew: keepassxc
@@ -68,6 +78,8 @@ items:
     why: 开源、离线、本地加密数据库；免费且数据完全自持。
     verified_at: "2026-11-05"
     sources: [https://keepassxc.org]
+    maintenance: active
+    privacy: local-only
   - name: Cryptomator
     brew: cryptomator
     role: 文件加密
@@ -77,6 +89,8 @@ items:
     why: 开源，为云盘文件做透明加密，免费版够用。
     verified_at: "2026-11-05"
     sources: [https://cryptomator.org]
+    maintenance: active
+    privacy: local-only
   - name: VeraCrypt
     brew: veracrypt
     role: 磁盘加密
@@ -86,6 +100,8 @@ items:
     why: 开源磁盘/容器加密，跨平台，免费。
     verified_at: "2026-11-05"
     sources: [https://www.veracrypt.fr]
+    maintenance: active
+    privacy: local-only
   - name: LuLu
     brew: lulu
     role: 防火墙
@@ -95,6 +111,8 @@ items:
     why: 开源的 macOS 出站防火墙，免费。
     verified_at: "2026-11-05"
     sources: [https://objective-see.org/products/lulu.html]
+    maintenance: active
+    privacy: local-only
   # 文件
   - name: LocalSend
     brew: localsend
@@ -105,6 +123,8 @@ items:
     why: 开源、端到端加密的跨平台局域网传输，不经云。
     verified_at: "2026-11-05"
     sources: [https://localsend.org]
+    maintenance: active
+    privacy: local-only
   - name: Keka
     brew: keka
     role: 压缩 / 解压
@@ -114,6 +134,8 @@ items:
     why: 开源，支持常见压缩格式。
     verified_at: "2026-11-05"
     sources: [https://www.keka.io]
+    maintenance: active
+    privacy: local-only
   # 系统 / 效率
   - name: Stats
     brew: stats
@@ -124,6 +146,8 @@ items:
     why: 开源，菜单栏查看 CPU/内存/网络/电池。
     verified_at: "2026-11-05"
     sources: [https://github.com/exelban/stats]
+    maintenance: active
+    privacy: local-only
   - name: Raycast
     brew: raycast
     role: 启动器 / 效率
@@ -133,6 +157,8 @@ items:
     why: 免费版覆盖启动器、剪贴板、窗口与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
 equivalences:
   - from: ["Google Chrome", "Chrome", "chrome"]

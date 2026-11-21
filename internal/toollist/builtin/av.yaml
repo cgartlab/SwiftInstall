@@ -1,0 +1,320 @@
+id: av
+platform: macos
+title: 音视频工作流的 Mac 软件清单
+audience: 播客 / 录音 / 剪辑 / 转码
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 录音 / 音频
+  - name: Audacity
+    brew: audacity
+    role: 录音 / 多轨音频剪辑
+    category: 音频
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Audition
+    why: 开源多轨录音与剪辑，播客后期免费够用。
+    verified_at: "2026-11-20"
+    sources: [https://www.audacityteam.org]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: MuseScore
+    brew: musescore
+    role: 记谱 / 配乐
+    category: 音频
+    license: oss
+    free_tier_enough: true
+    alternative_to: Sibelius
+    why: 开源记谱软件，可导出 MIDI 与音频，写配乐够用。
+    verified_at: "2026-11-20"
+    sources: [https://musescore.org]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: sox
+    brew: sox
+    role: 音频处理命令行
+    category: 音频
+    license: oss
+    free_tier_enough: true
+    why: 命令行重采样、降噪、拼接，批量处理音频素材。
+    verified_at: "2026-11-20"
+    sources: [https://sox.sourceforge.net]
+    maintenance: slow
+    privacy: local-only
+
+  - name: fre:ac
+    brew: freac
+    role: 音频转码 / 抓轨
+    category: 音频
+    license: oss
+    free_tier_enough: true
+    why: 免费音频转码与 CD 抓轨，可批量输出多格式。
+    verified_at: "2026-11-20"
+    sources: [https://www.freac.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: BlackHole
+    brew: blackhole-2ch
+    role: 虚拟声卡 / 音频路由
+    category: 音频
+    license: oss
+    free_tier_enough: true
+    alternative_to: Loopback
+    why: 开源虚拟声卡，把系统音频送进录音与直播软件。
+    verified_at: "2026-11-20"
+    sources: [https://existential.audio/blackhole/]
+    maintenance: active
+    privacy: local-only
+
+  # 剪辑
+  - name: Kdenlive
+    brew: kdenlive
+    role: 非线性剪辑
+    category: 剪辑
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Premiere Pro
+    why: 开源剪辑，多轨、代理剪辑与关键帧都齐全。
+    verified_at: "2026-11-20"
+    sources: [https://kdenlive.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Shotcut
+    brew: shotcut
+    role: 非线性剪辑
+    category: 剪辑
+    license: oss
+    free_tier_enough: true
+    alternative_to: Final Cut Pro
+    why: 开源剪辑，格式兼容广，多数素材无需先转码。
+    verified_at: "2026-11-20"
+    sources: [https://www.shotcut.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: LosslessCut
+    brew: losslesscut
+    role: 无损剪切 / 抽段
+    category: 剪辑
+    license: oss
+    free_tier_enough: true
+    why: 不重编码直接切段，粗剪与素材提取很快。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/mifi/lossless-cut]
+    maintenance: active
+    privacy: local-only
+
+  # 录制 / 采集
+  - name: OBS Studio
+    brew: obs
+    role: 录屏 / 直播
+    category: 采集
+    license: oss
+    free_tier_enough: true
+    alternative_to: Camtasia
+    why: 开源录屏与直播，多场景切换与音轨分离。
+    verified_at: "2026-11-20"
+    sources: [https://obsproject.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: yt-dlp
+    brew: yt-dlp
+    role: 参考素材 / 字幕抓取
+    category: 采集
+    license: oss
+    free_tier_enough: true
+    why: 开源下载器，抓取参考素材与字幕便于离线比对。
+    verified_at: "2026-11-20"
+    sources: [https://github.com/yt-dlp/yt-dlp]
+    maintenance: active
+    privacy: cloud-required
+
+  # 转码 / 封装
+  - name: FFmpeg
+    brew: ffmpeg
+    role: 转码 / 抽帧 / 批处理
+    category: 转码
+    license: oss
+    free_tier_enough: true
+    why: 音视频处理的事实标准，脚本批量转码与抽帧。
+    verified_at: "2026-11-20"
+    sources: [https://ffmpeg.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: HandBrake
+    brew: handbrake
+    role: 视频转码
+    category: 转码
+    license: oss
+    free_tier_enough: true
+    alternative_to: Adobe Media Encoder
+    why: 开源转码，预设覆盖 H.264、H.265 与 AV1。
+    verified_at: "2026-11-20"
+    sources: [https://handbrake.fr]
+    maintenance: active
+    privacy: local-only
+
+  - name: Shutter Encoder
+    brew: shutter-encoder
+    role: 图形化转码
+    category: 转码
+    license: free
+    free_tier_enough: true
+    why: FFmpeg 的图形外壳，预设多，适合批量交付。
+    verified_at: "2026-11-20"
+    sources: [https://www.shutterencoder.com]
+    maintenance: active
+    privacy: local-only
+
+  - name: MKVToolNix
+    brew: mkvtoolnix
+    role: 封装 / 混流 / 字幕轨
+    category: 封装
+    license: oss
+    free_tier_enough: true
+    why: 开源封装工具，混流、切分与加字幕轨不重编码。
+    verified_at: "2026-11-20"
+    sources: [https://mkvtoolnix.download]
+    maintenance: active
+    privacy: local-only
+
+  - name: Subler
+    brew: subler
+    role: MP4 封装 / 元数据
+    category: 封装
+    license: free
+    free_tier_enough: true
+    why: 免费给 MP4 加字幕与元数据，交片前收拾干净。
+    verified_at: "2026-11-20"
+    sources: [https://subler.org]
+    maintenance: slow
+    privacy: local-only
+
+  - name: MediaInfo
+    brew: mediainfo
+    role: 媒体参数核对
+    category: 审计
+    license: oss
+    free_tier_enough: true
+    why: 查看编码、码率与色彩参数，交付前核对规格。
+    verified_at: "2026-11-20"
+    sources: [https://mediaarea.net/MediaInfo]
+    maintenance: active
+    privacy: local-only
+
+  # 字幕
+  - name: Aegisub
+    brew: aegisub
+    role: 字幕编辑 / 时间轴
+    category: 字幕
+    license: oss
+    free_tier_enough: true
+    why: 开源字幕编辑，时间轴对齐与样式控制精细。
+    verified_at: "2026-11-20"
+    sources: [https://aegisub.org]
+    maintenance: slow
+    privacy: local-only
+
+  # 播放 / 审片
+  - name: IINA
+    brew: iina
+    role: 播放 / 审片
+    category: 播放
+    license: oss
+    free_tier_enough: true
+    why: macOS 原生播放器，基于 mpv，可逐帧与调画面。
+    verified_at: "2026-11-20"
+    sources: [https://iina.io]
+    maintenance: active
+    privacy: local-only
+
+  - name: VLC
+    brew: vlc
+    role: 播放 / 兼容各类封装
+    category: 播放
+    license: oss
+    free_tier_enough: true
+    why: 开源播放器，几乎什么格式与编码都能放。
+    verified_at: "2026-11-20"
+    sources: [https://www.videolan.org/vlc/]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: mpv
+    brew: mpv
+    role: 播放 / 脚本化
+    category: 播放
+    license: oss
+    free_tier_enough: true
+    why: 轻量播放器，可脚本化并精确逐帧定位。
+    verified_at: "2026-11-20"
+    sources: [https://mpv.io]
+    maintenance: active
+    privacy: local-only
+
+equivalences:
+  - from: ["Adobe Premiere Pro", "Premiere Pro", "premiere"]
+    from_role: 视频剪辑
+    to:
+      name: Kdenlive
+      brew: kdenlive
+      license: oss
+    free_tier_enough: true
+    why: "多轨剪辑、代理剪辑、关键帧都有；个人与自媒体交付够用。"
+    verified_at: "2026-11-20"
+    sources: [https://kdenlive.org]
+
+  - from: ["Final Cut Pro", "Final Cut", "final-cut-pro"]
+    from_role: 视频剪辑
+    to:
+      name: Shotcut
+      brew: shotcut
+      license: oss
+    free_tier_enough: true
+    why: "开源剪辑，格式兼容广，多数素材可直接剪，不必先转码。"
+    verified_at: "2026-11-20"
+    sources: [https://www.shotcut.org]
+
+  - from: ["Adobe Audition", "Audition", "audition"]
+    from_role: 音频录制与后期
+    to:
+      name: Audacity
+      brew: audacity
+      license: oss
+    free_tier_enough: true
+    why: "多轨录音、降噪、响度调整齐全，播客后期免费完成。"
+    verified_at: "2026-11-20"
+    sources: [https://www.audacityteam.org]
+
+  - from: ["Loopback", "Rogue Amoeba Loopback"]
+    from_role: 虚拟声卡 / 音频路由
+    to:
+      name: BlackHole
+      brew: blackhole-2ch
+      license: oss
+    free_tier_enough: true
+    why: "开源虚拟声卡，系统音频进录音软件，无需付费路由工具。"
+    verified_at: "2026-11-20"
+    sources: [https://existential.audio/blackhole/]
+
+  - from: ["Adobe Media Encoder", "Media Encoder", "Compressor"]
+    from_role: 批量转码 / 交付
+    to:
+      name: HandBrake
+      brew: handbrake
+      license: oss
+    free_tier_enough: true
+    why: "预设化的 H.264/H.265 批量转码，出片与压缩一次搞定。"
+    verified_at: "2026-11-20"
+    sources: [https://handbrake.fr]

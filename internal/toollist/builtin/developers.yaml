@@ -20,6 +20,8 @@ items:
     why: 免费、插件生态完备，绝大部分开发场景够用。
     verified_at: "2026-11-05"
     sources: [https://code.visualstudio.com]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Neovim
     brew: neovim
@@ -30,6 +32,8 @@ items:
     why: 开源、可深度定制，终端里即可完成编辑。
     verified_at: "2026-11-05"
     sources: [https://neovim.io]
+    maintenance: active
+    privacy: local-only
 
   - name: iTerm2
     brew: iterm2
@@ -40,6 +44,8 @@ items:
     why: 免费、分屏/搜索/触发器齐全，替代系统终端。
     verified_at: "2026-11-05"
     sources: [https://iterm2.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Warp
     brew: warp
@@ -50,6 +56,8 @@ items:
     why: 基础终端功能免费且够用，AI 功能为付费增值项、可不用。
     verified_at: "2026-11-05"
     sources: [https://www.warp.dev/pricing]
+    maintenance: active
+    privacy: cloud-required
 
   - name: Git
     brew: git
@@ -60,6 +68,8 @@ items:
     why: 开源、事实标准的版本控制工具。
     verified_at: "2026-11-05"
     sources: [https://git-scm.com]
+    maintenance: active
+    privacy: local-only
 
   - name: GitHub CLI
     brew: gh
@@ -70,6 +80,8 @@ items:
     why: 开源，在终端里管理 PR / issue / release。
     verified_at: "2026-11-05"
     sources: [https://cli.github.com]
+    maintenance: active
+    privacy: cloud-required
 
   - name: Docker Desktop
     brew: docker
@@ -80,6 +92,8 @@ items:
     why: 个人 / 小团队免费额度足够日常构建与运行容器。
     verified_at: "2026-11-05"
     sources: [https://www.docker.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Bruno
     brew: bruno
@@ -91,6 +105,8 @@ items:
     why: 开源、离线优先的 API 客户端，集合以文件形式存于仓库，协作友好。
     verified_at: "2026-11-05"
     sources: [https://www.usebruno.com]
+    maintenance: active
+    privacy: local-only
 
   - name: HTTPie
     brew: httpie
@@ -101,6 +117,8 @@ items:
     why: 开源，人类友好的 HTTP 命令行客户端。
     verified_at: "2026-11-05"
     sources: [https://httpie.io]
+    maintenance: active
+    privacy: local-only
 
   - name: DBeaver Community
     brew: dbeaver-community
@@ -112,17 +130,10 @@ items:
     why: 开源、跨库的数据库客户端，社区版覆盖日常查询与管理。
     verified_at: "2026-11-05"
     sources: [https://dbeaver.io]
+    maintenance: active
+    privacy: local-only
 
   # 系统
-  - name: Homebrew
-    brew: homebrew
-    role: 包管理
-    category: 系统
-    license: oss
-    free_tier_enough: true
-    why: macOS 上事实标准的包管理器。
-    verified_at: "2026-11-05"
-    sources: [https://brew.sh]
 
   - name: Stats
     brew: stats
@@ -133,6 +144,8 @@ items:
     why: 开源，菜单栏显示 CPU / 内存 / 网络 / 电池。
     verified_at: "2026-11-05"
     sources: [https://github.com/exelban/stats]
+    maintenance: active
+    privacy: local-only
 
   # 效率
   - name: Mos
@@ -144,6 +157,8 @@ items:
     why: 开源，平滑鼠标滚动。
     verified_at: "2026-11-05"
     sources: [https://mos.caldis.me]
+    maintenance: active
+    privacy: local-only
 
   - name: Rectangle
     brew: rectangle
@@ -154,6 +169,8 @@ items:
     why: 开源免费的窗口管理。
     verified_at: "2026-11-05"
     sources: [https://rectangleapp.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Raycast
     brew: raycast
@@ -164,6 +181,8 @@ items:
     why: 免费版覆盖启动器、剪贴板、窗口管理与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Maccy
     brew: maccy
@@ -174,6 +193,8 @@ items:
     why: 轻量开源剪贴板历史。
     verified_at: "2026-11-05"
     sources: [https://maccy.app]
+    maintenance: active
+    privacy: local-only
 
   # 网络
   - name: mkcert
@@ -185,6 +206,8 @@ items:
     why: 开源，一条命令生成本地受信任的 TLS 证书。
     verified_at: "2026-11-05"
     sources: [https://github.com/FiloSottile/mkcert]
+    maintenance: dormant
+    privacy: local-only
 
   - name: RustDesk
     brew: rustdesk
@@ -195,6 +218,8 @@ items:
     why: 开源、可自托管的远程桌面。
     verified_at: "2026-11-05"
     sources: [https://rustdesk.com]
+    maintenance: active
+    privacy: self-hostable
 
 equivalences:
   - from: ["Postman", "postman"]

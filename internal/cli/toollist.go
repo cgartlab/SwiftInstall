@@ -2,16 +2,57 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"runtime"
 	"sort"
+	"strings"
 	"text/tabwriter"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
 	"github.com/spf13/cobra"
 )
+
+// verifyCatalogReport 是 `toollist verify --format json` 里单份清单的报告。
+type verifyCatalogReport struct {
+	Catalog  string             `json:"catalog"`
+	Problems []toollist.Problem `json:"problems"`
+}
+
+// verifyReport 是 JSON 输出统一的顶层形状。单份校验与 --all 都输出
+// {"catalogs":[...]}，消费方不必区分「数组」和「对象」两种形状。
+type verifyReport struct {
+	Catalogs []verifyCatalogReport `json:"catalogs"`
+}
+
+// newVerifyCatalogReport 保证 problems 序列化为 [] 而不是 null。
+func newVerifyCatalogReport(id string, ps []toollist.Problem) verifyCatalogReport {
+	if ps == nil {
+		ps = []toollist.Problem{}
+	}
+	return verifyCatalogReport{Catalog: id, Problems: ps}
+}
+
+// writeVerifyJSON 输出统一的 {"catalogs":[...]} 结构。
+func writeVerifyJSON(cats []verifyCatalogReport) error {
+	if cats == nil {
+		cats = []verifyCatalogReport{}
+	}
+	return json.NewEncoder(os.Stdout).Encode(verifyReport{Catalogs: cats})
+}
+
+// catalogLookupError 把「清单不存在」转成面向用户的提示，避免把内置 YAML
+// 的内部路径（builtin/xxx.yaml: file does not exist）暴露给终端用户。
+// 只改写 not-exist；其他错误（解析失败、平台不匹配等）原样返回。
+func catalogLookupError(id string, err error) error {
+	if errors.Is(err, fs.ErrNotExist) || os.IsNotExist(err) {
+		return fmt.Errorf("未找到内置清单 %q（可用 sis toollist list 查看全部）", id)
+	}
+	return err
+}
 
 func newToollistCmd() *cobra.Command {
 	cmd := &cobra.Command{
@@ -27,6 +68,7 @@ func newToollistCmd() *cobra.Command {
 	cmd.AddCommand(newToollistShowCmd())
 	cmd.AddCommand(newToollistExportCmd())
 	cmd.AddCommand(newToollistVerifyCmd())
+	cmd.AddCommand(newToollistTokensCmd())
 	return cmd
 }
 
@@ -89,7 +131,7 @@ func newToollistShowCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				return catalogLookupError(id, err)
 			}
 			format, _ := cmd.Flags().GetString("format")
 			if format == "json" {
@@ -155,7 +197,7 @@ func newToollistExportCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				return catalogLookupError(id, err)
 			}
 			path := out
 			if path == "" {
@@ -181,13 +223,21 @@ func newToollistVerifyCmd() *cobra.Command {
 用于维护「免费版够用」这类会随时间变化的判断。
 
 同时校验清单字段（来源、license、复核日期、重复条目等）。
---strict 会打印全部问题并在有问题时以非 0 退出码结束，适合放进 CI。`,
+--strict 会打印全部问题并在有问题时以非 0 退出码结束，适合放进 CI。
+--all 校验全部内置清单，不能与位置参数（清单 id）同时使用。
+--format json 无论单份还是 --all 都输出 {"catalogs":[{"catalog":"…","problems":[…]}]}。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			format, _ := cmd.Flags().GetString("format")
 			strict, _ := cmd.Flags().GetBool("strict")
+			all, _ := cmd.Flags().GetBool("all")
+
+			// --all 与位置参数互斥：同时给出时不再静默忽略 id。
+			if all && len(args) > 0 {
+				return fmt.Errorf("--all 不能与清单 id 一起使用（多余参数：%s）", strings.Join(args, " "))
+			}
 
 			// --all：校验全部内置清单（CI 用）。与 "--strict" 配合即为质量门。
-			if all, _ := cmd.Flags().GetBool("all"); all {
+			if all {
 				reports := toollist.ValidateBuiltin()
 				ids := make([]string, 0, len(reports))
 				for id := range reports {
@@ -199,19 +249,11 @@ func newToollistVerifyCmd() *cobra.Command {
 					total += len(reports[id])
 				}
 				if format == "json" {
-					type catReport struct {
-						Catalog  string             `json:"catalog"`
-						Problems []toollist.Problem `json:"problems"`
-					}
-					out := make([]catReport, 0, len(ids))
+					out := make([]verifyCatalogReport, 0, len(ids))
 					for _, id := range ids {
-						ps := reports[id]
-						if ps == nil {
-							ps = []toollist.Problem{}
-						}
-						out = append(out, catReport{Catalog: id, Problems: ps})
+						out = append(out, newVerifyCatalogReport(id, reports[id]))
 					}
-					if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+					if err := writeVerifyJSON(out); err != nil {
 						return err
 					}
 				} else {
@@ -234,7 +276,7 @@ func newToollistVerifyCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				return catalogLookupError(id, err)
 			}
 			problems := toollist.Validate(c)
 			verdict := func() error {
@@ -245,14 +287,7 @@ func newToollistVerifyCmd() *cobra.Command {
 			}
 
 			if format == "json" {
-				if problems == nil {
-					problems = []toollist.Problem{}
-				}
-				report := struct {
-					Catalog  string             `json:"catalog"`
-					Problems []toollist.Problem `json:"problems"`
-				}{Catalog: c.ID, Problems: problems}
-				if err := json.NewEncoder(os.Stdout).Encode(report); err != nil {
+				if err := writeVerifyJSON([]verifyCatalogReport{newVerifyCatalogReport(c.ID, problems)}); err != nil {
 					return err
 				}
 				return verdict()

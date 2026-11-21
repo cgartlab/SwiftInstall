@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- **新增 `sis toollist tokens`**：并发核验 Homebrew token 是否真实可装（missing / disabled / deprecated），配定时 CI（每周一 + 手动）。一上线即抓出 4 个装不上的条目（`davinci-resolve` 已删除、`obs-studio` 改名 `obs`、`darktable` 被禁用、`homebrew` 自我循环），已全部修复。
+- **P1 内容可信化（Round 02）**：清单扩到 **12 份 / 202 条 / 47 组平替**（新增摄影、音视频、效率、隐私进阶）；存量 146 条补齐 `maintenance` / `privacy` 并升级为必填，`privacy` 新增 `self-hostable` 枚举。CLI/接口修复：`verify --all` 与位置参数互斥、`--format json` 统一为 `{"catalogs":[...]}`、未知 id 报错不再暴露内部路径、导入接口跑校验并返回 400 + `problems`。前端新增发现页加载/空/出错三态、空清单状态与导入失败回显；删除测试里与 `Validate` 重复维护的 category 白名单。
+
+
 - **P1 内容可信化（Round 01）**：新增清单校验层 `internal/toollist/validate.go`（必填字段、license/维护/隐私枚举、`verified_at` 格式与未来日期、`sources` 必须 http(s)、同名去重、freemium 付费墙说明、Playbook 数据保真必填），`sis toollist verify` 增加 `--strict` 与 `--all` 并接入回归门禁（PASS=28）。新增 3 份清单 students / writing / remote（41 条、12 组平替），当前 8 份 / 127 项 / 26 组平替。发现页展示「免费版够用 / 受限」、平替对照、维护与隐私标注、核验月份与「待复核」徽标。新增 `docs/ROADMAP.md`、`docs/DECISIONS.md`、`docs/DEVELOPMENT-PROCESS.md`、`docs/rounds/ROUND-01.md`。
 
 

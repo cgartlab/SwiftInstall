@@ -562,6 +562,15 @@ func (s *server) handleToollistImport(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "清单 id 非法：仅允许字母/数字/点/下划线/连字符，且不以符号开头（≤64）"})
 		return
 	}
+	// 导入也是一条进入 UI 的路径，必须与应用内清单走同一套校验，
+	// 否则空清单或坏字段会一路进到发现页 / 体检。
+	if problems := toollist.Validate(cat); len(problems) > 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]any{
+			"error":    "清单校验未通过",
+			"problems": problems,
+		})
+		return
+	}
 	s.addImported(cat)
 	writeJSON(w, http.StatusOK, catalogSummary(cat, true))
 }
