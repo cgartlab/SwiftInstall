@@ -97,6 +97,30 @@ PYEOF
   fi
 fi
 
+# 3.6) 内容与产物的关键数字必须与文档一致
+if command -v python3 >/dev/null 2>&1; then
+  stats="$(python3 scripts/docs-stats.py 2>/dev/null || true)"
+  if [ -z "$stats" ]; then
+    bad "docs-stats.py 执行失败"
+  else
+    set -- $stats
+    mac_cat=$1; win_cat=$2; mac_eq=$3; win_eq=$4; mac_pb=$5; win_pb=$6; zh_keys=$7; en_keys=$8; site_files=$9; tested_pkgs=${10}; total_pkgs=${11}
+
+    grep -q "${mac_eq} 组平替" docs/STATUS.md || bad "STATUS.md 未写 ${mac_eq} 组平替"
+    grep -q "${mac_pb} + ${win_pb}" docs/STATUS.md || bad "STATUS.md 未写 ${mac_pb} + ${win_pb} 组 playbook"
+    grep -q "各 ${zh_keys} 键" docs/STATUS.md || bad "STATUS.md 未写各 ${zh_keys} 键"
+    [ "$zh_keys" = "$en_keys" ] || bad "zh/en 键数不一致（$zh_keys vs $en_keys）"
+    if [ "$site_files" -gt 0 ]; then
+      grep -q "${site_files} 个文件" docs/STATUS.md || bad "STATUS.md 未写站点 ${site_files} 个文件"
+    fi
+    if [ "$tested_pkgs" -gt 0 ]; then
+      grep -q "含测试的 ${tested_pkgs} 个包" docs/STATUS.md || bad "STATUS.md 未写「含测试的 ${tested_pkgs} 个包」"
+      grep -q "共 ${total_pkgs} 个包" docs/STATUS.md || bad "STATUS.md 未写「共 ${total_pkgs} 个包」"
+    fi
+  fi
+fi
+
+
 # 4) 每轮必须有记录
 if ! ls docs/rounds/ROUND-*.md >/dev/null 2>&1; then
   bad "docs/rounds/ 下没有轮次记录"
@@ -106,4 +130,4 @@ if [ "$fail" -ne 0 ]; then
   echo "文档一致性检查未通过" >&2
   exit 1
 fi
-echo "docs: OK（ROADMAP→STATUS 指针、无过期数字、条目数一致）"
+echo "docs: OK（ROADMAP→STATUS、无过期数字、条目/平替/playbook/词表/站点/包数一致）"

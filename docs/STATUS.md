@@ -7,7 +7,7 @@
 
 | 线 | 状态 | 证据 | 缺什么 |
 |---|---|---|---|
-| P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 14 包全绿；`regression.sh` PASS=28 | — |
+| P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 含测试的 14 个包全绿（共 17 个包）；`regression.sh` PASS=28 | — |
 | P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ 47 组平替；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0 | — |
 | P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出 5.7 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过 | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
 | P2 自建 Homebrew tap | ⬜ 不做 | — | 分发改为 dmg + GitHub Releases（见 ROADMAP P2 表） |

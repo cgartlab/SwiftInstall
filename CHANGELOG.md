@@ -51,6 +51,8 @@
 
 ### 修复
 
+- **文档数字自动化核对（Round 25）**：`scripts/docs-stats.py` 统计清单/平替/playbook/词表/站点/包数，`check-docs.sh` 据此核对 STATUS；顺手把「14 包全绿」改为「含测试的 14 个包（共 17 个包）」。
+
 - **决策视图的安装标识（Round 24）**：决策卡保存清单时用服务端算好的 `install_id`，不再拿显示名当 token（此前 `brew install "Kdenlive"` 必失败）；`equivalences[].to` 也按平台填充，`JSON-CONTRACTS` 记录该字段只出现在 GUI 接口。
 
 - **安装标识按平台解析（Round 23）**：`Item.InstallIDFor(goos)`——Windows 优先 winget、其余优先 brew；GUI 返回清单时由服务端填好 `install_id`，前端不再自己猜（删掉 `shell.js` 的重复解析与死三元）。修正上一轮把「brew 优先」写成契约的测试。
