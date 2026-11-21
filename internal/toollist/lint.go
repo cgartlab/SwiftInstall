@@ -1,0 +1,62 @@
+package toollist
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+)
+
+// Lint 检查的是"内容质量"，不是结构合法性（那是 Validate 的职责）。
+// 目标：拦住"格式全对但等于没说"的迁移指导。
+type LintIssue struct {
+	Catalog string `json:"catalog"`
+	Where   string `json:"where"`
+	Level   string `json:"level"` // error | warn
+	Msg     string `json:"msg"`
+}
+
+const (
+	// 低于这个字数基本不可能说清"什么能过去、什么过不去"。
+	minFidelityRunes = 90
+	// 达到这个字数才算达标，介于两者之间给警告。
+	goodFidelityRunes = 120
+)
+
+var vaguePhrases = []string{
+	"基本兼容", "可能不完全", "需核对", "视情况", "大致可用", "差不多",
+}
+
+// Lint 对一份清单做内容质量检查；catalogID 用于输出定位。
+func Lint(catalogID string, c *Catalog) []LintIssue {
+	if c == nil {
+		return nil
+	}
+	var out []LintIssue
+	add := func(where, level, msg string) {
+		out = append(out, LintIssue{Catalog: catalogID, Where: where, Level: level, Msg: msg})
+	}
+
+	for i := range c.Equivalences {
+		eq := &c.Equivalences[i]
+		if eq.Playbook == nil {
+			continue
+		}
+		where := fmt.Sprintf("equivalences[%d] %s → %s", i, strings.Join(eq.From, "/"), eq.To.Name)
+		body := strings.TrimSpace(eq.Playbook.DataFidelity)
+		n := utf8.RuneCountInString(body)
+
+		switch {
+		case n < minFidelityRunes:
+			add(where, "error", fmt.Sprintf("data_fidelity 只有 %d 字，低于底线 %d：必须写清格式与丢失项", n, minFidelityRunes))
+		case n < goodFidelityRunes:
+			add(where, "warn", fmt.Sprintf("data_fidelity 只有 %d 字，建议补到 %d 字以上", n, goodFidelityRunes))
+		}
+
+		for _, p := range vaguePhrases {
+			if strings.Contains(body, p) {
+				add(where, "error", fmt.Sprintf("data_fidelity 含空话「%s」：换成具体的核对对象或直接说明会丢什么", p))
+			}
+		}
+	}
+	return out
+}

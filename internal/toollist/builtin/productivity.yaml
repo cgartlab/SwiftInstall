@@ -284,7 +284,7 @@ equivalences:
     sources: [https://rectangleapp.com]
     playbook:
       summary: "从 Magnet 迁移到 Rectangle（开源）"
-      data_fidelity: "Magnet 没有可导出的配置文件，全部是应用内的快捷键与吸附布局偏好；切到 Rectangle 后这些偏好不会跟随，需要按原习惯重建。没有文档、剪贴板或历史数据会丢——两边都只是移动窗口位置。"
+      data_fidelity: "Magnet 没有可导出的配置文件，全部是应用内的快捷键组合与吸附布局偏好；切到 Rectangle 后这些偏好不会跟随，需要按原习惯重建。好消息是这类工具没有文档、剪贴板或历史数据会丢——两边都只是移动窗口位置。迁移前建议截图留存 Magnet 的快捷键设置页，逐条在 Rectangle 的偏好里重设，避免出现「以为设好了但按不出来」。"
       verified_at: "2026-11-21"
       steps:
         - title: "记录 Magnet 的快捷键与常用布局"

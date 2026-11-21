@@ -104,7 +104,7 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 差异只在包管理器与安装路径。最终合回 `main`，按系统自动选择。
 
 **进度（Round 07）**：winget id 可核验（`sis toollist tokens --platform windows`，查 `microsoft/winget-pkgs`）；
-`windows-essentials` 19 → 52 条（Round 07 到 33、Round 08 到 52），新增条目全部先核验后写入；`toollist verify` 增加重复标识检查；`GOOS=windows` 编译通过。
+`windows-essentials` 19 → 52 条（Round 07 到 33、Round 08 到 52），新增条目全部先核验后写入；`toollist verify` 增加重复标识检查；Windows 侧 8 组平替全部带 150 字以上的迁移说明（Round 09）；`GOOS=windows` 编译通过。
 **未验证**：没有 Windows 机器，`winget install`、Windows 上的 GUI、原生窗口都未实测。
 
 ### P5 · 增长（持续）

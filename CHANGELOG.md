@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- **迁移指导质量闸门 + Windows 侧补齐（Round 09）**：新增 `sis toollist lint --all`，检查 `data_fidelity` 是否短到说不清（<90 字为错误）以及是否使用「基本兼容/需核对」这类空话。Windows 侧 3 组升级到 286–297 字（RAR 不能造、PSD 图层丢失、密码库附件与通行密钥丢失），新增 Beyond Compare→WinMerge、Acrobat→SumatraPDF、Evernote→Joplin、EndNote→JabRef、Office→LibreOffice 五组平替；Windows 8 组平替全部带 150 字以上的迁移说明。
+
+
 - **Windows 清单扩到 52 条（Round 08）**：新增 WinSCP、PuTTY、Wireshark、Proton VPN、OpenVPN、CPU-Z、HWiNFO、CrystalDiskInfo、Ventoy、Flow Launcher、AutoHotkey、SumatraPDF、calibre、Joplin、JabRef、ONLYOFFICE、Go。52 条对应 52 个唯一 winget id，全部先核验存在再写入；修正 `Wireshark.Wireshark`→`WiresharkFoundation.Wireshark`，补入 balenaEtcher 与 TreeSize Free（我先前单次探测失败误判为 404），Zotero 两轮复核确不存在故不收。`toollist verify` 新增同一清单内安装标识重复检查。
 
 
