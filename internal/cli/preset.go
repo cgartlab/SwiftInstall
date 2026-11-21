@@ -46,6 +46,9 @@ func newPresetListCmd() *cobra.Command {
 			}
 			format, _ := cmd.Flags().GetString("format")
 			if format == "json" {
+				if names == nil {
+					names = []string{}
+				}
 				out, _ := json.MarshalIndent(map[string]any{"presets": names}, "", "  ")
 				fmt.Println(string(out))
 				return nil

@@ -7,9 +7,17 @@
 
 | 码 | 含义 |
 |---|---|
-| 0 | 成功 |
+| 0 | 成功（或有内容问题但未加 `--strict`） |
 | 1 | 内容问题（清单有错、标识不可用） |
 | 2 | 核验未完成（网络/限流，不代表内容有问题） |
+
+各命令的细节：
+
+- **`toollist verify`**：**默认即使有问题也返回 0**（它是一份报告）；加 `--strict` 才以 1 退出。
+  CI 闸门必须写 `verify --all --strict`。
+- **`toollist lint`**：只有 `level: "error"` 触发 1；仅 warn 时返回 0。
+- **`toollist tokens`**：内容问题 1；网络/限流 2。
+- **`sis update`**：查询失败（含限流）一律 1——它没有"未完成"这一态。
 
 ## 命令
 
@@ -36,7 +44,7 @@
 {"catalogs":[{"catalog":"av","problems":[]}]}
 ```
 
-`problems[].where` + `msg`；有问题时退出码 1。
+`problems[].where` + `msg`。**退出码：默认 0，加 `--strict` 才在有问题时返回 1。**
 
 ### `sis toollist lint --all --format json`
 
@@ -59,12 +67,16 @@
 {"catalog_id":"essentials","catalog_title":"…","installed_count":234,"replaces":[],"adds":[]}
 ```
 
+`catalog_id` 是**示例值**：实际由 `-f` 传入的清单内容匹配到最接近的内置清单，可能与文件名不同。
+
 ### `sis doctor --format json`
 
 ```json
-{"arch":"arm64","os":"darwin","package_manager":{"name":"homebrew","ok":true},
- "installed":{"count":234,"ok":true},"llm":{"configured":false,"model":""},
- "toollists":{"aging":0,"fresh":299,"items":299,"...":0}}
+{"arch":"arm64","os":"darwin",
+ "package_manager":{"name":"homebrew","ok":true},
+ "installed":{"count":234,"ok":true},
+ "llm":{"configured":false,"model":""},
+ "toollists":{"aging":0,"fresh":299,"items":299,"lists":13,"ok":true,"stale":0}}
 ```
 
 ### `sis search <q> --format json`

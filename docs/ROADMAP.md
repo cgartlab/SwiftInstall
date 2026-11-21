@@ -110,6 +110,8 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 
 ### P5 · 增长（持续）· 进行中
 
+> **JSON 契约加固（待做）**：`docs/JSON-CONTRACTS.md` 的"字段只增不改"目前只是文档承诺；下一步做 golden 快照测试，并给 show / tokens / audit / doctor / search / preset / update 补形状测试。
+
 公开清单页（SEO：`XX 的免费软件清单`）、分享图、社区纠错入口、版本更新日志订阅。
 
 **进度（Round 10）**：`sis toollist site` 生成 13 份清单的静态页（索引 + 每份一页，无 JS、无外部资源），

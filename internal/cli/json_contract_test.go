@@ -69,6 +69,17 @@ func TestToollistVerifyJSONShape(t *testing.T) {
 	if doc.Catalogs[0].Catalog == "" {
 		t.Error("catalog 字段为空")
 	}
+	// problems 必须是 []，不能是 null——否则下游遍历会拿到 nil。
+	var raw struct {
+		Catalogs []struct {
+			Problems []map[string]any `json:"problems"`
+		} `json:"catalogs"`
+	}
+	if err := json.Unmarshal([]byte(out), &raw); err == nil {
+		if raw.Catalogs[0].Problems == nil {
+			t.Error("problems 输出为 null，应为 []")
+		}
+	}
 }
 
 // toollist lint：对象，含 issues 数组（无问题时是 []，不是 null）。
