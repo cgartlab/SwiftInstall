@@ -61,6 +61,21 @@ make verify                                                  全绿
 make site-og                                                 页面含「官网 · 域名」
 ```
 
+## QA 第二十八轮抽检
+
+QA 独立解析 YAML 复核：**359/359 全部有官网、全 https、无凭据**；随机 15 条 + 定向 15 条
+实际打开页面标题，全部落在本软件官方页；8 条与 Homebrew API 原文逐字一致。
+
+它列出的三条"收尾项"已修：
+
+| 原链接 | 问题 | 改为 |
+|---|---|---|
+| `element.io/get-started` | 指向注册流程 | `element.io/`（官网首页） |
+| `docs.microsoft.com/windows/terminal` | 已迁移到 learn，旧地址 | `github.com/microsoft/terminal`（官方仓库） |
+| `microsoft.com/PowerShell` | 301 到 docs | `github.com/PowerShell/PowerShell` |
+
+三条新链接均实测 HTTP 200。
+
 ## 仍未验证
 
 - 逆链：官网是否真的"官方"由 Homebrew/winget 清单背书，仍需人工抽检；

@@ -27,7 +27,7 @@ items:
 
   - name: Element
     brew: element
-    homepage: https://element.io/get-started
+    homepage: https://element.io/
     role: 加密通讯 / 自建服务器
     category: 通讯
     license: oss
@@ -341,7 +341,7 @@ equivalences:
     to:
       name: Element
       brew: element
-      homepage: https://element.io/get-started
+      homepage: https://element.io/
       license: oss
     free_tier_enough: true
     why: "Matrix 端到端加密通讯，可自建服务器，数据自己管。"

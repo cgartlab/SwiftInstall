@@ -42,7 +42,7 @@ items:
 
   - name: Element
     brew: element
-    homepage: https://element.io/get-started
+    homepage: https://element.io/
     role: Matrix 团队聊天
     category: 网络
     license: oss

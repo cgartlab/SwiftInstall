@@ -53,7 +53,7 @@ items:
   # 开发
   - name: Windows Terminal
     winget: Microsoft.WindowsTerminal
-    homepage: https://docs.microsoft.com/windows/terminal
+    homepage: https://github.com/microsoft/terminal
     role: 终端
     category: 开发
     license: oss
@@ -267,7 +267,7 @@ items:
   # 命令行 / 开发
   - name: PowerShell 7
     winget: Microsoft.PowerShell
-    homepage: https://microsoft.com/PowerShell
+    homepage: https://github.com/PowerShell/PowerShell
     role: 命令行 / 脚本
     category: 开发
     license: oss
