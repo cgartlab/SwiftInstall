@@ -21,10 +21,14 @@ type OGOptions struct {
 // FindChrome 依次查环境变量、PATH、macOS 常见安装路径。
 func FindChrome() (string, error) {
 	if p := strings.TrimSpace(os.Getenv("SIS_CHROME")); p != "" {
-		if st, err := os.Stat(p); err == nil && !st.IsDir() {
-			return p, nil
+		st, err := os.Stat(p)
+		switch {
+		case err != nil:
+			return "", fmt.Errorf("SIS_CHROME 指向的文件不存在: %s", p)
+		case st.IsDir():
+			return "", fmt.Errorf("SIS_CHROME 指向的是目录，不是可执行文件: %s", p)
 		}
-		return "", fmt.Errorf("SIS_CHROME 指向的文件不存在: %s", p)
+		return p, nil
 	}
 	for _, name := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"} {
 		if p, err := exec.LookPath(name); err == nil {
@@ -99,7 +103,7 @@ body{width:1200px;height:630px;background:#f8f5f0;color:#26231f;
  font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
 .card{width:1200px;height:630px;padding:64px 72px;display:flex;flex-direction:column;gap:16px}
 .brand{font-size:18px;font-weight:600;color:#4f7355;letter-spacing:.02em}
-h1{font-size:56px;line-height:1.18;letter-spacing:-.02em;max-width:1050px;
+h1{font-size:56px;line-height:1.18;letter-spacing:-.02em;max-width:1050px;flex:0 0 auto;
  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .aud{font-size:24px;color:#6f6a62}
 ul{list-style:none;padding:0;margin-top:16px;display:flex;flex-wrap:wrap;gap:12px 28px;overflow:hidden}
@@ -163,6 +167,9 @@ func renderPNG(chrome, htmlPath, pngPath string) (string, error) {
 	absHTML, err := filepath.Abs(htmlPath)
 	if err != nil {
 		return "", err
+	}
+	if fi, err := os.Lstat(pngPath); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+		return "", fmt.Errorf("%s 是符号链接，拒绝写入", pngPath)
 	}
 	fileURL := (&url.URL{Scheme: "file", Path: filepath.ToSlash(absHTML)}).String()
 	cmd := exec.Command(chrome,

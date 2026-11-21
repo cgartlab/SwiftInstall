@@ -35,6 +35,10 @@ og:image                     av.html 等页面已带
 | P1 | 没 Chrome 时会先写出带 `og:image` 的页面，再在渲染阶段报错 | 先探测浏览器，确认可用后才落盘；实测无 Chrome 时目录里 0 个文件 |
 | P1 | 索引页引用 `index-og.png`，但该文件从不生成 | 新增 `OGIndexImage`，索引页现在有自己的分享图（含清单数量与前 6 份清单标题） |
 | P2 | 长标题在 630px 下被裁，底部统计消失 | 标题限 3 行、超出省略；列表区域 `overflow:hidden`；实测 4 行标题仍能看到统计行 |
+| P2 | 显式 `--chrome` 非法路径仍先写页面 | `--chrome` 也做 `os.Stat` 校验，且在落盘前；实测 0 个文件 |
+| P2 | 长标题在 flex 列里被压出"半截字" | `h1{flex:0 0 auto}`，重新渲染确认 3 行完整+省略号 |
+| P3 | PNG 写入绕过符号链接防护 | 渲染前对目标 PNG 也做 `Lstat` 检查 |
+| P3 | 分享图缺尺寸声明与 twitter 卡片 | 加 `og:image:width/height` 与 `twitter:card` |
 
 ## 未做 / 限制
 

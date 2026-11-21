@@ -260,7 +260,10 @@ func pageHead(title, desc string, opt Options, path string) string {
 		if opt.BaseURL != "" {
 			img = strings.TrimRight(opt.BaseURL, "/") + "/" + img
 		}
-		ogImage = `<meta property="og:image" content="` + template.HTMLEscapeString(img) + `">`
+		ogImage = `<meta property="og:image" content="` + template.HTMLEscapeString(img) + `">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">`
 	}
 	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

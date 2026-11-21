@@ -59,6 +59,10 @@ func newToollistSiteCmd() *cobra.Command {
 			chromePath := ""
 			if ogImage {
 				if chrome != "" {
+					st, err := os.Stat(chrome)
+					if err != nil || st.IsDir() {
+						return fmt.Errorf("--chrome 指向的不是可执行文件: %s", chrome)
+					}
 					chromePath = chrome
 				} else {
 					p, err := site.FindChrome()
