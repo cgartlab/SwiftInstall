@@ -22,7 +22,8 @@ func TestJSONGolden(t *testing.T) {
 		{name: "toollist-show", args: []string{"toollist", "show", "essentials", "--format", "json"}},
 		{name: "toollist-verify", args: []string{"toollist", "verify", "--all", "--format", "json"}},
 		{name: "toollist-lint", args: []string{"toollist", "lint", "--all", "--format", "json"}},
-		{name: "audit", args: []string{"audit", "-f", "macOS/packages.txt", "--format", "json"}},
+		// audit 不吃 -f（那是 install 系的持久 flag，会被忽略）；用 --toollist 固定清单，结果才确定。
+		{name: "audit", args: []string{"audit", "--toollist", "essentials", "--format", "json"}},
 		{name: "doctor", args: []string{"doctor", "--format", "json"}},
 		{name: "preset-list", args: []string{"preset", "list", "--format", "json"}, setup: func(t *testing.T) {
 			// 隔离 HOME，保证 presets 为空且输出 [] 而不是机器上的真实预设
