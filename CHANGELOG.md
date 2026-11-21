@@ -59,6 +59,8 @@
 
 ### 修复
 
+- **发布就绪汇总（Round 37）**：STATUS / ROADMAP 收口 Round 26–36 的证据；`make rehearse`、`make verify`、`make links` 全过；确认 0.5.0 只差推 tag。
+
 - **暗色主题三态（Round 36）**：标题栏按钮从假控件变成真正的 跟随系统 / 浅色 / 深色 循环，选择写入 localStorage；暗色令牌改为 `html[data-theme]` 单一来源，补 `color-scheme` 让原生控件跟随；首屏内联脚本避免闪白。QA 复核后修：按钮状态名不再被 i18n 重置、`?theme=` 不写偏好、分享海报固定浅色（暗色下也导出白底图）。
 
 - **键盘与无障碍（Round 35）**：抽屉打开时移入焦点、Tab 在抽屉内循环、关闭归还焦点；键盘打开详情时焦点进入关闭按钮、关闭后还给原行；侧栏与清单卡的无效 `aria-selected` 改为 `aria-current` / `aria-pressed`。QA 真键盘复核后补：j/k 打开详情关闭后焦点回落高亮行、抽屉打开时页面快捷键早退、命令面板来源消失时焦点回落、抽屉首焦点优先表单。

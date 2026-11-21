@@ -14,7 +14,8 @@
 | 宿主 | 桌面 `.app`（Wails，13 MB）/ 本地网页 `sis gui` / 云端 `--host cloud`，同一份前端 |
 | 能力 | 清单解析、安装/卸载（brew/winget）、已装扫描、体检报告、平替决策、Playbook、AI 补全（可选） |
 | 内容 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条；平替 47 + 8 组，全部带迁移指导 |
-| 工程 | `go test -race ./...` 14 包全绿，`scripts/regression.sh` 28/28，CI 三平台构建；`make verify` 一键门禁 |
+| 工程 | `go test -race ./...` 14 包全绿，`scripts/regression.sh` 28/28，CI 三平台构建；`make verify` 一键门禁；`make rehearse` 干净环境演练 |
+| 体验 | i18n 279 键、≤640 窄屏断点、键盘焦点管理、主题三态（暗色下海报固定白底）；分享物料标注官网可信度 |
 | 缺 | 代码签名与公证（已决定不做，见 D-15）、dmg 端到端验证、账号与云端、Windows 实机、公开页部署 |
 
 ---
@@ -66,6 +67,7 @@
 
 **完成情况（Round 03 完成，Round 09 复查）**：**12 / 12 份清单，252 / 250 项，Playbook 47 / 47 全部达到“具体迁移”标准**（14 组旧文案已在 Round 04 返工，Round 09 起 `lint` 0 错 0 警）；
 token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字段校验 0 问题。
+**官网可信（Round 26–30）**：304 条条目 + 55 组平替全部带官网，`TestBuiltinHomepageCoverage` 强制覆盖，校验拒绝 `http://`、凭证与下载站聚合站，`make links` 每周复检（0 死链）；界面、体检建议、决策卡、分享海报与静态页都给出官网入口。
 详见 `rounds/ROUND-01.md`–`ROUND-03.md`。
 
 **门槛**：随机抽 10 项，全部能在 30 秒内查到"为什么值得装 + 免费版够不够 + 最后核验日期"。
@@ -80,7 +82,8 @@ token 校验 252/252 通过；`maintenance` / `privacy` 必填且已补齐；字
 | ad-hoc 签名 + 公证**不做**，改为分发说明 | 首次打开步骤（右键打开 / 系统设置放行）写在下载页与 dmg 内 README，实测走一遍 |
 | dmg + GitHub Releases + `SHA256SUMS` | 下载后 `shasum -c` 通过 |
 | 自动更新（GitHub `releases/latest` + SHA256 校验） | ✅ 检查（Round 03）+ 下载与校验（Round 04）+ **产物验收脚本**（Round 06，缺 dmg 会让发布流水线失败）；端到端仍依赖下一个含 dmg 的 tag |
-| 首启引导（3 步：体检 → 选题 → 装） | ✅ 已完成（Round 04，空清单时显示三步，`web-onboarding.png`）；干净机器验收待做 |
+| 首启引导（3 步：体检 → 选题 → 装） | ✅ 已完成（Round 04，空清单时显示三步，`web-onboarding.png`）；Round 31 修 `first_run` 在保存预设后仍为 true；干净机器验收待做 |
+| 下载失败路径 | ✅ 完成（Round 32）：中断清理 `.part`、校验和/资产 HTTP 错误、非 https 重定向、歧义资产、ctx 取消等 15+ 条测试 |
 | ~~Homebrew cask（自建 tap）~~ | **不做**：分发走 dmg + GitHub Releases（理由见 D-15 未签名策略），不再维护自建 tap |
 
 **门槛**：在一台**干净的 Mac** 上，按下载页说明从零装好并完成一次体检，

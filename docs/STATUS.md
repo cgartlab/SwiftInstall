@@ -8,8 +8,8 @@
 | 线 | 状态 | 证据 | 缺什么 |
 |---|---|---|---|
 | P0 地基（CLI / 引擎 / 后端） | ✅ 完成 | `go test ./...` 含测试的 14 个包全绿（共 17 个包）；`regression.sh` PASS=28 | — |
-| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ macOS 47 组平替 + Windows 8 组（共 55 组）；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0；304 条 + 55 组平替均有官网（覆盖测试 + `make links`） | — |
-| P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出约 5.8 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过；**干净环境演练**（`make rehearse`，2026-11-21）从新 clone 跑通 verify → simulate-release → preflight | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
+| P1 内容可信化 | ✅ 完成 | macOS 12 份 / 252 条 + Windows 1 份 / 52 条（共 13 份）/ macOS 47 组平替 + Windows 8 组（共 55 组）；`verify --all --strict` 0 问题；`tokens` brew 252 + winget 52 全通过；`lint` 0/0；304 条 + 55 组平替均有官网（覆盖测试 + `make links`，检查器同时扫平替）；分享海报 / 分享图 / 静态页都标「每条附官网」，导入清单降级为弱措辞 | — |
+| P2 分发闭环（dmg / SHA256 / 更新 / 首启） | ⚠️ 代码完成，**端到端未验证** | `make dmg` 产出约 5.8 MB dmg；`verify-release.sh` 正负路径实测；`sis update` 真实查询通过；下载失败路径 15+ 条测试（中断清理 `.part`、校验和 404、非 https 重定向、歧义资产、ctx 取消等）；首启 `first_run` 在保存预设后正确落地；**干净环境演练**（`make rehearse`，2026-11-21）从新 clone 跑通 verify → simulate-release → preflight，站点过期现在会**阻塞** preflight | **需要一个含 dmg 的 release**（现有 v0.4.0 早于 dmg 流水线） |
 | P2 自建 Homebrew tap | ⬜ 不做 | — | 分发改为 dmg + GitHub Releases（见 ROADMAP P2 表） |
 | P2 发布说明 | ✅ 草稿就绪 | `docs/RELEASE-NOTES-0.5.0.md`（preflight 会检查存在） | 推 tag 时贴进 GitHub Release |
 | P3 商业化（账号 / 云端 / 买断） | ⬜ 未开始 | — | 等 P2 收敛后排期 |
@@ -17,6 +17,7 @@
 | P5 增长（公开清单页） | ⚠️ 产物完成，**未部署** | 32 个文件（13 页 + 索引 + 404 + sitemap + feed + robots + 14 张分享图）；`make site-og` 可复现 | **需要决定部署方式**（Pages / Cloudflare） |
 | 体验：i18n | ✅ 完成 | zh/en 各 279 键、键集一致；`?lang=en` 下无残留中文界面串 | 语言切换进设置项未做 |
 | 体验：设计统一 | ✅ 完成 | 单一外壳 + 设计令牌；`web-*.png` 截图 | — |
+| 体验：窄屏 / 键盘 / 暗色 | ✅ 完成 | ≤640px 断点（375 实测无横向溢出）；抽屉焦点循环、详情键盘焦点、`aria-current`/`aria-pressed`；主题三态（跟随系统/浅色/深色）持久化，首屏无闪白；暗色下分享海报仍为白底 | 屏幕阅读器实机验证未做 |
 
 ## 二、明确"未验证"的清单
 
@@ -33,6 +34,15 @@
 ## 三、怎么复现验证
 
 ```bash
+# 一键：build / vet / test -race / regression / toollist verify / lint / docs / i18n
+make verify
+
+# 发布前置（干净环境）：verify → simulate-release → preflight 七项
+make rehearse
+
+# 官网可达性（0 死链；超时记为未核实，退出码 2）
+make links
+
 # 结构 + 内容质量 + 安装标识
 go run ./cmd/sis toollist verify --all --strict
 go run ./cmd/sis toollist lint --all
