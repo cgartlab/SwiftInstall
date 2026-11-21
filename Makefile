@@ -9,7 +9,7 @@ APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli dmg site site-og tokens verify preflight simulate-release verify-release clean
+.PHONY: app cli dmg site site-og tokens verify preflight rehearse simulate-release verify-release clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
@@ -57,6 +57,10 @@ verify:
 	go run ./cmd/sis toollist verify --all --strict
 	go run ./cmd/sis toollist lint --all
 	bash scripts/check-docs.sh
+
+# 干净环境演练：克隆到临时目录，跑 verify + simulate-release + preflight。
+rehearse:
+	./scripts/rehearse-release.sh "$(VERSION_OVERRIDE)"
 
 # 本地模拟发布流水线：交叉编译 + dmg + 校验和格式 + 用户校验命令。
 simulate-release:

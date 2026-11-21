@@ -12,6 +12,8 @@
 
 ### 新增
 
+- **干净环境演练（Round 26）**：`make rehearse` 在全新 clone 里跑 `verify → simulate-release → preflight`，实测三步全过；`simulate-release` 的 `git rev-parse` 增加无 `.git` 回退（源码包也能构建）。
+
 - **Windows 本地可验证部分（Round 22）**：`winget` 参数拼装抽成纯函数并加测试（list/install/uninstall、`--proxy` 追加、ID 永远作为单个参数）；补 `InstallID` 与「Windows 清单必须填 winget」的测试。真机运行时仍未验证。
 
 - **发布 Runbook（Round 20）**：`docs/RUNBOOK.md` 与 `scripts/post-release-check.sh`。推 tag 后按 job 看红在哪、7 类失败排查、回退原则（不删 tag 不重推）、收尾清单；脚本真下载校验两份 dmg 并对齐 latest。QA 复核后修：`release.yml` 去掉 `generate_release_notes`（否则英文 commit 列表追加在中文正文后）、区分「产物缺失」与「已发布但校验不过」、网络失败不再误判为发布失败、预发布 tag 跳过 latest、补实机安装这一端到端证据。

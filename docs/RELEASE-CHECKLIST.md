@@ -18,7 +18,13 @@
 
 ## 2. 本地前置检查（自动）
 
-先跑一次发布流水线模拟（交叉编译 + 校验和格式 + 用户校验命令）：
+先跑一次干净环境演练（新建 clone → verify → simulate-release → preflight）：
+
+```bash
+make rehearse VERSION_OVERRIDE=0.5.0
+```
+
+再单独跑发布流水线模拟（交叉编译 + 校验和格式 + 用户校验命令）：
 
 ```bash
 make simulate-release VERSION_OVERRIDE=0.5.0

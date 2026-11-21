@@ -27,7 +27,7 @@ for target in darwin/arm64 darwin/amd64 windows/amd64 linux/amd64; do
   name="sis-${os}-${arch}"
   [ "$os" = windows ] && name="$name.exe"
   if GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath \
-      -ldflags "-s -w -X main.Version=$tag -X main.Commit=$(git rev-parse --short HEAD) -X main.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      -ldflags "-s -w -X main.Version=$tag -X main.Commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown) -X main.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       -o "$work/$name" ./cmd/sis/; then
     echo "  ✓ $name"
   else
