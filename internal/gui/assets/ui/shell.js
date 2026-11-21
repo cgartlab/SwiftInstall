@@ -1046,6 +1046,7 @@
         ${(c.items || []).length > items.length ? `<div class="poster-sub" style="margin-top:var(--s-2)">${esc(t("share.more", { n: (c.items || []).length - items.length }))}</div>` : ""}
         <div class="poster-foot">
           <div><div class="poster-brand">SwiftInstall</div><div class="poster-tag">${t("share.tagline")}</div></div>
+          <div class="poster-tag">${t("share.trust")}</div>
         </div>
       </div>
       <div class="listbar" style="justify-content:center">

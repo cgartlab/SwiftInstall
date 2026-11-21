@@ -12,6 +12,8 @@
 
 ### 新增
 
+- **分享物料的信任信号（Round 30）**：分享海报、清单分享图、索引分享图与静态清单页都标出「每条附官网」；`<meta description>` 同步。官网覆盖 359 条这件事第一次在分享物料里可见。
+
 - **体检结果带官网（Round 29）**：`audit.Recommendation` 新增 `homepage`（平替取 to.homepage、建议取 item.homepage），体检视图每条建议显示「官网 · 域名」；空值省略，不猜链接。决策卡片的平替也显示官网，且拖动不会误触链接。
 
 - **每条软件都有官网链接（Round 27）**：304 条条目 + 55 组平替补齐 `homepage`（Homebrew `homepage` / winget `PackageUrl`），校验器强制 https、禁止第三方下载站；GUI 详情与静态页显示「官网 · 域名」；新增 `make links` 与每周 `links.yml`（超时不算死链，只报 404 与可疑跳转）。顺带修英文模式两处中文残留（详情列 aria-label、底部「首次启动」状态）。QA 复核定稿：Ente Auth 官网恢复为 `ente.io/auth/`（此前被我误判为登录页），覆盖测试改为枚举全部内嵌清单，补 GUI 的 homepage 断言。

@@ -91,7 +91,7 @@ func ogHTML(c *toollist.Catalog) string {
 		fmt.Fprintf(&b, `<li><b>%s</b><span>%s</span></li>`, templateEscape(it.Name), templateEscape(it.Role))
 	}
 	b.WriteString(`</ul>`)
-	fmt.Fprintf(&b, `<p class="meta">%d 个免费 / 开源软件 · %d 组平替 · 更新于 %s</p>`,
+	fmt.Fprintf(&b, `<p class="meta">%d 个免费 / 开源软件 · %d 组平替 · 每条附官网 · 更新于 %s</p>`,
 		len(c.Items), len(c.Equivalences), templateEscape(c.Updated))
 	b.WriteString(`</div></body></html>`)
 	return b.String()
@@ -157,7 +157,7 @@ func ogIndexHTML(catalogs []*toollist.Catalog) string {
 		fmt.Fprintf(&b, `<li><b>%s</b><span>%d 个软件</span></li>`, templateEscape(c.Title), len(c.Items))
 	}
 	b.WriteString(`</ul>`)
-	fmt.Fprintf(&b, `<p class="meta">%d 份清单 · 全部本地可核验 · 开源</p>`, len(catalogs))
+	fmt.Fprintf(&b, `<p class="meta">%d 份清单 · 每条附官网 · 本地可核验 · 开源</p>`, len(catalogs))
 	b.WriteString(`</div></body></html>`)
 	return b.String()
 }

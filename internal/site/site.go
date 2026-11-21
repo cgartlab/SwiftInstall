@@ -179,11 +179,11 @@ func renderIndex(pages []catalogPage, opt Options) error {
 
 func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map[string][]catalogPage) ([]string, error) {
 	var b strings.Builder
-	desc := c.Audience + "，只有免费或开源、免费版够用的工具。"
+	desc := c.Audience + "，只有免费或开源、免费版够用的工具，每条都附官方网站。"
 	b.WriteString(pageHead(c.Title, desc, opt, name+".html"))
 	fmt.Fprintf(&b, `<header><p class="crumb"><a href="index.html">%s</a></p><h1>%s</h1>`,
 		template.HTMLEscapeString(opt.Title), template.HTMLEscapeString(c.Title))
-	fmt.Fprintf(&b, `<p class="lead">%s</p><p class="meta">%d 个软件 · %d 组平替 · 更新于 %s</p></header>`,
+	fmt.Fprintf(&b, `<p class="lead">%s</p><p class="meta">%d 个软件 · %d 组平替 · 每条附官网 · 更新于 %s</p></header>`,
 		template.HTMLEscapeString(c.Audience), len(c.Items), len(c.Equivalences), template.HTMLEscapeString(c.Updated))
 
 	// 按 category 分组，保持原有顺序
