@@ -35,6 +35,15 @@ go test -race ./...          14 包全绿
 regression                   PASS=28 FAIL=0
 ```
 
+## QA 第十三轮的修复
+
+| 级别 | 问题 | 处理 |
+|---|---|---|
+| P2 | 404 页输出 `og:image=…/-og.png`（该文件不存在）、canonical 指向目录 | 404 改用专用头部：无 og、无 canonical，加 `noindex`；回链在给了 `--base-url` 时用绝对地址 |
+| P2 | `make site`（不带 `--og-image`）会**删掉全部 15 页的 og:image**，PNG 变孤儿 | og 标记改为"文件存在就输出"，与本次是否渲染无关；实测 `make site` 后 av.html 仍有 og:image |
+| P2 | `SITE_NOW ?= $(date +%F)` 默认每天变，"避免跨日 diff"的声明不成立 | 默认固定为 `2026-11-21`，需要新日期时显式传 |
+| P3 | 没有 BaseURL 时旧 `sitemap.xml` 残留、指向生产域名 | 无 BaseURL 时删除旧 sitemap |
+
 ## 未做
 
 - 部署（等你拍板）。

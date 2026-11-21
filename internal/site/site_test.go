@@ -157,11 +157,49 @@ func TestGenerateCrossLinks(t *testing.T) {
 
 func TestNoSitemapWithoutBaseURL(t *testing.T) {
 	dir := t.TempDir()
+	// 先放一个旧 sitemap，模拟"上次带 base-url 生成"的残留
+	if err := os.WriteFile(filepath.Join(dir, "sitemap.xml"), []byte("stale"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Generate(sample(), Options{OutDir: dir}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "sitemap.xml")); err == nil {
-		t.Fatal("没有 BaseURL 时不应生成 sitemap")
+		t.Fatal("没有 BaseURL 时应删除旧 sitemap")
+	}
+}
+
+// 已存在的分享图应当在页面里保留 og:image，即使这次没带 --og-image。
+func TestOGMetaKeptWhenImageExists(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "demo-og.png"), []byte("png"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Generate(sample(), Options{OutDir: dir, BaseURL: "https://example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	page, _ := os.ReadFile(filepath.Join(dir, "demo.html"))
+	if !strings.Contains(string(page), "og:image") {
+		t.Fatal("图片存在时页面应保留 og:image")
+	}
+}
+
+// 404 不输出 og/canonical，但要有 noindex 与绝对回链。
+func Test404Head(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Generate(sample(), Options{OutDir: dir, BaseURL: "https://example.com/catalog"}); err != nil {
+		t.Fatal(err)
+	}
+	nf, _ := os.ReadFile(filepath.Join(dir, "404.html"))
+	body := string(nf)
+	if strings.Contains(body, "og:image") || strings.Contains(body, "canonical") {
+		t.Fatalf("404 不应有 og/canonical:\n%s", body)
+	}
+	if !strings.Contains(body, `content="noindex"`) {
+		t.Fatal("404 应带 noindex")
+	}
+	if !strings.Contains(body, `https://example.com/catalog/index.html`) {
+		t.Fatal("404 的回链应为绝对地址")
 	}
 }
 

@@ -39,7 +39,8 @@ verify-release:
 
 # 生成公开清单站。带 base-url 与固定日期，避免抹掉 canonical / 产物跨日 diff。
 BASE_URL ?= https://cgartlab.com/catalog
-SITE_NOW ?= $(shell date +%F)
+# 固定默认日期：跨日重跑不再产生全量 diff；需要新日期时显式传 SITE_NOW=YYYY-MM-DD。
+SITE_NOW ?= 2026-11-21
 site:
 	go run ./cmd/sis toollist site --out docs/catalog --base-url "$(BASE_URL)" --now "$(SITE_NOW)"
 

@@ -102,6 +102,9 @@ func Generate(catalogs []*toollist.Catalog, opt Options) ([]string, error) {
 	}
 	if opt.BaseURL != "" {
 		written = append(written, filepath.Join(opt.OutDir, "sitemap.xml"))
+	} else {
+		// 清理上一次带 BaseURL 生成留下的 sitemap，否则它会指向生产域名、与本地产物自相矛盾。
+		_ = os.Remove(filepath.Join(opt.OutDir, "sitemap.xml"))
 	}
 	if err := renderFeed(pages, opt); err != nil {
 		return written, err
@@ -265,15 +268,19 @@ func pageHead(title, desc string, opt Options, path string) string {
 		canonical = `<link rel="canonical" href="` + template.HTMLEscapeString(strings.TrimRight(opt.BaseURL, "/")+"/"+path) + `">`
 	}
 	ogImage := ""
-	if opt.OGImages {
-		img := strings.TrimSuffix(path, ".html") + "-og.png"
-		if opt.BaseURL != "" {
-			img = strings.TrimRight(opt.BaseURL, "/") + "/" + img
-		}
-		ogImage = `<meta property="og:image" content="` + template.HTMLEscapeString(img) + `">
+	imgName := strings.TrimSuffix(path, ".html") + "-og.png"
+	// pageHead 不知道文件名变量，这里用 opt.OutDir + path 推导；path 为空（404）时不输出。
+	if path != "" {
+		if _, err := os.Stat(filepath.Join(opt.OutDir, imgName)); err == nil {
+			img := imgName
+			if opt.BaseURL != "" {
+				img = strings.TrimRight(opt.BaseURL, "/") + "/" + imgName
+			}
+			ogImage = `<meta property="og:image" content="` + template.HTMLEscapeString(img) + `">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">`
+		}
 	}
 	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -443,12 +450,25 @@ func renderRobots(opt Options) error {
 }
 
 // render404 生成静态 404 页（GitHub Pages / Cloudflare Pages 都会用它）。
+// notFoundHead 是 404 专用头部：不输出 og:image / canonical（没有对应资源），并标记 noindex。
+func notFoundHead(title string, opt Options) string {
+	return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>` + template.HTMLEscapeString(title) + `</title>
+<style>` + pageCSS + `</style></head><body><main>`
+}
+
 func render404(opt Options) error {
 	var b strings.Builder
-	b.WriteString(pageHead("页面不存在 · "+opt.Title, "这个地址没有对应的清单页。", opt, ""))
+	b.WriteString(notFoundHead("页面不存在 · "+opt.Title, opt))
 	b.WriteString(`<header><h1>页面不存在</h1>`)
 	b.WriteString(`<p class="lead">链接可能过期了，或者清单被重命名。</p></header>`)
-	b.WriteString(`<p><a class="btn" href="index.html">回到全部清单</a></p>`)
+	home := "index.html"
+	if opt.BaseURL != "" {
+		home = strings.TrimRight(opt.BaseURL, "/") + "/index.html"
+	}
+	fmt.Fprintf(&b, `<p><a class="btn" href="%s">回到全部清单</a></p>`, template.HTMLEscapeString(home))
 	b.WriteString(pageFoot(opt))
 	return writeFile(filepath.Join(opt.OutDir, "404.html"), b.String())
 }
