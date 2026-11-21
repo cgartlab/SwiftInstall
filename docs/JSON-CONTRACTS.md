@@ -102,17 +102,20 @@
 `internal/cli/json_golden_test.go` 对 7 条命令做**黄金快照**：只比对"字段树 + 类型"，不比对具体值。
 
 - 数组取**所有元素的键并集**，所以清单增删条目、调整顺序不会误报；
-- **删字段、改字段名、改类型会立刻失败**；
-- `audit` / `doctor` 只校验**顶层字段**（数组记为 `"array"`）：它们的深层形状取决于本机装了什么、
-  有没有包管理器，写进快照会让 CI 在 ubuntu 上必红；
+- **删字段、改字段名、改类型会立刻失败**（含 `audit` 的 `adds[]`/`replaces[]` 元素字段）；
+- `doctor` 的子对象键已固定（取不到值也输出 `error: ""` 与零值），换机器不变形；
 - `UPDATE_GOLDEN=1` 在 `CI` / `GITHUB_ACTIONS` 下**拒绝执行**；CI 另跑
-  `git diff --exit-code internal/cli/testdata/json`，防止快照被偷偷改写；
-- 覆盖：`toollist list/show/verify/lint`、`audit`、`doctor`、`preset list`。
+  `git status --porcelain internal/cli/testdata/json`，改动或新增都算失败；
+- 覆盖：`toollist list/show/verify/lint`、`audit`、`doctor`、`preset list`；
+- 空数组的元素形状由单测 `TestShapeMatchEmptyArrays` 兜底（快照侧无法表达）。
 
 **空数组是通配的**：空数组记作 `"[]"`，比对时**任一侧为空都视为"元素形状未知"并放行**。
 这是为了兼容 CI runner（没有已装软件、没有包管理器，数组天然为空）；
 代价是"元素类型"在空数组上无法校验（`preset list` 的 `presets` 就是永久盲区）。
 非空数组仍取所有元素的键并集，元素字段改名/改类型会失败。
+
+**空数组一定是 `[]`，不会是 `null`**：仓库里只有 `audit` 的 `unmatched_sample` 曾因 `omitempty`
++ nil slice 输出 `null`，已修并由 `TestRunEmptyEnvironmentArrays` 锁住。
 
 **平台快照**：Windows 的清单多 `winget` 字段，快照按平台分文件（`*.windows.json`）。
 

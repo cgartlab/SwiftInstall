@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
@@ -88,5 +89,30 @@ func TestRun_BrewTokenMatch(t *testing.T) {
 	}
 	if len(rep.Replaces) != 1 {
 		t.Fatalf("brew token should match; got %+v", rep.Replaces)
+	}
+}
+
+// 干净环境（没有任何应用、没有包管理器）下，数组字段必须输出 []，不能是 null。
+func TestRunEmptyEnvironmentArrays(t *testing.T) {
+	cat, err := toollist.LoadBuiltinNamed("essentials")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run(context.Background(), SystemLister{Roots: []string{"/definitely/not/here"}}, cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(rep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"keeps", "replaces", "adds", "unmatched_sample"} {
+		if string(raw[k]) == "null" {
+			t.Errorf("%s 输出为 null，应为 []（JSON: %s）", k, raw[k])
+		}
 	}
 }

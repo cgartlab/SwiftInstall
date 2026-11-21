@@ -165,7 +165,9 @@ func arrayShape(items []any) any {
 				}
 			}
 		default:
-			return shallowType(it)
+			// 标量数组（[]string 等）：也表示为数组形状，
+			// 这样"空 vs 非空"能走同一套通配规则。
+			return []any{shallowType(it)}
 		}
 	}
 	if !sawObject {
@@ -237,4 +239,27 @@ func isArrayShape(v any) bool {
 	}
 	_, ok := v.([]any)
 	return ok
+}
+
+// 通配规则单测：空数组与"元素形状已知"的数组必须互相兼容。
+func TestShapeMatchEmptyArrays(t *testing.T) {
+	cases := []struct {
+		name string
+		want any
+		got  any
+		ok   bool
+	}{
+		{"空 vs 空", "[]", "[]", true},
+		{"快照有元素、实际为空", []any{map[string]any{"a": "string"}}, "[]", true},
+		{"快照是字符串数组、实际为空", []any{"string"}, "[]", true},
+		{"快照为空、实际有元素", "[]", []any{map[string]any{"a": "string"}}, true},
+		{"类型不同", "string", "number", false},
+		{"键不同", map[string]any{"a": "string"}, map[string]any{"b": "string"}, false},
+		{"多一个键", map[string]any{"a": "string"}, map[string]any{"a": "string", "b": "string"}, false},
+	}
+	for _, c := range cases {
+		if got := shapeMatch(c.want, c.got); got != c.ok {
+			t.Errorf("%s: shapeMatch = %v, want %v", c.name, got, c.ok)
+		}
+	}
 }

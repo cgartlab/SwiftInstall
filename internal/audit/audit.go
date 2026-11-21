@@ -244,6 +244,9 @@ func Run(ctx context.Context, l Lister, cat *toollist.Catalog) (*Report, error) 
 	if len(unmatched) > 20 {
 		unmatched = unmatched[:20]
 	}
+	if unmatched == nil {
+		unmatched = []string{}
+	}
 	rep.UnmatchedSample = unmatched
 
 	sort.Slice(rep.Replaces, func(i, j int) bool { return rep.Replaces[i].From < rep.Replaces[j].From })

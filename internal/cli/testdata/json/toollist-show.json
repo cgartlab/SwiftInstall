@@ -14,14 +14,18 @@
       "name": "string",
       "privacy": "string",
       "role": "string",
-      "sources": "string",
+      "sources": [
+        "string"
+      ],
       "verified_at": "string",
       "version_note": "string",
       "why": "string"
     }
   ],
   "platform": "string",
-  "standard": "string",
+  "standard": [
+    "string"
+  ],
   "title": "string",
   "updated": "string"
 }
