@@ -747,7 +747,8 @@ kbd {
 .poster-grid { margin-top: var(--s-5); display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-1) var(--s-5); }
 .poster-item { display: flex; align-items: baseline; gap: var(--s-2); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .poster-name { font-size: var(--fs-m); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.poster-foot { margin-top: var(--s-5); padding-top: var(--s-3); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+.poster-foot { margin-top: var(--s-5); padding-top: var(--s-3); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+.poster-trust { white-space: nowrap; }
 .poster-brand { font-size: var(--fs-l); font-weight: 600; }
 .poster-tag { font-size: var(--fs-s); color: var(--muted); }
 

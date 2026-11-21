@@ -179,7 +179,7 @@ func renderIndex(pages []catalogPage, opt Options) error {
 
 func renderCatalog(c *toollist.Catalog, opt Options, name string, membership map[string][]catalogPage) ([]string, error) {
 	var b strings.Builder
-	desc := c.Audience + "，只有免费或开源、免费版够用的工具，每条都附官方网站。"
+	desc := c.Audience + "，只有免费或开源、免费版够用的工具，每条附官网。"
 	b.WriteString(pageHead(c.Title, desc, opt, name+".html"))
 	fmt.Fprintf(&b, `<header><p class="crumb"><a href="index.html">%s</a></p><h1>%s</h1>`,
 		template.HTMLEscapeString(opt.Title), template.HTMLEscapeString(c.Title))

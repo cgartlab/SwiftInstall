@@ -1023,6 +1023,14 @@
   }
 
   /* ---------------- 分享视图 ---------------- */
+  // 只有整份清单都带官网时才显示"每条附官网"——导入的自建清单不保证。
+  function catalogTrusted(c) {
+    const items = c.items || [];
+    if (!items.length) return false;
+    if (!items.every((it) => it.homepage)) return false;
+    return (c.equivalences || []).every((eq) => eq && eq.to && eq.to.homepage);
+  }
+
   async function renderShare() {
     const host = $("#shareBody");
     if (!host) return;
@@ -1046,7 +1054,7 @@
         ${(c.items || []).length > items.length ? `<div class="poster-sub" style="margin-top:var(--s-2)">${esc(t("share.more", { n: (c.items || []).length - items.length }))}</div>` : ""}
         <div class="poster-foot">
           <div><div class="poster-brand">SwiftInstall</div><div class="poster-tag">${t("share.tagline")}</div></div>
-          <div class="poster-tag">${t("share.trust")}</div>
+          ${catalogTrusted(c) ? `<div class="poster-tag poster-trust">${t("share.trust")}</div>` : ""}
         </div>
       </div>
       <div class="listbar" style="justify-content:center">
@@ -1097,6 +1105,13 @@
     g.fillStyle = v("--muted", "#6e6a62");
     g.font = '400 20px -apple-system,"PingFang SC",sans-serif';
     g.fillText(t("share.tagline"), pad, H - pad);
+
+    // 用户真正分享出去的是这张图：信任行必须画进 canvas，而不只是 DOM 预览。
+    if (catalogTrusted(c)) {
+      g.textAlign = "right";
+      g.fillText(t("share.trust"), W - pad, H - pad);
+      g.textAlign = "left";
+    }
 
     cv.toBlob((b) => {
       const a = document.createElement("a");
