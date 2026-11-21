@@ -20,6 +20,14 @@
 - **官网来源优先包管理器清单**：Homebrew `homepage` / winget `PackageUrl` 是人工维护的，
   比搜索结果可信；要用脚本全量比对，而不是抽样。
 
+
+### 工具与命令
+
+- **不要在双引号里写含反引号的 `python -c`**：`python3 -c "... \`id\` ..."` 会被 shell 先做命令替换，
+  文档里写进了 `uid=501(...)`，而且不报错。规则：多行改动用 `python3 - <<'PY'`（引号 heredoc），
+  或把脚本写进文件再执行。
+- **文档改动后要回读**：这次是 `grep` 回读才发现内容被替换；只看命令退出码发现不了。
+
 ## 清单解析
 
 - 失误：按扩展名判定 manifest 格式（`.txt` 清单其实是 YAML）→ 规则：格式由内容决定，`manifest.ParseManifest` 嗅探 `packages:`/`settings:` 键；不要"修正"改名而不同步遗留脚本期望（见 AGENTS.md「Gotchas」）
