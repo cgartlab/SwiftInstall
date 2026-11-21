@@ -110,6 +110,13 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 	if err != nil {
 		return result, err
 	}
+
+	// 资产名来自远端，必须当不可信输入：只允许纯文件名，防止 ../ 越界写盘。
+	// 放在最前面，保证后续查校验和与落盘都只用净化后的名字。
+	name := filepath.Base(strings.TrimSpace(asset.Name))
+	if name != strings.TrimSpace(asset.Name) || name == "." || name == ".." || name == "" || strings.ContainsAny(name, `/\\`) {
+		return result, fmt.Errorf("资产名 %q 不安全（含路径分隔符或非法文件名），拒绝保存", asset.Name)
+	}
 	sumsAsset, ok := findSumAsset(rel.Assets)
 	if !ok {
 		return result, fmt.Errorf("release %s 缺少 SHA256SUMS 资产（可用: %s）", tag, assetNames(rel.Assets))
@@ -119,9 +126,9 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 	if err != nil {
 		return result, fmt.Errorf("下载 SHA256SUMS 失败: %w", err)
 	}
-	want, ok := lookupChecksum(sums, asset.Name)
+	want, ok := lookupChecksum(sums, name)
 	if !ok {
-		return result, fmt.Errorf("SHA256SUMS 中没有 %s 的记录，拒绝保存未校验的文件", asset.Name)
+		return result, fmt.Errorf("SHA256SUMS 中没有 %s 的记录，拒绝保存未校验的文件", name)
 	}
 
 	if strings.TrimSpace(dir) == "" {
@@ -138,11 +145,6 @@ func Download(ctx context.Context, apiBase, repo, version, goarch, dir string) (
 		return result, fmt.Errorf("创建下载目录 %q 失败: %w", abs, err)
 	}
 
-	// 资产名来自远端，必须当不可信输入：只允许纯文件名，防止 ../ 越界写盘。
-	name := filepath.Base(strings.TrimSpace(asset.Name))
-	if name != asset.Name || name == "." || name == ".." || name == "" || strings.ContainsAny(name, `/\\`) {
-		return result, fmt.Errorf("资产名 %q 不安全（含路径分隔符或非法文件名），拒绝保存", asset.Name)
-	}
 	dest := filepath.Join(abs, name)
 	actual, err := downloadToFile(ctx, client, asset.BrowserDownloadURL, dest)
 	if err != nil {

@@ -360,17 +360,21 @@ func TestDownloadRejectsPathTraversalAssetName(t *testing.T) {
 
 	mux.HandleFunc("/repos/o/r/releases/tags/v1.0.0", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"tag_name":"v1.0.0","assets":[
-			{"name":"../evil-arm64.dmg","browser_download_url":"` + srv.URL + `/evil"},
+			{"name":"../SwiftInstall-evil-arm64.dmg","browser_download_url":"` + srv.URL + `/evil"},
 			{"name":"SHA256SUMS","browser_download_url":"` + srv.URL + `/sums"}
 		]}`))
 	})
 	mux.HandleFunc("/sums", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte("deadbeef  ../evil-arm64.dmg\n"))
+		_, _ = w.Write([]byte("deadbeef  ../SwiftInstall-evil-arm64.dmg\n"))
 	})
 
 	dir := t.TempDir()
-	if _, err := Download(context.Background(), srv.URL, "o/r", "v1.0.0", "arm64", dir); err == nil {
+	_, err := Download(context.Background(), srv.URL, "o/r", "v1.0.0", "arm64", dir)
+	if err == nil {
 		t.Fatal("期望拒绝含路径分隔符的资产名")
+	}
+	if !strings.Contains(err.Error(), "不安全") {
+		t.Fatalf("期望命中路径守卫（错误信息含\"不安全\"），实际: %v", err)
 	}
 	// 下载目录里不应出现任何文件
 	entries, _ := os.ReadDir(dir)
