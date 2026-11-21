@@ -1432,7 +1432,7 @@
   if (planEl) planEl.textContent = HOST === "cloud" ? t("nav.login") : t("plan.title");
 
   if (window.sisI18n) window.sisI18n.apply(document);
-  document.addEventListener("sis:lang", () => render());
+  document.addEventListener("sis:lang", () => go(S.view));
 
   const hashBody = (location.hash || "").replace(/^#\/?/, "");
   const hashParts = hashBody.split("/");

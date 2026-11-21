@@ -381,7 +381,7 @@
       "onboarding.cta.scan": "Check up first",
 
       "plan.title": "Free",
-      "plan.sub": "All local features included, nothing leaves your Mac",
+      "plan.sub": "All local features included, nothing leaves this machine",
       "plan.local.title": "Local core",
       "plan.local.body": "Library, discover, checkup, decide, health, share. Install and uninstall run on this machine.",
       "plan.cloud.title": "Cloud extras",
@@ -462,7 +462,7 @@
       "run.collapse": "Collapse",
       "run.interrupted": "Run interrupted",
 
-      "discover.cardMeta": "{n} entries · {m} swaps",
+      "discover.cardMeta": "{n} entries · {m} replacements",
       "discover.cardStale": ", {n} need re-verify",
       "discover.alternativeTo": "Replaces {name}",
       "discover.dormant": "No longer updated",
@@ -493,12 +493,12 @@
       "scan.statReplaces": "Free replacements",
       "scan.statAdds": "Suggested additions",
       "scan.statKeeps": "Installed and sufficient",
-      "scan.secReplaces": "Can be replaced with a free alternative",
+      "scan.secReplaces": "Can be replaced with a free replacement",
       "scan.emptyBody": "Everything on this list is already in place on this machine.",
       "scan.again": "Run checkup again",
 
       "decide.loading": "Loading replacements…",
-      "decide.doneTitle": "You are through this round",
+      "decide.doneTitle": "That is this round done",
       "decide.doneBody": "Swapped {swap}, kept {keep}.",
       "decide.save": "Save the swaps as my list",
       "decide.reset": "Start another round",
@@ -516,7 +516,7 @@
       "decide.tallySwap": "Swapped",
       "decide.tallyKeep": "Kept",
       "decide.tallyRest": "Left",
-      "decide.presetName": "Swapped replacements",
+      "decide.presetName": "Chosen replacements",
       "decide.presetCategory": "Replacements",
 
       "health.loading": "Checking…",

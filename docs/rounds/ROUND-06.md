@@ -9,7 +9,7 @@
 
 | 指标 | 结果 |
 |---|---|
-| 词表 | zh-CN / en 各 **269 键**，键集完全一致（diff 0） |
+| 词表 | zh-CN / en 各 **270 键**，键集完全一致（diff 0） |
 | 抽取 | **102 处**硬编码中文界面串；`shell.js` 非注释中文 0 行 |
 | 覆盖 | 发现/体检/决策/自检/分享、命令面板、设置·更新·计划抽屉、toast、详情列、执行进度、卸载确认、许可与安装方式徽标 |
 | 英文泄漏 | 5 个视图 `?lang=en` 残留界面中文 **0**；rail `aria-label` 补 `data-i18n-title="nav.rail"` |
@@ -68,13 +68,19 @@ exit=1
 
 ```
 node --check i18n.js / shell.js      OK
-键集比对                              zh 269 / en 269 / diff 0
+键集比对                              zh 270 / en 270 / diff 0
 go test ./...                        13 包全绿
 regression                           PASS=28 FAIL=0
 5 视图 ?lang=en 残留界面中文          0
 release verify 负路径/正路径          1 / 0，符合预期
 截图                                 web-library.png、web-decide-en.png
 ```
+
+## 四、QA 完整报告后的追加修复
+
+- **P2**：`setLang()` 声称"已修"但监听器调用的是无参 `render()`，一个分支都不进——改成 `go(S.view)`，标题/正文/空态都会重渲染。
+- **P2**：英文"平替"三套译法（swaps / replacements / alternatives）与 `decide.presetName` 的 "Swapped replacements"（语义相反且**会写进用户的 preset 文件**）→ 统一为 replacement(s)，预设名改为 "Chosen replacements"。
+- **P3**：资产解析只取 `assets[].name`（不再把 release 标题当资产）；同一架构有多个 dmg 时报错而非静默取第一个；下载 404 给可读信息；`plan.sub` 不再写死 "your Mac"；`decide.doneTitle` 改为自然英文；键数口径改为 270。
 
 ## 四、遗留
 

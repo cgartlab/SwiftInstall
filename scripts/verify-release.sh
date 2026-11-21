@@ -47,8 +47,20 @@ if ! api_get "$api/repos/$repo/releases/tags/$tag" "$tmp/release.json"; then
   exit 1
 fi
 
-assets="$(grep -o '"name"[[:space:]]*:[[:space:]]*"[^"]*"' "$tmp/release.json" \
-  | sed 's/.*"\([^"]*\)"[[:space:]]*$/\1/' | sort -u)"
+if command -v python3 >/dev/null 2>&1; then
+  assets="$(python3 - "$tmp/release.json" <<'PYEOF'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    data = json.load(f)
+print("\n".join(a.get("name", "") for a in data.get("assets", []) if a.get("name")))
+PYEOF
+)"
+else
+  # 无 python3 时退化为只取 assets 段里的 name
+  assets="$(sed -n '/"assets":/,/^  \]/p' "$tmp/release.json" \
+    | grep -o '"name"[[:space:]]*:[[:space:]]*"[^"]*"' \
+    | sed 's/.*"\([^"]*\)"[[:space:]]*$/\1/' | sort -u)"
+fi
 if [ -z "$assets" ]; then
   echo "✗ release 没有任何资产" >&2
   exit 1
@@ -73,8 +85,17 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-dmg_arm64="$(echo "$assets" | grep -E "SwiftInstall-.*-arm64\.dmg" | head -1)"
-dmg_amd64="$(echo "$assets" | grep -E "SwiftInstall-.*-amd64\.dmg" | head -1)"
+pick_dmg() { # pick_dmg <arch>
+  matches="$(echo "$assets" | grep -E "SwiftInstall-.*-$1\.dmg")"
+  count="$(printf '%s\n' "$matches" | grep -c . || true)"
+  if [ "$count" -ne 1 ]; then
+    echo "✗ $1 的 dmg 数量为 $count（期望恰好 1 个），无法确定校验哪份：$matches" >&2
+    exit 1
+  fi
+  printf '%s\n' "$matches"
+}
+dmg_arm64="$(pick_dmg arm64)"
+dmg_amd64="$(pick_dmg amd64)"
 echo "✓ 产物齐全：$dmg_arm64 / $dmg_amd64 + SHA256SUMS"
 
 echo "→ 下载 SHA256SUMS"
@@ -106,7 +127,10 @@ if [ "$want_download" -eq 1 ]; then
     if [ -z "$dmg_url" ]; then
       dmg_url="https://github.com/$repo/releases/download/$tag/$d"
     fi
-    curl -fL --retry 3 --max-time 900 "$dmg_url" -o "$tmp/$d"
+    if ! curl -fL --retry 3 --max-time 900 "$dmg_url" -o "$tmp/$d"; then
+      echo "✗ 下载 $d 失败：资产可能已被删除或替换（$dmg_url）" >&2
+      exit 1
+    fi
     got="$(shasum -a 256 "$tmp/$d" | awk '{print $1}')"
     want="$(grep "  ${d}\$" "$tmp/SHA256SUMS" | awk '{print $1}')"
     if [ "$got" != "$want" ]; then
