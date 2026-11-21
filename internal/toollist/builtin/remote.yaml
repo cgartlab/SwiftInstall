@@ -301,7 +301,7 @@ equivalences:
           detail: "Drive 里选中 Docs/Sheets，右键 Download → Microsoft Word/Excel；或整目录下载，Google 会转换格式并打包 zip。"
           source_url: https://www.google.com/drive/
         - title: "把文件拉到本地做快照"
-          detail: "Dropbox 客户端设为可离线后整盘复制，或 rclone sync dropbox: gdrive: 到本地目录，先落一份完整本地副本。"
+          detail: "Dropbox 客户端设为可离线后整盘复制，或 rclone sync dropbox: /本地目录（gdrive 同理），先落一份完整本地副本。"
           source_url: https://www.dropbox.com
         - title: "上传 Nextcloud 并重建共享"
           detail: "用 Nextcloud 桌面客户端指向同一目录做双向同步，再按需重发共享链接；确认无误前旧盘保留只读一段时间。"

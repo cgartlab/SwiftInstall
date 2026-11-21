@@ -88,11 +88,11 @@ items:
     sources: [https://www.tug.org/mactex/morepackages.html]
 
   # 工具
-  - name: Itsycal
+  - name: ItsyCal
     brew: itsycal
     role: 菜单栏日历
     category: 效率
-    license: oss
+    license: free
     free_tier_enough: true
     maintenance: active
     privacy: local-only

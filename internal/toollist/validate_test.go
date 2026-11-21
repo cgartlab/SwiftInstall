@@ -154,7 +154,10 @@ func TestValidatePlaybookNeedsDataFidelity(t *testing.T) {
 	c.Equivalences[0].Playbook = &Playbook{
 		Summary:    "从 Alfred 迁移到 Raycast",
 		VerifiedAt: "2020-01-02",
-		Steps:      []Step{{Title: "导出", Detail: "导出 Alfred 配置"}},
+		Steps: []Step{
+			{Title: "导出", Detail: "导出 Alfred 配置", SourceURL: "https://example.com/alfred"},
+			{Title: "导入", Detail: "在 Raycast 里重建快捷键", SourceURL: "https://example.com/raycast"},
+		},
 	}
 	ps := Validate(c)
 	if !hasProblem(ps, "data_fidelity") {

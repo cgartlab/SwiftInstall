@@ -157,11 +157,11 @@ items:
     privacy: local-only
 
   # 日程 / 时间
-  - name: Itsycal
+  - name: ItsyCal
     brew: itsycal
     role: 菜单栏日历
     category: 日程
-    license: oss
+    license: free
     free_tier_enough: true
     why: 菜单栏直接看日程，点一下跳到日历 App。
     verified_at: "2026-11-20"
@@ -341,7 +341,7 @@ equivalences:
           detail: "Keyboard Maestro 编辑器里 File → Export → Export Macros，存成 .kmmacros 备份；同时记下每个常用宏的触发条件。"
           source_url: https://wiki.keyboardmaestro.com/
         - title: "装 Hammerspoon 并建 init.lua"
-          detail: "brew install --cask hammerspoon，首次启动授权辅助功能，把 ~/.config/hammerspoon/init.lua 作为唯一入口。"
+          detail: "brew install --cask hammerspoon，首次启动授权辅助功能，把 ~/.hammerspoon/init.lua 作为唯一入口。"
           source_url: https://www.hammerspoon.org/
         - title: "按触发方式逐类重写"
           detail: "先从最常用的 3 个宏开始：用 hs.hotkey.bind 复刻热键，再用 hs.application / hs.window 补动作，跑通一个再迁下一个。"
@@ -380,8 +380,8 @@ equivalences:
       license: oss
     free_tier_enough: true
     why: "隐藏与分组菜单栏图标，开源免费，够日常整理。"
-    verified_at: "2026-11-20"
-    sources: [https://icemenubar.app]
+    verified_at: "2026-11-21"
+    sources: [https://github.com/jordanbaird/Ice]
     playbook:
       summary: "从 Bartender 迁移到 Ice（开源）"
       data_fidelity: "两边存的都只是「图标隐藏顺序与分组」这类本机偏好，不存在可导出的数据文件；Ice 不读 Bartender 的偏好，隐藏分区与二级菜单布局要在 Ice 里重设。会丢的是 Bartender 的自动隐藏触发规则、菜单栏搜索与自定义外观；图标本身和各 App 的配置不受影响。"

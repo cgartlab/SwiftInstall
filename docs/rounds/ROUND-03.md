@@ -81,7 +81,13 @@ API /api/toollists                       12 份 / 252 条 / 47 平替 / 47 指�
   实际两者都只认 FCP7 XML → 已改为「Resolve 免费版导入 .fcpxml 再导出 FCP7 XML，或用 XtoCC」。
 - 死链 ×2：Adobe 帮助 URL 缺 `-pro-`；CleanShot 的 `/support` 404 → 已修。
 - `.hds` → `.hdd`（Parallels 磁盘镜像扩展名）2 处 → 已修。
-- 待办（Round 04）：旧 14 组 playbook 返工；同一 from→to 存在两套指导（Parallels→UTM、Premiere→Kdenlive、Photoshop→GIMP）需合并去重。
+- **P2 ×2（本轮已修）**：Hammerspoon 配置路径应为 `~/.hammerspoon/init.lua`（原写成 `~/.config/hammerspoon/`）；
+  playbook 判定门禁只看 `data_fidelity` 非空——已补 summary、steps 2–4 条、每步 `source_url` 必须 http(s)、`playbook.verified_at` 格式与未来日期。
+- **P3 批量修复**：ItsyCal 统一 `free` 并正名（闭源免费不是 oss）；Raycast 平替 `to.license` 改 `freemium`；
+  Ice 平替源站改 GitHub；GrandPerspective 域名 `grandperspectiv` 与 maintenance 改 active；Clipy 改 active；
+  rclone 命令语义（`sync dropbox: /本地目录`）；界面版本号 `vv0.4.0`；README/CLI_USAGE 补 `sis update` 与清单数量。
+- **Parallels→UTM 口径已统一**：以"先备份数据、重装导回"为稳妥路径，整盘 qemu-img 转换降级为"可尝试、不保证"。
+- 待办（Round 04）：旧 14 组 playbook 返工；Premiere→Kdenlive 与 Photoshop→GIMP 的同源重复指导去重。
 
 ## 遗留（Round 04）
 

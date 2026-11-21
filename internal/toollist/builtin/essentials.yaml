@@ -293,6 +293,6 @@ items:
     free_tier_enough: true
     why: 用色块图找占空间的大文件，清理前先看清。
     verified_at: "2026-11-21"
-    sources: [https://grandperspective.sourceforge.net]
-    maintenance: slow
+    sources: [https://grandperspectiv.sourceforge.net]
+    maintenance: active
     privacy: local-only

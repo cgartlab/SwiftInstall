@@ -159,8 +159,33 @@ func Validate(c *Catalog) []Problem {
 		if !eq.FreeTierEnough {
 			add(where, "平替未声明 free_tier_enough: true（平替必须是免费版就够用的，含免费/开源目标）")
 		}
-		if eq.Playbook != nil && strings.TrimSpace(eq.Playbook.DataFidelity) == "" {
-			add(where+".playbook", "带迁移指导但 playbook.data_fidelity 为空（未说明哪些数据会丢）")
+		if eq.Playbook != nil {
+			pb := eq.Playbook
+			if strings.TrimSpace(pb.Summary) == "" {
+				add(where+".playbook", "缺少 summary")
+			}
+			if strings.TrimSpace(pb.DataFidelity) == "" {
+				add(where+".playbook", "data_fidelity 为空（未说明哪些数据会丢）")
+			}
+			// 步骤是用户真正照做的东西：数量、链接形状、核验日期都要管，
+			// 否则"有 playbook"只是有个壳。
+			if len(pb.Steps) < 2 || len(pb.Steps) > 4 {
+				add(where+".playbook", fmt.Sprintf("steps 应为 2–4 条，当前 %d 条", len(pb.Steps)))
+			}
+			for j, st := range pb.Steps {
+				sw := fmt.Sprintf("%s.playbook.steps[%d]", where, j)
+				if strings.TrimSpace(st.Title) == "" {
+					add(sw, "缺少 title")
+				}
+				if strings.TrimSpace(st.Detail) == "" {
+					add(sw, "缺少 detail")
+				}
+				u := strings.TrimSpace(st.SourceURL)
+				if !strings.HasPrefix(u, "http://") && !strings.HasPrefix(u, "https://") {
+					add(sw, fmt.Sprintf("source_url %q 不是 http(s) 链接", st.SourceURL))
+				}
+			}
+			ps = append(ps, checkVerifiedAt(where+".playbook", "verified_at", pb.VerifiedAt, now)...)
 		}
 	}
 

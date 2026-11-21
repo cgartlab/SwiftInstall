@@ -1210,7 +1210,7 @@
         if (u.has_update) {
           body.innerHTML = `
             <div class="plan-item"><span class="plan-ic on">↑</span>
-              <div>有新版本 v${esc(u.latest)}
+              <div>有新版本 v${esc(String(u.latest || "").replace(/^v/, ""))}
                 <div class="plan-desc">发布 ${esc((u.published || "").slice(0, 10))}</div></div></div>
             ${u.notes ? `<p class="view-sub" style="white-space:pre-wrap">${esc(u.notes)}</p>` : ""}`;
           const cta = $("#updateCheck", drawerEl);
@@ -1220,7 +1220,7 @@
           }
         } else {
           body.innerHTML = `<div class="plan-item"><span class="plan-ic on">✓</span>
-            <div>已是最新<div class="plan-desc">最新版本 v${esc(u.latest || VERSION || "?")}</div></div></div>`;
+            <div>已是最新<div class="plan-desc">最新版本 v${esc(String(u.latest || VERSION || "?").replace(/^v/, ""))}</div></div></div>`;
         }
       } catch (e) {
         body.innerHTML = `<div class="empty"><strong>检查失败</strong><p>${esc(e.message)}</p></div>`;

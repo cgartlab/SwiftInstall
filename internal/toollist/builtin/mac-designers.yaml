@@ -476,7 +476,7 @@ equivalences:
     to:
       name: Raycast
       brew: raycast
-      license: free
+      license: freemium
     free_tier_enough: true
     why: "Raycast 免费版已覆盖启动器、剪贴板、窗口管理与脚本命令，可替代 Alfred 多数付费功能。"
     verified_at: "2026-11-05"

@@ -32,6 +32,7 @@ go install github.com/cgartlab/SwiftInstall/cmd/sis@latest
 | `sis guide [app]` | Read-only migration playbook from an app to its free/open alternative (`--list` to list all; `--catalog` for a custom toollist) |
 | `sis toollist` | `list` / `show [id]` / `export [id] [-o file]` — inspect and export a shareable toollist YAML (others load it with `sis audit --catalog`) |
 | `sis explain <app>` | AI (LLM) first-pass: what the app is + free/open alternatives + migration notes. Requires `sis llm set`; output marked AI-generated |
+| `sis update` | Check for a newer release on GitHub (`--format json`, `--fail-if-outdated` for scripts). Only reports; it never downloads or replaces the app |
 | `sis doctor` | One-shot environment self-check: package manager, installed-app scan, toollist freshness, LLM config |
 
 Built-in toollists: `mac-designers`, `developers`, `creators`, `essentials`, `privacy` (macOS) and `windows-essentials` (Windows); catalogs are filtered by the current OS. `sis audit` and `sis guide` accept `--toollist <id>` to choose one (default `mac-designers`).
