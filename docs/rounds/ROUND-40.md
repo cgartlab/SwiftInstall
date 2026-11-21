@@ -59,7 +59,7 @@ QA 复核 8 处修正的方向都成立，但查出：
 ```
 sis toollist verify --all --strict   13 份清单 0 问题
 sis toollist lint --all             0 错 0 警
-sis toollist tokens                 brew 252 / winget 52 全通过
+sis toollist tokens                 brew 252/252；winget 52 需 GITHUB_TOKEN（未认证退出 2）
 make site-og + check-site            站点产物同步，15 页完整
 make verify                          全绿
 ```
