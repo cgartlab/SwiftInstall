@@ -37,7 +37,11 @@ func newToollistLintCmd() *cobra.Command {
 			for _, n := range names {
 				c, err := toollist.LoadBuiltinNamed(n)
 				if err != nil {
-					continue
+					// 以前这里 continue，id 拼错/大写都变成"检查通过"——CI 里的假绿。
+					if len(args) > 0 {
+						return toollist.FriendlyLookupError(n, err)
+					}
+					return fmt.Errorf("内置清单 %q 加载失败: %w", n, err)
 				}
 				issues = append(issues, toollist.Lint(n, c)...)
 			}
@@ -48,12 +52,29 @@ func newToollistLintCmd() *cobra.Command {
 				return issues[i].Catalog < issues[j].Catalog
 			})
 
+			// 先算出错误数：任何输出格式下，有 error 都必须以非 0 退出。
+			// （此前 json 分支提前 return，导致 CI 用 --format json 时闸门完全失效。）
+			errCount, warnCount := 0, 0
+			for _, is := range issues {
+				if is.Level == "error" {
+					errCount++
+				} else {
+					warnCount++
+				}
+			}
+
 			format, _ := cmd.Flags().GetString("format")
 			if format == "json" {
 				if issues == nil {
 					issues = []toollist.LintIssue{}
 				}
-				return json.NewEncoder(os.Stdout).Encode(map[string]any{"issues": issues})
+				if err := json.NewEncoder(os.Stdout).Encode(map[string]any{"issues": issues}); err != nil {
+					return err
+				}
+				if errCount > 0 {
+					return exitWith(1, "有 %d 条迁移指导不合格", errCount)
+				}
+				return nil
 			}
 			if format != "silent" {
 				errs, warns := 0, 0
@@ -68,12 +89,6 @@ func newToollistLintCmd() *cobra.Command {
 					fmt.Printf("%s %-16s %s\n        %s\n", label, is.Catalog, is.Where, is.Msg)
 				}
 				fmt.Printf("\n错误 %d 个，警告 %d 个。\n", errs, warns)
-			}
-			errCount := 0
-			for _, is := range issues {
-				if is.Level == "error" {
-					errCount++
-				}
 			}
 			if errCount > 0 {
 				return exitWith(1, "有 %d 条迁移指导不合格", errCount)

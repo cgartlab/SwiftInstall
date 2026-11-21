@@ -23,7 +23,19 @@ const (
 )
 
 var vaguePhrases = []string{
-	"基本兼容", "可能不完全", "需核对", "视情况", "大致可用", "差不多",
+	"基本兼容", "可能不完全", "需核对", "需要核对", "视情况",
+	"大致可用", "基本可用", "差不多", "一般够用", "应该可以",
+}
+
+// normalizeForVagueCheck 去掉空白与零宽字符，避免"基本 兼容"这类写法绕过词表。
+func normalizeForVagueCheck(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '\t', '\n', '\r', '\u00a0', '\u200b', '\u200c', '\u200d', '\ufeff':
+			return -1
+		}
+		return r
+	}, s)
 }
 
 // Lint 对一份清单做内容质量检查；catalogID 用于输出定位。
@@ -52,8 +64,9 @@ func Lint(catalogID string, c *Catalog) []LintIssue {
 			add(where, "warn", fmt.Sprintf("data_fidelity 只有 %d 字，建议补到 %d 字以上", n, goodFidelityRunes))
 		}
 
+		normalized := normalizeForVagueCheck(body)
 		for _, p := range vaguePhrases {
-			if strings.Contains(body, p) {
+			if strings.Contains(normalized, p) {
 				add(where, "error", fmt.Sprintf("data_fidelity 含空话「%s」：换成具体的核对对象或直接说明会丢什么", p))
 			}
 		}
