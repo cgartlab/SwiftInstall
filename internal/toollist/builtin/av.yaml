@@ -281,7 +281,7 @@ equivalences:
       steps:
         - title: "从 Premiere 导出 XML"
           detail: "选中序列后 File → Export → Final Cut Pro XML，导出整个序列；不要用项目另存，.prproj 对 Kdenlive 不可读。"
-          source_url: https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-a-project-as-a-final-cut-xml-file.html
+          source_url: https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-a-project-as-a-final-cut-pro-xml-file.html
         - title: "在 Kdenlive 导入并核对"
           detail: "File → Open 选择 XML，逐轨核对素材链接、切点与转场；缺失片段手动重新指认路径，确认前不要删 Premiere 工程。"
           source_url: https://docs.kdenlive.org/
@@ -301,7 +301,7 @@ equivalences:
     sources: [https://www.shotcut.org]
     playbook:
       summary: "从 Final Cut Pro 迁移到 Shotcut（开源）"
-      data_fidelity: ".fcpbundle 资源库与 FCPXML 都不能被 Shotcut 打开——Shotcut 读自家 MLT XML 与 EDL，不读 FCPXML。能过去的只有磁盘上的原始素材；磁性时间线、复合片段、角色与关键词、Motion 模板要全部重建，项目结构层面的损失最大。若必须保留剪切点，先用 Premiere 或 Kdenlive 把 FCPXML 转成可编辑时间线，再按时间码逐段核对，不要指望一键导入。"
+      data_fidelity: ".fcpbundle 资源库与 FCPXML 都不能被 Shotcut 打开——Shotcut 读自家 MLT XML 与 EDL，不读 FCPXML。能过去的只有磁盘上的原始素材；磁性时间线、复合片段、角色与关键词、Motion 模板要全部重建，项目结构层面的损失最大。若必须保留剪切点：可用 DaVinci Resolve 免费版导入 .fcpxml，再导出 Final Cut Pro 7 XML 交给 Shotcut 尝试导入（转场与多机位可能丢失）；或使用付费的 XtoCC 转换。注意 Premiere 与 Kdenlive 都只认 FCP7 XML，不能直接读 .fcpxml，不要走那条路。"
       verified_at: "2026-11-21"
       steps:
         - title: "导出时间线参考与素材"

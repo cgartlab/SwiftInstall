@@ -90,9 +90,51 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  macos-app:
+    name: macOS app + dmg (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: macos-latest }
+          - { arch: amd64, os: macos-15-intel }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Build .app and dmg
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"   # CFBundleShortVersionString 必须是纯数字版本
+          make app VERSION="${VERSION}"
+          make dmg VERSION="${VERSION}" ARCH=${{ matrix.arch }}
+          # 产物自检：plist 版本必须与 tag 一致
+          got="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "dist/SwiftInstall.app/Contents/Info.plist")"
+          [ "${got}" = "${VERSION}" ] || { echo "::error::plist version ${got} != ${VERSION}"; exit 1; }
+
+      - name: Upload dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftinstall-macos-${{ matrix.arch }}
+          path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 90
+
   release:
     name: Create GitHub Release
-    needs: build
+    needs: [build, macos-app]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -103,6 +145,12 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
 
       - name: List release assets
         run: ls -l dist

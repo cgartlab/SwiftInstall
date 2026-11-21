@@ -2,17 +2,19 @@
 # 用法：make app       生成 dist/SwiftInstall.app（本地可用，ad-hoc 签名）
 #       make cli       只构建 CLI 二进制（不含原生窗口）
 
-VERSION := $(shell cat VERSION)
+VERSION ?= $(shell cat VERSION)
+ARCH    ?= $(shell uname -m | sed 's/x86_64/amd64/')
+VER_NUM := $(patsubst v%,%,$(VERSION))
 APP     := dist/SwiftInstall.app
 BIN     := $(APP)/Contents/MacOS/SwiftInstall
 TAGS    := desktop,production
 
-.PHONY: app cli tokens clean
+.PHONY: app cli dmg tokens clean
 
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
 	go build -tags $(TAGS) -ldflags "-s -w -X main.Version=$(VERSION)" -o "$(BIN)" ./cmd/sis/
-	@cp packaging/macos/Info.plist "$(APP)/Contents/Info.plist"
+	@sed 's/__VERSION__/$(VER_NUM)/g' packaging/macos/Info.plist.in > "$(APP)/Contents/Info.plist"
 	@cp packaging/macos/appicon.icns "$(APP)/Contents/Resources/appicon.icns"
 	@printf 'APPL????' > "$(APP)/Contents/PkgInfo"
 	@codesign --force --deep --sign - "$(APP)"
@@ -20,6 +22,16 @@ app:
 
 cli:
 	go build -ldflags "-s -w -X main.Version=$(VERSION)" -o dist/sis ./cmd/sis/
+
+dmg: app
+	@rm -rf dist/dmgroot && mkdir -p dist/dmgroot
+	@cp -R "$(APP)" dist/dmgroot/
+	@cp packaging/macos/INSTALL.txt "dist/dmgroot/如何打开.txt"
+	@ln -s /Applications dist/dmgroot/Applications
+	@hdiutil create -volname "SwiftInstall $(VERSION)" -srcfolder dist/dmgroot \
+	  -ov -format UDZO "dist/SwiftInstall-$(VERSION)-$(ARCH).dmg" >/dev/null
+	@rm -rf dist/dmgroot
+	@echo "built: dist/SwiftInstall-$(VERSION)-$(ARCH).dmg ($$(du -h dist/SwiftInstall-$(VERSION)-$(ARCH).dmg | cut -f1))"
 
 tokens:
 	go run ./cmd/sis toollist tokens

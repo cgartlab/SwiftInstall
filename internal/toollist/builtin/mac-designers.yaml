@@ -460,7 +460,7 @@ equivalences:
       steps:
         - title: "备份旧历史（可选）"
           detail: "如需保留 CleanShot X 内的历史，先在应用内导出为文件。"
-          source_url: https://cleanshot.com/support
+          source_url: https://cleanshot.com
         - title: "安装 Capso"
           detail: "brew install --cask lzhgus/tap/capso"
           source_url: https://github.com/lzhgus/Capso

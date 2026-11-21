@@ -1,0 +1,23 @@
+SwiftInstall — 首次打开说明
+
+这个应用没有 Apple 开发者签名（本项目不购买 $99 证书），
+所以 macOS 第一次打开时会被 Gatekeeper 拦下。任选一种放行方式：
+
+方式一（推荐）
+  1. 把 SwiftInstall 拖到「应用程序」
+  2. 在「应用程序」里右键点 SwiftInstall → 打开
+  3. 弹窗里再点一次「打开」
+
+方式二（终端）
+  xattr -dr com.apple.quarantine /Applications/SwiftInstall.app
+
+为什么不做签名？
+  签名与公证需要每年 $99 的 Apple Developer 账号。本项目开源，
+  选择把成本省下来，用「开源 + 可自建 + 校验和公开」换信任。
+  每个版本的 SHA256 都在 Release 页面的 SHA256SUMS 里。
+
+校验下载（可选）
+  shasum -a 256 -c SHA256SUMS
+
+项目主页 / 问题反馈
+  https://github.com/cgartlab/SwiftInstall

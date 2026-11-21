@@ -351,11 +351,11 @@ equivalences:
     sources: [https://mac.getutm.app]
     playbook:
       summary: "从 Parallels Desktop / VMware Fusion 迁移到 UTM（开源）"
-      data_fidelity: "虚拟机不能整包打开：Parallels 的 .pvm 与 VMware 的 .vmwarevm 都不是 UTM 能识别的格式，必须用 qemu-img 把虚拟磁盘（.hds/.vmdk）转成 qcow2，再在 UTM 里新建同架构虚拟机挂上这块盘。迁移后 Windows 常因驱动不匹配（Parallels 与 VMware 的虚拟存储/网卡驱动）启动蓝屏，需先备好 virtio 驱动或进安全模式修一次；Linux 客户机通常只换内核参数即可起。快照、共享文件夹、融合模式与 Parallels Tools 全部不迁移。"
+      data_fidelity: "虚拟机不能整包打开：Parallels 的 .pvm 与 VMware 的 .vmwarevm 都不是 UTM 能识别的格式，必须用 qemu-img 把虚拟磁盘（.hdd/.vmdk）转成 qcow2，再在 UTM 里新建同架构虚拟机挂上这块盘。迁移后 Windows 常因驱动不匹配（Parallels 与 VMware 的虚拟存储/网卡驱动）启动蓝屏，需先备好 virtio 驱动或进安全模式修一次；Linux 客户机通常只换内核参数即可起。快照、共享文件夹、融合模式与 Parallels Tools 全部不迁移。"
       verified_at: "2026-11-21"
       steps:
         - title: "复制出虚拟磁盘"
-          detail: "在 .pvm/.vmwarevm 上右键显示包内容，复制里面的 .hds 或 .vmdk，后续所有操作都在副本上做。"
+          detail: "在 .pvm/.vmwarevm 上右键显示包内容，复制里面的 .hdd 或 .vmdk，后续所有操作都在副本上做。"
           source_url: https://kb.parallels.com/
         - title: "转换成 qcow2"
           detail: "brew install qemu 后执行 qemu-img convert -O qcow2 源盘 目标.qcow2，再用 qemu-img info 确认容量与格式。"
