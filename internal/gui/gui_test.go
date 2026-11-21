@@ -338,3 +338,26 @@ func TestConcurrentStateAndPresetSave(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// 自检页的数字要能对上口径：apps + equivalences = items（后者是两者之和）。
+func TestHealthTotalsSplit(t *testing.T) {
+	rec := httptest.NewRecorder()
+	testServer().handleHealth(rec, httptest.NewRequest(http.MethodGet, "/api/health", nil))
+	var out struct {
+		ToollistsTotal struct {
+			Items        int `json:"items"`
+			Apps         int `json:"apps"`
+			Equivalences int `json:"equivalences"`
+		} `json:"toollists_total"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	tt := out.ToollistsTotal
+	if tt.Apps == 0 {
+		t.Fatal("apps 为 0，健康检查没有读到清单")
+	}
+	if tt.Apps+tt.Equivalences != tt.Items {
+		t.Fatalf("apps(%d)+equivalences(%d) != items(%d)", tt.Apps, tt.Equivalences, tt.Items)
+	}
+}

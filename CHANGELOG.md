@@ -59,6 +59,8 @@
 
 ### 修复
 
+- **六视图截图巡检（Round 34）**：六视图 × 1280、关键视图 × 900、三视图英文逐张核对，未发现布局溢出或英文残留；修自检页「299 项」的口径含糊——拆成「252 条软件 · 47 组平替」，`/api/health` 增加 `apps`/`equivalences` 字段。
+
 - **改动后重跑干净环境演练（Round 33）**：`make rehearse` 在新 clone 中跑通 verify → simulate-release → preflight 七项；`docs-stats` 与 STATUS 一致；官网链接复检 0 死链、0 可疑（19 个因网络超时记为未核实）。QA 复核后修：站点过期与生成失败改为阻塞 preflight、链接检查纳入平替官网、STATUS 的 dmg 体积与平替口径对齐。
 
 - **下载失败路径（Round 32）**：`sis update --download` 新增四条测试——下载中断清理 `.part`、目录不可创建、拒绝非 https 重定向、同名资产歧义。此前已覆盖校验和不匹配、缺资产、路径穿越、覆盖拒绝与体积上限。QA 变异验证后补 8 条：资产 HTTP 500、SHA256SUMS 404、空下载地址、ctx 取消、校验和超大、非 https API、目录不可写、release 非 JSON；并把中断测试收紧为必须命中「写入」分支。

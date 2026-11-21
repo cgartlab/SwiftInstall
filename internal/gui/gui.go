@@ -468,7 +468,7 @@ func (s *server) handleHealth(w http.ResponseWriter, r *http.Request) {
 
 	names, _ := toollist.AvailableNames()
 	lists := make([]map[string]any, 0, len(names))
-	totalItems, totalFresh, totalStale := 0, 0, 0
+	totalItems, totalApps, totalEq, totalFresh, totalStale := 0, 0, 0, 0, 0
 	for _, n := range names {
 		c, err := toollist.LoadBuiltinNamed(n)
 		if err != nil {
@@ -476,12 +476,19 @@ func (s *server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		}
 		total, fresh, aging, stale := toollist.FreshnessCounts(c, time.Now())
 		totalItems += total
+		totalApps += len(c.Items)
+		totalEq += len(c.Equivalences)
 		totalFresh += fresh
 		totalStale += stale
 		lists = append(lists, map[string]any{"id": c.ID, "title": c.Title, "total": total, "fresh": fresh, "aging": aging, "stale": stale})
 	}
 	out["toollists"] = lists
-	out["toollists_total"] = map[string]any{"lists": len(lists), "items": totalItems, "fresh": totalFresh, "stale": totalStale}
+	// items 是"条目 + 平替"的总量；单看这个数会让人以为软件有 299 个。
+	// 拆成 apps / equivalences，界面按「N 条 · M 组平替」显示。
+	out["toollists_total"] = map[string]any{
+		"lists": len(lists), "items": totalItems, "apps": totalApps, "equivalences": totalEq,
+		"fresh": totalFresh, "stale": totalStale,
+	}
 
 	cfg, _ := llm.Load()
 	out["llm"] = map[string]any{"configured": cfg.Configured(), "model": cfg.Model}

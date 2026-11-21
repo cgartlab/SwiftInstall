@@ -995,7 +995,7 @@
         chk(pm.ok === true, t("health.pkgManager") + (pm.name ? t("health.pkgManagerName", { name: pm.name }) : ""),
           pm.ok ? t("health.available") : (pm.error || t("health.unavailable")), ""),
         chk(ins.ok === true, t("health.installedScan"), ins.ok ? t("health.installedCount", { n: ins.count }) : (ins.error || t("health.failed")), ""),
-        chk((tt.stale || 0) === 0, t("health.lists"), t("health.listsSummary", { lists: tt.lists, items: tt.items }),
+        chk((tt.stale || 0) === 0, t("health.lists"), t("health.listsSummary", { lists: tt.lists, items: tt.apps, eq: tt.equivalences }),
           (tt.stale ? t("health.staleCount", { n: tt.stale }) : t("health.allFresh"))),
         chk(true, t("health.ai"), llm.configured ? (llm.model || t("health.configured")) : t("health.aiNotConfigured"),
           llm.configured ? "" : t("health.aiHint")),
