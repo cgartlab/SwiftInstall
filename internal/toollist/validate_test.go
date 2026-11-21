@@ -259,3 +259,27 @@ func TestValidateDuplicateInstallID(t *testing.T) {
 		t.Fatalf("重复安装标识应当报错，got %v", ps)
 	}
 }
+
+// Windows 清单的条目必须有 winget：否则在 Windows 上根本装不了。
+func TestValidateWindowsRequiresWinget(t *testing.T) {
+	cat := &Catalog{
+		ID: "win", Title: "Windows", Audience: "a", Curator: "c",
+		Updated: "2026-11", Platform: PlatformWindows,
+		Items: []Item{{
+			Name: "No Winget", Role: "r", Category: "c", License: "oss",
+			Why: "w", VerifiedAt: "2026-11-21",
+			Sources:     []string{"https://example.com"},
+			Maintenance: "active", Privacy: "local-only",
+		}},
+	}
+	problems := Validate(cat)
+	found := false
+	for _, p := range problems {
+		if strings.Contains(p.Msg, "winget") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("Windows 条目缺 winget 应报错，实际 problems=%+v", problems)
+	}
+}

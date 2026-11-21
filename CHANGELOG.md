@@ -12,6 +12,8 @@
 
 ### 新增
 
+- **Windows 本地可验证部分（Round 22）**：`winget` 参数拼装抽成纯函数并加测试（list/install/uninstall、`--proxy` 追加、ID 永远作为单个参数）；补 `InstallID` 与「Windows 清单必须填 winget」的测试。真机运行时仍未验证。
+
 - **发布 Runbook（Round 20）**：`docs/RUNBOOK.md` 与 `scripts/post-release-check.sh`。推 tag 后按 job 看红在哪、7 类失败排查、回退原则（不删 tag 不重推）、收尾清单；脚本真下载校验两份 dmg 并对齐 latest。QA 复核后修：`release.yml` 去掉 `generate_release_notes`（否则英文 commit 列表追加在中文正文后）、区分「产物缺失」与「已发布但校验不过」、网络失败不再误判为发布失败、预发布 tag 跳过 latest、补实机安装这一端到端证据。
 
 - **发布说明与最后一屏（Round 19）**：`docs/RELEASE-NOTES-0.5.0.md`（亮点、下载与校验、按系统版本的 Gatekeeper 放行、已知限制、反馈），`release.yml` 用 `body_path` 引用它；`preflight` 与 `check-docs` 校验其存在与数字口径。QA 复核后修复：校验命令改 `--ignore-missing`（SHA256SUMS 覆盖全部资产）、补齐 macOS 安装未真机等三条限制、补 macOS 15+ 放行路径。

@@ -45,8 +45,7 @@ func (w *WingetBackend) IsInstalled(ctx context.Context, id string) (bool, error
 		return false, fmt.Errorf("winget backend not initialized: call Detect() first")
 	}
 
-	cmd := exec.CommandContext(ctx, w.execPath,
-		"list", "--id", id, "--exact", "--accept-source-agreements")
+	cmd := exec.CommandContext(ctx, w.execPath, wingetListArgs(id)...)
 	out, err := cmd.Output()
 	if err != nil {
 		// winget returns non-zero exit code when package is not found
@@ -66,15 +65,7 @@ func (w *WingetBackend) Install(ctx context.Context, id string, opts InstallOpti
 		return nil, fmt.Errorf("winget backend not initialized: call Detect() first")
 	}
 
-	args := []string{
-		"install", "--id", id, "--exact", "--silent",
-		"--accept-package-agreements", "--accept-source-agreements",
-	}
-	if opts.Proxy != "" {
-		args = append(args, "--proxy", opts.Proxy)
-	}
-
-	return w.run(ctx, args...)
+	return w.run(ctx, wingetInstallArgs(id, opts)...)
 }
 
 // Uninstall removes a package using `winget uninstall --id <id> --exact --silent`.
@@ -83,11 +74,7 @@ func (w *WingetBackend) Uninstall(ctx context.Context, id string) (*Output, erro
 		return nil, fmt.Errorf("winget backend not initialized: call Detect() first")
 	}
 
-	args := []string{
-		"uninstall", "--id", id, "--exact", "--silent",
-	}
-
-	return w.run(ctx, args...)
+	return w.run(ctx, wingetUninstallArgs(id)...)
 }
 
 // run executes a winget command and captures output.
@@ -120,4 +107,26 @@ func (w *WingetBackend) run(ctx context.Context, args ...string) (*Output, error
 	}
 
 	return out, fmt.Errorf("execute winget: %w", err)
+}
+
+// 参数拼装单独拆出来，便于在非 Windows 机器上做单元测试。
+// id 和 proxy 都作为独立参数传入 exec.Command，不经过 shell，不存在注入面。
+
+func wingetListArgs(id string) []string {
+	return []string{"list", "--id", id, "--exact", "--accept-source-agreements"}
+}
+
+func wingetInstallArgs(id string, opts InstallOptions) []string {
+	args := []string{
+		"install", "--id", id, "--exact", "--silent",
+		"--accept-package-agreements", "--accept-source-agreements",
+	}
+	if opts.Proxy != "" {
+		args = append(args, "--proxy", opts.Proxy)
+	}
+	return args
+}
+
+func wingetUninstallArgs(id string) []string {
+	return []string{"uninstall", "--id", id, "--exact", "--silent"}
 }

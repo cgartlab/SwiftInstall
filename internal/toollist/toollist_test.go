@@ -23,3 +23,22 @@ func TestLoadBuiltin(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallID(t *testing.T) {
+	cases := []struct {
+		name string
+		item Item
+		want string
+	}{
+		{"只有 brew", Item{Brew: "git"}, "git"},
+		{"只有 winget", Item{Winget: "Git.Git"}, "Git.Git"},
+		{"两者都有时优先 brew", Item{Brew: "git", Winget: "Git.Git"}, "git"},
+		{"brew=homebrew 例外", Item{Brew: "homebrew", Winget: "Git.Git"}, "Git.Git"},
+		{"都没有", Item{}, ""},
+	}
+	for _, c := range cases {
+		if got := c.item.InstallID(); got != c.want {
+			t.Errorf("%s: InstallID = %q, want %q", c.name, got, c.want)
+		}
+	}
+}
