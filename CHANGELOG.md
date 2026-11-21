@@ -4,7 +4,7 @@
 
 ## [Unreleased]
 
-- **i18n 收尾 + 发布验收（Round 06）**：界面文案全部抽出（zh-CN / en 各 269 键，102 处硬编码清零），5 个视图在 `?lang=en` 下无残留中文界面串。新增 `scripts/verify-release.sh`：检查 release 是否含双架构 dmg + `SHA256SUMS`，`--download` 时下载并核对 SHA256；已接入 release workflow 的 `verify` job 与 `make verify-release`。对 `v0.4.0` 实跑正确报出"缺少 dmg / SHA256SUMS"。
+- **i18n 收尾 + 发布验收（Round 06）**：界面文案全部抽出（zh-CN / en 各 269 键，102 处硬编码清零），5 个视图在 `?lang=en` 下无残留中文界面串。新增 `scripts/verify-release.sh`：检查 release 是否含双架构 dmg + `SHA256SUMS`，`--download` 时下载并核对 SHA256；脚本要求 `SHA256SUMS` 同时覆盖两个架构，`--download` 会下载并校验两份；check-only 模式不再宣称"可用于自动更新"。已接入 release workflow 的 `verify` job 与 `make verify-release`。对 `v0.4.0` 实跑正确报出"缺少 dmg / SHA256SUMS"。
 
 
 - **界面文案 i18n（Round 05）**：新增 `ui/i18n.js` 统一管理界面文案（zh-CN / en 两份同键表，缺键回退中文并露出 key）；抽取侧栏、视图标题、筛选与操作栏、空态、首启三步、计划与更新抽屉、宿主标识、安装状态徽标。**默认中文，`?lang=en` 显式切换**（不跟随浏览器语言，避免"英文界面 + 中文内容"的混合体）。规则见 `docs/I18N.md`。

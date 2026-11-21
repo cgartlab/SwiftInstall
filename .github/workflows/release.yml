@@ -174,4 +174,4 @@ jobs:
       - name: Verify dmg + SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./scripts/verify-release.sh "${GITHUB_REF_NAME}" --arch arm64 --download
+        run: ./scripts/verify-release.sh "${GITHUB_REF_NAME}" --download

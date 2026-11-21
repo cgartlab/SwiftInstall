@@ -3,9 +3,8 @@
 # 并在需要时实际下载其中一个、核对其 SHA256。
 #
 # 用法：
-#   scripts/verify-release.sh v0.4.1-rc1                 # 只检查资产是否齐全
-#   scripts/verify-release.sh v0.4.1-rc1 --download      # 再下载 arm64 dmg 并校验
-#   scripts/verify-release.sh v0.4.1-rc1 --arch amd64 --download
+#   scripts/verify-release.sh v0.4.1-rc1                 # 只检查资产与校验记录
+#   scripts/verify-release.sh v0.4.1-rc1 --download      # 再下载两个架构的 dmg 并校验 SHA256
 #
 # 环境变量：
 #   GITHUB_TOKEN     可选，提升 API 限额
@@ -15,25 +14,19 @@ set -euo pipefail
 
 tag="${1:-}"
 if [ -z "$tag" ]; then
-  echo "用法: $0 <tag> [--download] [--arch arm64|amd64]" >&2
+  echo "用法: $0 <tag> [--download]" >&2
   exit 2
 fi
 shift
 
 want_download=0
-arch="arm64"
 while [ $# -gt 0 ]; do
   case "$1" in
     --download) want_download=1 ;;
-    --arch) arch="${2:-}"; shift ;;
     *) echo "未知参数: $1" >&2; exit 2 ;;
   esac
   shift
 done
-case "$arch" in
-  arm64|amd64) ;;
-  *) echo "--arch 只支持 arm64 / amd64，得到: $arch" >&2; exit 2 ;;
-esac
 
 repo="${SIS_REPO:-cgartlab/SwiftInstall}"
 api="${SIS_GITHUB_API:-https://api.github.com}"
@@ -80,8 +73,9 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-dmg="$(echo "$assets" | grep -E "SwiftInstall-.*-${arch}\.dmg" | head -1)"
-echo "✓ 产物齐全：两个架构 dmg + SHA256SUMS（本机架构候选：$dmg）"
+dmg_arm64="$(echo "$assets" | grep -E "SwiftInstall-.*-arm64\.dmg" | head -1)"
+dmg_amd64="$(echo "$assets" | grep -E "SwiftInstall-.*-amd64\.dmg" | head -1)"
+echo "✓ 产物齐全：$dmg_arm64 / $dmg_amd64 + SHA256SUMS"
 
 echo "→ 下载 SHA256SUMS"
 sums_url="$(grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*SHA256SUMS[^"]*"' "$tmp/release.json" \
@@ -91,28 +85,41 @@ if [ -z "$sums_url" ]; then
 fi
 curl -fsSL --retry 3 --max-time 60 "$sums_url" -o "$tmp/SHA256SUMS"
 
-if ! grep -q "  ${dmg}\$" "$tmp/SHA256SUMS"; then
-  echo "✗ SHA256SUMS 里没有 $dmg 的记录" >&2
+# 两个架构都必须有格式正确的校验记录，不能只验本机那一个。
+sums_fail=0
+for d in "$dmg_arm64" "$dmg_amd64"; do
+  if ! grep -Eq "^[0-9a-f]{64}  ${d}\$" "$tmp/SHA256SUMS"; then
+    echo "✗ SHA256SUMS 缺少 ${d} 的记录，或格式不是 <64位hex>  <文件名>" >&2
+    sums_fail=1
+  fi
+done
+if [ "$sums_fail" -ne 0 ]; then
   exit 1
 fi
-echo "✓ SHA256SUMS 含有 $dmg 的记录"
+echo "✓ SHA256SUMS 含两个架构 dmg 的校验记录"
 
 if [ "$want_download" -eq 1 ]; then
-  echo "→ 下载 $dmg"
-  dmg_url="$(grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*'"$dmg"'[^"]*"' "$tmp/release.json" \
-    | head -1 | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/' || true)"
-  if [ -z "$dmg_url" ]; then
-    dmg_url="https://github.com/$repo/releases/download/$tag/$dmg"
-  fi
-  curl -fL --retry 3 --max-time 900 "$dmg_url" -o "$tmp/$dmg"
-  got="$(shasum -a 256 "$tmp/$dmg" | awk '{print $1}')"
-  want="$(grep "  ${dmg}\$" "$tmp/SHA256SUMS" | awk '{print $1}')"
-  if [ "$got" != "$want" ]; then
-    echo "✗ SHA256 不匹配：期望 $want，实际 $got" >&2
-    exit 1
-  fi
-  echo "✓ 下载并校验通过：$dmg（$(du -h "$tmp/$dmg" | cut -f1)）"
+  for d in "$dmg_arm64" "$dmg_amd64"; do
+    echo "→ 下载 $d"
+    dmg_url="$(grep -o '"browser_download_url"[[:space:]]*:[[:space:]]*"[^"]*'"$d"'[^"]*"' "$tmp/release.json" \
+      | head -1 | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/' || true)"
+    if [ -z "$dmg_url" ]; then
+      dmg_url="https://github.com/$repo/releases/download/$tag/$d"
+    fi
+    curl -fL --retry 3 --max-time 900 "$dmg_url" -o "$tmp/$d"
+    got="$(shasum -a 256 "$tmp/$d" | awk '{print $1}')"
+    want="$(grep "  ${d}\$" "$tmp/SHA256SUMS" | awk '{print $1}')"
+    if [ "$got" != "$want" ]; then
+      echo "✗ $d 的 SHA256 不匹配：期望 $want，实际 $got" >&2
+      exit 1
+    fi
+    echo "✓ 校验通过：$d（$(du -h "$tmp/$d" | cut -f1)）"
+  done
 fi
 
 echo ""
-echo "结论：$tag 的产物可用于自动更新链路。"
+if [ "$want_download" -eq 1 ]; then
+  echo "结论：$tag 的产物可用于自动更新链路（两个架构的 dmg 均已下载并校验）。"
+else
+  echo "结论：$tag 的产物齐全（仅检查清单与校验记录，未下载文件；加 --download 验证完整性）。"
+fi

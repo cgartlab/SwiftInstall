@@ -42,9 +42,22 @@ exit=1
 $ SIS_REPO=o/r SIS_GITHUB_API=http://127.0.0.1:8945 ./scripts/verify-release.sh v9.9.9 --download
 ✓ 产物齐全：两个架构 dmg + SHA256SUMS
 ✓ SHA256SUMS 含有 SwiftInstall-9.9.9-arm64.dmg 的记录
-✓ 下载并校验通过：SwiftInstall-9.9.9-arm64.dmg（4.0K）
+✓ 校验通过：SwiftInstall-9.9.9-arm64.dmg（4.0K）
+✓ 校验通过：SwiftInstall-9.9.9-amd64.dmg（4.0K）
 exit=0
+
+# 负路径（缺 amd64 校验记录）
+✗ SHA256SUMS 缺少 SwiftInstall-9.9.9-amd64.dmg 的记录，或格式不是 <64位hex>  <文件名>
+exit=1
 ```
+
+**QA 第六轮修掉的两个问题（这条脚本自身的漏洞）：**
+
+- **P1**：脚本只为所选架构核对 SHA256，CI 又固定 `--arch arm64`，于是 **Intel 的 dmg 坏了也绿灯**。
+  已改：`SHA256SUMS` 必须同时含两个架构的记录且格式为 `<64位hex>  <文件名>`；
+  `--download` 现在下载并校验**两个架构**，不再挑一个。
+- **P2**：不带 `--download` 时即使校验和全错也打印"可用于自动更新链路"。
+  已改：check-only 的结论限定为"产物齐全（未下载文件）"，避免被误当发布验收通过。
 
 接入：
 
