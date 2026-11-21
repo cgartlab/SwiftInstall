@@ -116,6 +116,22 @@
   避免把"平台相关"的值写进可分享的清单文件；
 - 前端保存安装清单时直接用它，不再自己判断 `brew`/`winget`。
 
+
+### `GET /api/health`（GUI 自检页用，不是 CLI）
+
+```json
+{"goos":"darwin","goarch":"arm64",
+ "package_manager":{"name":"homebrew","ok":true},
+ "installed":{"ok":true,"count":231},
+ "toollists":[{"id":"av","title":"…","total":25,"fresh":25,"aging":0,"stale":0}],
+ "toollists_total":{"lists":12,"items":299,"apps":252,"equivalences":47,
+                    "fresh":299,"stale":0},
+ "llm":{"configured":false,"model":""}}
+```
+
+约定：**`items = apps + equivalences`**（`items` 是条目与平替的总量，界面上拆开显示，
+避免把 252 条软件读成 299 个）。字段只增不改。
+
 ## 稳定性（有测试保证）
 
 `internal/cli/json_golden_test.go` 对 7 条命令做**黄金快照**：只比对"字段树 + 类型"，不比对具体值。

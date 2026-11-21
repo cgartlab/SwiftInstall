@@ -794,6 +794,39 @@ kbd {
   .poster-grid { grid-template-columns: 1fr; }
 }
 
+
+/* ---------- 窄屏（手机 / --lan 访问） ---------- */
+@media (max-width: 640px) {
+  :root { --rail-w: 56px; }
+  .view-scroll { padding: var(--s-3); }
+  .toolbar { padding: 0 var(--s-3); gap: var(--s-2); }
+  /* 按钮条与筛选条允许换行：375 宽下原来会被裁掉右半截 */
+  .listbar { flex-wrap: wrap; row-gap: var(--s-2); }
+  .listbar .toolbar-spacer { display: none; }
+  .listbar .btn, .listbar label.btn { flex: 1 1 auto; justify-content: center; }
+  /* 清单页的筛选条在窄屏下明确排成三行：搜索 / 分段筛选 / 两个按钮 */
+  #view-library .listbar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+  #view-library .listbar > .field { grid-column: 1 / -1; max-width: none; }
+  #view-library .listbar > .seg { grid-column: 1 / -1; display: flex; }
+  #view-library .listbar > .btn { width: 100%; }
+  /* 自检页：说明文字整行，两个按钮并排 */
+  #view-health .listbar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+  #view-health .listbar > .view-sub { grid-column: 1 / -1; }
+  #view-health .listbar > .btn { width: 100%; }
+  /* 自检行：右侧数值换到下一行，避免把"复制诊断信息"挤出屏幕 */
+  .check { grid-template-columns: 20px minmax(0, 1fr); }
+  .check-v { grid-column: 2; }
+  .poster { padding: var(--s-4); }
+  .rail { padding: var(--s-2); }
+  /* 底栏：来源路径省略、胶囊不换行，375 下不再挤成两行 */
+  .statusbar { gap: var(--s-2); padding: 0 var(--s-3); }
+  #stSource { max-width: 44%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stHint { display: none; }
+  .host-badge { white-space: nowrap; }
+  .header { padding: 0 var(--s-3); }
+  .header-tools { gap: var(--s-1); }
+}
+
 /* ---------- 降低动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,
