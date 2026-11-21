@@ -1,0 +1,92 @@
+# JSON 输出契约
+
+> 所有 `--format json` 输出都**只有 JSON**（无日志、无颜色），失败走 stderr + 退出码。
+> 本文件与 `internal/cli/json_contract_test.go` 同步；改形状必须同时改测试。
+
+## 退出码约定
+
+| 码 | 含义 |
+|---|---|
+| 0 | 成功 |
+| 1 | 内容问题（清单有错、标识不可用） |
+| 2 | 核验未完成（网络/限流，不代表内容有问题） |
+
+## 命令
+
+### `sis toollist list --format json`
+
+**裸数组**（没有外层包裹）：
+
+```json
+[{"id":"av","title":"音视频工作流的 Mac 软件清单","items":20,"equivalences":5,"playbooks":5}]
+```
+
+注意：CLI 按当前平台过滤；HTTP `GET /api/toollists` 返回的是
+`{"toollists":[{"id","title","audience","items","equivalences","playbooks"}]}`（多 `audience` 字段）。
+**两者形状不同是有意的**：CLI 只给当前平台，API 给前端渲染用。
+
+### `sis toollist show <id> --format json`
+
+完整清单对象：`id / title / audience / curator / updated / platform / standard / items / equivalences`。
+空数组一律输出 `[]`，不会是 `null`。
+
+### `sis toollist verify --all --format json`
+
+```json
+{"catalogs":[{"catalog":"av","problems":[]}]}
+```
+
+`problems[].where` + `msg`；有问题时退出码 1。
+
+### `sis toollist lint --all --format json`
+
+```json
+{"issues":[{"catalog":"...","where":"...","level":"error|warn","msg":"..."}]}
+```
+
+### `sis toollist tokens --format json`
+
+```json
+{"brew":{"checked":252,"issues":[]},"winget":{"checked":52,"issues":[]}}
+```
+
+单平台（`--platform macos|windows`）只输出对应键。`issues[]` 含
+`status`: `missing|disabled|deprecated|error|rate-limited`。
+
+### `sis audit --format json`
+
+```json
+{"catalog_id":"essentials","catalog_title":"…","installed_count":234,"replaces":[],"adds":[]}
+```
+
+### `sis doctor --format json`
+
+```json
+{"arch":"arm64","os":"darwin","package_manager":{"name":"homebrew","ok":true},
+ "installed":{"count":234,"ok":true},"llm":{"configured":false,"model":""},
+ "toollists":{"aging":0,"fresh":299,"items":299,"...":0}}
+```
+
+### `sis search <q> --format json`
+
+```json
+{"query":"git","total":60,"hits":[{"name":"git","installed":true}]}
+```
+
+### `sis preset list --format json`
+
+```json
+{"presets":["AI与智能体","编程开发"]}
+```
+
+### `sis update --format json`
+
+```json
+{"current":"0.5.0","latest":"v0.4.0","has_update":false,"url":"…","published":"…","notes":"…"}
+```
+
+## 稳定性
+
+- 字段**只增不改**；删字段或改类型视为破坏性变更，需要主版本号。
+- 新增可选字段时调用方可忽略。
+- 本文件与测试是契约的唯一来源；`CLI_USAGE.md` 只写用法，不重复字段表。

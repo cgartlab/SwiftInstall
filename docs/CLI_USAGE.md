@@ -1,5 +1,7 @@
 # CLI Usage — SwiftInstall (`sis`)
 
+> 各命令 `--format json` 的字段表见 [`JSON-CONTRACTS.md`](JSON-CONTRACTS.md)（与 `internal/cli/json_contract_test.go` 同步）。
+
 ## Overview
 
 SwiftInstall is a cross-platform batch software installer. The primary interface is the `sis` CLI (Go), with legacy `.bat` (Windows) and `.sh` (macOS) scripts as fallbacks.

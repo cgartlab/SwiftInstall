@@ -104,6 +104,7 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 | **开发路线图（编排）** | `docs/ROADMAP.md` |
 | 产品定位与竞品 | `docs/POSITIONING.md` |
 | 产品蓝图（数据模型、编辑标准） | `docs/PRODUCT_BLUEPRINT.md` |
+| **JSON 输出契约** | `docs/JSON-CONTRACTS.md` |
 | 界面架构 / 令牌 / 动效 | `docs/design/UI-SHELL.md` |
 | 设计决策与对标研究 | `docs/design/UI-REDESIGN-PLAN.md`、`UI-REFERENCES.md` |
 | 原生选型 | `docs/design/NATIVE-APP-PLAN.md` |
