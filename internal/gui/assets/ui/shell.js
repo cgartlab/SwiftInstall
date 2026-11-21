@@ -532,7 +532,7 @@
       grid.innerHTML = `<div class="empty">
         <strong>${t("empty.catalogs.title")}</strong>
         <p>${t("empty.catalogs.body")}</p>
-        <label class="btn btn-primary" style="cursor:pointer">导入清单<input id="importEmpty" type="file" accept=".yaml,.yml,.txt" hidden></label>
+        <label class="btn btn-primary" style="cursor:pointer">${t("action.import")}<input id="importEmpty" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>`;
       const f = $("#importEmpty");
       if (f) f.onchange = importCatalog;
@@ -595,16 +595,16 @@
         <span class="view-sub">${esc(c.audience || "")}</span>
       </div>
       <div class="listbar">
-        <button class="btn btn-primary" id="catAsPreset">设为安装清单</button>
-        <button class="btn" id="catScan">用这份清单体检</button>
-        <button class="btn" id="catDecide">逐条决策平替</button>
+        <button class="btn btn-primary" id="catAsPreset">${t("action.setAsPreset")}</button>
+        <button class="btn" id="catScan">${t("action.scanCatalog")}</button>
+        <button class="btn" id="catDecide">${t("action.decideCatalog")}</button>
         <a class="btn" href="/api/toollist/export?toollist=${encodeURIComponent(c.id)}" download>导出</a>
         <span class="toolbar-spacer"></span>
-        <label class="btn" style="cursor:pointer">导入清单<input id="importFile" type="file" accept=".yaml,.yml,.txt" hidden></label>
+        <label class="btn" style="cursor:pointer">${t("action.import")}<input id="importFile" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>
       ${itemCount ? items : `<div class="empty"><strong>${t("empty.catalogEmpty.title")}</strong>
         <p>${t("empty.catalogEmpty.body")}</p>
-        <label class="btn" style="cursor:pointer">导入清单<input id="importEmptyCat" type="file" accept=".yaml,.yml,.txt" hidden></label>
+        <label class="btn" style="cursor:pointer">${t("action.import")}<input id="importEmptyCat" type="file" accept=".yaml,.yml,.txt" hidden></label>
       </div>`}`;
 
     const fe = $("#importEmptyCat");
@@ -1421,6 +1421,7 @@
   if (planEl) planEl.textContent = HOST === "cloud" ? "登录" : "免费版";
 
   if (window.sisI18n) window.sisI18n.apply(document);
+  document.addEventListener("sis:lang", () => render());
 
   const hashBody = (location.hash || "").replace(/^#\/?/, "");
   const hashParts = hashBody.split("/");

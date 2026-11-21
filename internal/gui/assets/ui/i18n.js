@@ -52,6 +52,7 @@
       "action.install": "安装所选",
       "action.uninstall": "卸载所选",
       "action.selected": "已选 {n}",
+      "action.selectedLabel": "已选",
       "action.import": "导入清单",
       "action.export": "导出",
       "action.setAsPreset": "设为安装清单",
@@ -155,6 +156,7 @@
       "action.install": "Install selected",
       "action.uninstall": "Uninstall selected",
       "action.selected": "{n} selected",
+      "action.selectedLabel": "Selected",
       "action.import": "Import list",
       "action.export": "Export",
       "action.setAsPreset": "Use as my list",
@@ -237,7 +239,7 @@
     let s = hit == null ? key : hit;
     if (vars) {
       for (const k in vars) {
-        s = s.replace(new RegExp("\\{" + k + "\\}", "g"), String(vars[k]));
+        s = s.replace(new RegExp("\\{" + k + "\\}", "g"), () => String(vars[k]));
       }
     }
     return s;
@@ -270,6 +272,7 @@
       lang = next;
       document.documentElement.lang = lang;
       apply(document);
+      try { document.dispatchEvent(new CustomEvent("sis:lang", { detail: lang })); } catch (_) {}
       return true;
     }
   };
