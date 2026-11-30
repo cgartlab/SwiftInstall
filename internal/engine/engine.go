@@ -69,6 +69,9 @@ type Options struct {
 	Proxy        string
 	RetryCount   int // number of retries (0 = no retry, only 1 attempt)
 	RetryDelay   int // seconds between retries
+	// OnActivity receives the package manager's own output while a package is
+	// installing, so a slow download can say what it is doing. Optional.
+	OnActivity func(pkg manifest.Package, line string)
 }
 
 // ProgressFunc is called after each package is processed.
@@ -269,12 +272,18 @@ func (e *Engine) installOne(ctx context.Context, pkg manifest.Package) Result {
 	}
 
 	// Actual install with retry
+	installOpts := backend.InstallOptions{
+		Proxy: e.opts.Proxy,
+		Kind:  pkg.Kind,
+		Asset: pkg.Asset,
+	}
+	if e.opts.OnActivity != nil {
+		pkg := pkg
+		installOpts.OnLine = func(line string) { e.opts.OnActivity(pkg, line) }
+	}
+
 	err := e.retry(ctx, func() error {
-		_, installErr := be.Install(ctx, pkg.ID, backend.InstallOptions{
-			Proxy: e.opts.Proxy,
-			Kind:  pkg.Kind,
-			Asset: pkg.Asset,
-		})
+		_, installErr := be.Install(ctx, pkg.ID, installOpts)
 		return installErr
 	})
 

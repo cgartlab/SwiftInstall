@@ -38,6 +38,12 @@ type Settings struct {
 type Manifest struct {
 	Settings Settings  `yaml:"settings,omitempty" json:"settings,omitempty"`
 	Packages []Package `yaml:"packages" json:"packages"`
+
+	// Warnings are non-fatal problems found while reading the file: unknown
+	// fields, a value of the wrong kind. They never stop a run, but they must be
+	// shown — a manifest that appears to work and silently does nothing is worse
+	// than one that complains.
+	Warnings []string `yaml:"-" json:"-"`
 }
 
 // Dedupe removes duplicate packages by ID, keeping the first occurrence.

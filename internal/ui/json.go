@@ -71,6 +71,10 @@ func (j *JSONRenderer) Progress(index int, total int, pkg manifest.Package, resu
 	// No incremental output in JSON mode — all output is in Summary
 }
 
+func (j *JSONRenderer) Activity(pkg manifest.Package, line string) {
+	// Interleaving live activity with a single JSON document would break it.
+}
+
 func (j *JSONRenderer) Summary(summary *engine.Summary) {
 	// A dry run already printed the plan; its "summary" is that the plan exists.
 	if summary == nil || j.printedPlan {

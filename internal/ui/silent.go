@@ -17,4 +17,6 @@ func (s *SilentRenderer) Header(total int, source string, action string) {}
 func (s *SilentRenderer) Progress(index int, total int, pkg manifest.Package, result engine.Result) {
 }
 
+func (s *SilentRenderer) Activity(pkg manifest.Package, line string) {}
+
 func (s *SilentRenderer) Summary(summary *engine.Summary) {}

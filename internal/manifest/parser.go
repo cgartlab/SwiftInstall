@@ -95,6 +95,7 @@ func parseYAML(data []byte) (*Manifest, error) {
 	}
 
 	m := &Manifest{Packages: []Package{}}
+	m.Warnings = manifestKeyWarnings(raw)
 
 	// Extract settings — support both top-level and nested "settings" block
 	if settings, ok := raw["settings"]; ok {

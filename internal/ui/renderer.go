@@ -20,6 +20,10 @@ type Renderer interface {
 	// Progress reports a single package result during the operation.
 	Progress(index int, total int, pkg manifest.Package, result engine.Result)
 
+	// Activity reports what a package is doing while it is being worked on, from
+	// the package manager's own output. Called only during installs.
+	Activity(pkg manifest.Package, line string)
+
 	// Summary prints the final aggregated result.
 	Summary(summary *engine.Summary)
 }

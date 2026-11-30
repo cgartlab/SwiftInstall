@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"github.com/cgartlab/SwiftInstall/internal/log"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +11,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/audit"
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/llm"
+	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
 	"github.com/spf13/cobra"
 )

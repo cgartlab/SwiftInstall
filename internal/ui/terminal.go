@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/engine"
@@ -34,16 +36,92 @@ type TerminalRenderer struct {
 	// w is where lines go. os.Stderr in practice; a buffer in tests, so the
 	// layout can be asserted without a terminal.
 	w io.Writer
+	// mu serialises writes: activity lines arrive from the goroutine reading the
+	// package manager's output while results come from the main loop, and an
+	// unlocked write would splice one into the middle of the other.
+	mu sync.Mutex
+	// activity throttles the per-package "what is it doing" line, so a long
+	// download cannot flood the terminal with redraws.
+	activity map[string]activityState
 }
+
+type activityState struct {
+	at   time.Time
+	text string
+}
+
+// activityInterval is the minimum gap between two activity lines for the same
+// package: often enough to see movement, rare enough to read.
+const activityInterval = 900 * time.Millisecond
 
 // NewTerminalRenderer creates a renderer with optional color support.
 func NewTerminalRenderer(color bool) *TerminalRenderer {
-	return &TerminalRenderer{color: color, w: os.Stderr}
+	return NewTerminalRendererTo(os.Stderr, color)
 }
 
 // NewTerminalRendererTo renders into w, for tests and for capturing output.
 func NewTerminalRendererTo(w io.Writer, color bool) *TerminalRenderer {
-	return &TerminalRenderer{color: color, w: w}
+	return &TerminalRenderer{color: color, w: w, activity: map[string]activityState{}}
+}
+
+// printf writes one formatted line atomically with respect to other writers.
+func (t *TerminalRenderer) printf(format string, args ...any) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	fmt.Fprintf(t.w, format, args...)
+}
+
+// println writes one line atomically with respect to other writers.
+func (t *TerminalRenderer) println(args ...any) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	fmt.Fprintln(t.w, args...)
+}
+
+// Activity reports what a package is doing right now, from the package manager's
+// own output. Lines are filtered (only ones that look like progress or a phase)
+// and throttled per package, so the terminal shows movement without becoming a
+// log dump.
+func (t *TerminalRenderer) Activity(pkg manifest.Package, line string) {
+	line = strings.TrimSpace(line)
+	if line == "" || !activityWorthShowing(line) {
+		return
+	}
+	t.mu.Lock()
+	prev, seen := t.activity[pkg.ID]
+	if seen && time.Since(prev.at) < activityInterval && prev.text == line {
+		t.mu.Unlock()
+		return
+	}
+	t.activity[pkg.ID] = activityState{at: time.Now(), text: line}
+	t.mu.Unlock()
+
+	if runewidth.StringWidth(line) > 68 {
+		line = runewidth.Truncate(line, 65, "…")
+	}
+	t.printf("            %s↳ %s%s\n", t.style(colorDim), line, t.style(colorReset))
+}
+
+// Patterns that mean a line carries progress rather than chatter. A bare
+// substring test is not enough: "installer chatter" contains "install" but says
+// nothing about progress.
+var (
+	activityPercent = regexp.MustCompile(`\d+\s*%`)
+	activitySize    = regexp.MustCompile(`(?i)\d+(?:[.,]\d+)?\s*(?:[kmg]i?b|b)\b`)
+	// Phase words, matched as words so "installer" does not qualify while
+	// "Installing..." does.
+	activityPhase = regexp.MustCompile(`(?i)\b(downloading|installing|extracting|verifying|fetching|unpacking|resolving|starting|progress)\b`)
+	activityCJK   = regexp.MustCompile(`下载|安装中|正在安装|解压|校验|获取|进度`)
+)
+
+// activityWorthShowing keeps the terminal to lines that say something: a
+// percentage, a size, or a named phase. Anything else is noise from the
+// installer's own console output.
+func activityWorthShowing(line string) bool {
+	return activityPercent.MatchString(line) ||
+		activitySize.MatchString(line) ||
+		activityPhase.MatchString(line) ||
+		activityCJK.MatchString(line)
 }
 
 // Plan prints what the run will do, before it does it.
@@ -56,8 +134,8 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 		verb, skipLabel = "卸载", "跳过·未装"
 	}
 
-	fmt.Fprintf(t.w, "\n  %s%s%s计划 · %s%s\n", t.style(colorBold), verb, t.style(colorReset), p.Source, "")
-	fmt.Fprintf(t.w, "  %s────────────────────────────────────────────────────────%s\n", t.style(colorDim), t.style(colorReset))
+	t.printf("\n  %s%s%s计划 · %s%s\n", t.style(colorBold), verb, t.style(colorReset), p.Source, "")
+	t.printf("  %s────────────────────────────────────────────────────────%s\n", t.style(colorDim), t.style(colorReset))
 
 	todo, skipped := p.ToDo(), p.Skipped()
 	line := fmt.Sprintf("   将%s %s%d%s 项", verb, t.style(colorBold), todo, t.style(colorReset))
@@ -65,8 +143,8 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 		line += fmt.Sprintf("    %s%s %d 项%s", t.style(colorDim), skipLabel, skipped, t.style(colorReset))
 	}
 	line += fmt.Sprintf("    %s共 %d 项%s", t.style(colorDim), p.Total(), t.style(colorReset))
-	fmt.Fprintln(t.w, line)
-	fmt.Fprintln(t.w)
+	t.println(line)
+	t.println()
 
 	// Column widths come from the actual content, so the table lines up whether
 	// the IDs are short (`git`) or long (`Microsoft.VisualStudioCode`), and
@@ -82,11 +160,11 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 		nameW = 46
 	}
 
-	fmt.Fprintf(t.w, "   %s  %s  %s%s\n",
+	t.printf("   %s  %s  %s%s\n",
 		pad("#", idxW), padRight("软件", nameW), "动作", t.style(colorReset))
 	for i, it := range p.Items {
 		if i == maxPlanRows {
-			fmt.Fprintf(t.w, "     %s…其余 %d 项略（用 --format json 查看完整清单）%s\n",
+			t.printf("     %s…其余 %d 项略（用 --format json 查看完整清单）%s\n",
 				t.style(colorDim), p.Total()-maxPlanRows, t.style(colorReset))
 			break
 		}
@@ -106,13 +184,13 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 		if it.Package.Optional {
 			line += t.style(colorDim) + "  （可选）" + t.style(colorReset)
 		}
-		fmt.Fprintln(t.w, line)
+		t.println(line)
 	}
-	fmt.Fprintln(t.w)
+	t.println()
 }
 
 func (t *TerminalRenderer) Header(total int, source string, action string) {
-	fmt.Fprintf(t.w, "  %s%s%s\n\n", t.style(colorBold), action, t.style(colorReset))
+	t.printf("  %s%s%s\n\n", t.style(colorBold), action, t.style(colorReset))
 }
 
 func (t *TerminalRenderer) Progress(index int, total int, pkg manifest.Package, result engine.Result) {
@@ -133,14 +211,14 @@ func (t *TerminalRenderer) Progress(index int, total int, pkg manifest.Package, 
 		}
 		line += t.style(colorDim) + " — " + errMsg + t.style(colorReset)
 	}
-	fmt.Fprintln(t.w, line)
+	t.println(line)
 }
 
 func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 	if summary == nil {
 		return
 	}
-	fmt.Fprintf(t.w, "\n  %s────────────────────────────────────────────────────────%s\n",
+	t.printf("\n  %s────────────────────────────────────────────────────────%s\n",
 		t.style(colorDim), t.style(colorReset))
 
 	parts := []string{fmt.Sprintf("共 %d 项", summary.Total)}
@@ -156,23 +234,23 @@ func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 	if summary.Failed > 0 {
 		parts = append(parts, fmt.Sprintf("%s%s失败 %d%s", t.style(colorRed), t.style(colorBold), summary.Failed, t.style(colorReset)))
 	}
-	fmt.Fprintf(t.w, "   %s  %s用时 %s%s\n",
+	t.printf("   %s  %s用时 %s%s\n",
 		strings.Join(parts, " · "), t.style(colorDim), formatDuration(summary.Duration), t.style(colorReset))
 
 	if summary.NeedsReboot > 0 {
-		fmt.Fprintf(t.w, "\n   %s需要重启才能生效%s\n", t.style(colorCyan), t.style(colorReset))
+		t.printf("\n   %s需要重启才能生效%s\n", t.style(colorCyan), t.style(colorReset))
 		for _, r := range summary.Results {
 			if r.Status != engine.StatusNeedsReboot {
 				continue
 			}
-			fmt.Fprintf(t.w, "     %s↻%s %s  %s\n", t.style(colorCyan), t.style(colorReset),
+			t.printf("     %s↻%s %s  %s\n", t.style(colorCyan), t.style(colorReset),
 				r.Package.ID, t.style(colorDim)+firstLineOf(r.Error)+t.style(colorReset))
 		}
-		fmt.Fprintf(t.w, "   %s重启电脑后即完成，不需要重装。%s\n", t.style(colorDim), t.style(colorReset))
+		t.printf("   %s重启电脑后即完成，不需要重装。%s\n", t.style(colorDim), t.style(colorReset))
 	}
 
 	if summary.Failed > 0 {
-		fmt.Fprintf(t.w, "\n   %s失败明细%s\n", t.style(colorRed), t.style(colorReset))
+		t.printf("\n   %s失败明细%s\n", t.style(colorRed), t.style(colorReset))
 		for _, r := range summary.Results {
 			if r.Status != engine.StatusFailed {
 				continue
@@ -181,12 +259,12 @@ func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 			if runewidth.StringWidth(errMsg) > 80 {
 				errMsg = runewidth.Truncate(errMsg, 77, "…")
 			}
-			fmt.Fprintf(t.w, "     %s✗%s %s — %s\n",
+			t.printf("     %s✗%s %s — %s\n",
 				t.style(colorRed), t.style(colorReset), r.Package.ID, errMsg)
 		}
-		fmt.Fprintf(t.w, "\n   %s用 `sis logs` 查看完整日志。%s\n", t.style(colorDim), t.style(colorReset))
+		t.printf("\n   %s用 `sis logs` 查看完整日志。%s\n", t.style(colorDim), t.style(colorReset))
 	}
-	fmt.Fprintln(t.w)
+	t.println()
 }
 
 // firstLineOf keeps a backend's message to one line so a list stays a list.

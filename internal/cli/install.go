@@ -48,7 +48,7 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	m, err := manifest.ParseManifest(manifestPath)
+	m, err := loadManifest(manifestPath)
 	if err != nil {
 		return fmt.Errorf("解析清单文件失败: %w", err)
 	}
@@ -92,6 +92,9 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		Proxy:        proxy,
 		RetryCount:   retryCount,
 		RetryDelay:   retryDelay,
+		// Live lines from the package manager, so a slow package shows what it
+		// is doing instead of looking hung.
+		OnActivity: func(pkg manifest.Package, line string) { renderer.Activity(pkg, line) },
 	})
 
 	// Decide first, then show it, then ask. Nothing is touched before the user

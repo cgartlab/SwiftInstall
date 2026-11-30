@@ -34,7 +34,7 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 			return gui.Options{}, err
 		}
 	} else {
-		m, err = manifest.ParseManifest(manifestPath)
+		m, err = loadManifest(manifestPath)
 		if err != nil {
 			return gui.Options{}, fmt.Errorf("解析清单文件失败: %w", err)
 		}

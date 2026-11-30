@@ -3,11 +3,9 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-
-	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/cgartlab/SwiftInstall/internal/preset"
 	"github.com/spf13/cobra"
+	"os"
 )
 
 func newPresetCmd() *cobra.Command {
@@ -75,7 +73,7 @@ func newPresetSaveCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			m, err := manifest.ParseManifest(path)
+			m, err := loadManifest(path)
 			if err != nil {
 				return fmt.Errorf("解析清单失败: %w", err)
 			}

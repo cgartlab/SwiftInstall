@@ -2,6 +2,8 @@ package cli
 
 import (
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/log"
+	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"os"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
@@ -73,4 +75,20 @@ func newRenderer(cmd *cobra.Command) ui.Renderer {
 	default:
 		return ui.NewTerminalRenderer(!noColor)
 	}
+}
+
+// loadManifest reads a manifest and reports anything in the file that was not
+// understood. The warnings go to the terminal and the log: a field that is
+// ignored in silence is how a manifest appears to work and does nothing.
+func loadManifest(path string) (*manifest.Manifest, error) {
+	m, err := manifest.ParseManifest(path)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range m.Warnings {
+		fmt.Fprintf(os.Stderr, "  ⚠ %s\n", w)
+		logger.Warn("清单告警", "file", path, "detail", w)
+	}
+
+	return m, nil
 }

@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -275,4 +276,59 @@ func TestParseManifest_Errors(t *testing.T) {
 			t.Error("ParseManifest(missing) = nil error, want read error")
 		}
 	})
+}
+
+// TestUnknownKeysProduceWarnings covers the failure mode that has no error
+// message: a manifest using camelCase in a snake_case schema used to parse fine
+// and change nothing.
+func TestUnknownKeysProduceWarnings(t *testing.T) {
+	p := writeTemp(t, "typo.yaml", `settings:
+  skipExisting: true
+packages:
+  - id: Git.Git
+    categry: dev
+`)
+	m, err := ParseManifest(p)
+	if err != nil {
+		t.Fatalf("ParseManifest should warn, not fail: %v", err)
+	}
+	if len(m.Warnings) < 2 {
+		t.Fatalf("warnings = %v, want at least 2", m.Warnings)
+	}
+	joined := strings.Join(m.Warnings, "\n")
+	if !strings.Contains(joined, "skipExisting") {
+		t.Errorf("no warning for skipExisting:\n%s", joined)
+	}
+	// The suggestion is what makes the warning useful.
+	if !strings.Contains(joined, "skip_existing") {
+		t.Errorf("no suggestion for the right spelling:\n%s", joined)
+	}
+	if !strings.Contains(joined, "categry") || !strings.Contains(joined, "category") {
+		t.Errorf("no suggestion for the package field:\n%s", joined)
+	}
+	// A warning must not change the effective settings.
+	if m.Settings.SkipExisting {
+		t.Errorf("SkipExisting = true, but the manifest key was not understood")
+	}
+}
+
+// TestWrongValueTypeWarns covers a known key given a value of the wrong kind.
+func TestWrongValueTypeWarns(t *testing.T) {
+	p := writeTemp(t, "badtype.yaml", `settings:
+  skip_existing: "true"
+  retry_count: "3"
+packages:
+  - id: Git.Git
+`)
+	m, err := ParseManifest(p)
+	if err != nil {
+		t.Fatalf("ParseManifest: %v", err)
+	}
+	joined := strings.Join(m.Warnings, "\n")
+	if !strings.Contains(joined, "skip_existing") || !strings.Contains(joined, "true 或 false") {
+		t.Errorf("missing type warning for skip_existing:\n%s", joined)
+	}
+	if !strings.Contains(joined, "retry_count") {
+		t.Errorf("missing type warning for retry_count:\n%s", joined)
+	}
 }

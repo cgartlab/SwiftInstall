@@ -35,6 +35,10 @@ type InstallOptions struct {
 	// Asset names the GitHub release asset (or substring) to download, used
 	// by the GitHub backend. May contain {os}/{arch} placeholders.
 	Asset string
+	// OnLine streams the package manager's own output while the command runs,
+	// so a slow package can show what it is doing instead of looking hung.
+	// Nil means "capture and stay quiet until it finishes".
+	OnLine LineSink
 }
 
 // Output captures the result of a backend command execution.

@@ -1,7 +1,6 @@
 package backend
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -30,6 +29,7 @@ type WingetBackend struct {
 type wingetInvocation struct {
 	ExecPath string
 	Args     []string
+	OnLine   LineSink
 }
 
 // wingetRunner runs a wingetInvocation and captures its result. Tests replace
@@ -304,7 +304,7 @@ func (w *WingetBackend) Install(ctx context.Context, id string, opts InstallOpti
 		args = append(args, "--proxy", opts.Proxy)
 	}
 
-	out, err := w.run(ctx, args...)
+	out, err := w.runWith(ctx, opts.OnLine, args...)
 	return out, classifyWinget(out, err)
 }
 
@@ -355,6 +355,15 @@ func (w *WingetBackend) run(ctx context.Context, args ...string) (*Output, error
 	return w.runWinget(ctx, args...)
 }
 
+// runWith is run plus a sink for the command's output as it arrives.
+func (w *WingetBackend) runWith(ctx context.Context, onLine LineSink, args ...string) (*Output, error) {
+	run := w.runFn
+	if run == nil {
+		run = execWinget
+	}
+	return run(ctx, wingetInvocation{ExecPath: w.execPath, Args: args, OnLine: onLine})
+}
+
 // runWinget routes a command through the injectable runner.
 func (w *WingetBackend) runWinget(ctx context.Context, args ...string) (*Output, error) {
 	run := w.runFn
@@ -372,11 +381,17 @@ func execWinget(ctx context.Context, inv wingetInvocation) (*Output, error) {
 	start := time.Now()
 	cmd := exec.CommandContext(ctx, inv.ExecPath, inv.Args...)
 
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	// The buffer keeps the whole output for the exit-code classifiers; the sink,
+	// when set, also receives each line as it arrives so a long download shows
+	// progress instead of silence.
+	stdout := newTeeWriter(inv.OnLine)
+	stderr := newTeeWriter(inv.OnLine)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 
 	err := cmd.Run()
+	stdout.flush()
+	stderr.flush()
 	out := &Output{
 		Stdout:     stdout.String(),
 		Stderr:     stderr.String(),
