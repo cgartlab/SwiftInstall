@@ -20,8 +20,12 @@ Both scripts accept either a YAML manifest (`- id: xxx` lines) or a plain TXT li
 ### Build
 
 ```powershell
-go build -o sis.exe ./cmd/sis/
+go build -o sis.exe ./cmd/sis/        # CLI 版：无桌面依赖，任何平台交叉编译
 go vet ./...
+
+# 桌面版（Windows 免 cgo，用系统 WebView2）：
+go run ./build/assetpack internal/gui/assets.zip
+go build -tags "gui,packedassets" -trimpath -ldflags "-s -w" -o sis-desktop.exe ./cmd/sis/
 ```
 
 ### CI/CD
@@ -42,7 +46,7 @@ go vet ./...
 cmd/sis/main.go   Cobra entrypoint; ldflags inject Version/Commit/Date
 internal/
   cli/            Cobra commands (thin orchestration layer)
-                  install | uninstall | list | status | version | gui | tui | search | preset | mirror
+                  app | web | gui | tui | install | uninstall | list | status | version | search | preset | mirror
                   helpers.go — manifest auto-discovery + renderer selection
   engine/         Batch install/uninstall orchestration
                   dedupe, skip-existing, dry-run, retry loop, progress callback
@@ -53,7 +57,10 @@ internal/
                   + registry.go (ForCurrentOS + ExtraBackends: darwin→homebrew, npm, github)
                   + homebrew.go (formula+cask, bulk InstalledSet, Info) | npm.go | github.go | winget.go
   mirror/         China mirror config (brew/npm/pip/ghproxy) — apply/show/restore, idempotent
-  gui/            Local web GUI: HTTP + SSE API (state/status/search/info/preset/run) + go:embed assets
+  gui/            GUI: one http.Handler (pages + JSON API + SSE) over go:embed assets
+                  handler.go — NewHandler(); assets_embed.go (!packedassets) / assets_packed.go (packedassets zip)
+  desktop/        Desktop window behind the `gui` build tag: Wails v3 over the SYSTEM webview
+                  (WebView2 / WKWebView / WebKitGTK — no bundled browser). No tag → Available()==false
   tui/            Interactive terminal UI (bubbletea/lipgloss)
   preset/         Named manifest presets (save/list/load/delete) — the only persistence sis keeps
   ui/             Renderer interface + terminal | json | silent implementations
@@ -88,6 +95,9 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 ## Gotchas
 
 - **`bin/` was deleted** — it held precompiled Windows binaries from an earlier attempt, with no source in this repo. `.gitignore` covers `*.exe` now.
+- **The desktop window is behind the `gui` build tag** — `internal/desktop` imports Wails v3 only under `//go:build gui`, so a plain `go build ./...` stays free of GUI dependencies and cross-compiles anywhere; `sis app` then reports that this build has no window and points at `sis web`. CI compiles `-tags gui` on windows-latest so the path cannot rot.
+- **Packed assets are different code, and it bit us once** — `-tags packedassets` serves files from a zip instead of `go:embed`. The zip's `Stat().Name()` was empty, so `http.FileServer` had no extension to pick a Content-Type from and served `styles.css` as `text/plain`; browsers then apply no styles, and every test still passed. `assets_packed_test.go` now asserts the types.
+- **Build tags in use**: `gui` (desktop window), `packedassets` (UI as one zip, release builds). `go run ./build/assetpack internal/gui/assets.zip` writes the zip first; it is not kept in git.
 - **Manifest format is decided by content, not extension** — `Windows/software_list.txt` and `macOS/packages.txt` contain YAML. `manifest.ParseManifest` sniffs for a `packages:`/`settings:` key. Do not "fix" these files by renaming without also updating the legacy scripts' expectations.
 - **The legacy scripts must stay format-agnostic** — they extract `- id:` lines but still accept plain TXT lists. Either consumer breaking is a bug.
 - **Docs are Chinese** — scripts and README in Simplified Chinese. USTC mirror switching lives only in `Windows/software_install.bat`.
