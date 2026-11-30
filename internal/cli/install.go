@@ -179,6 +179,12 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		renderer.Summary(summary)
 	}
 
+	// Look again. A package manager can report success for something that did
+	// not land; without this check nothing in the run would ever say so.
+	if rep, verr := verifyInstalled(ctx, be, summary); verr == nil {
+		printVerifyReport(rep, quiet)
+	}
+
 	if summary.Failed > 0 {
 		return fmt.Errorf("%d 个软件包安装失败（可用 `sis logs` 查看原因）", summary.Failed)
 	}
