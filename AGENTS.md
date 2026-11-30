@@ -64,26 +64,35 @@ internal/
   tui/            Interactive terminal UI (bubbletea/lipgloss)
   preset/         Named manifest presets (save/list/load/delete) — the only persistence sis keeps
   ui/             Renderer interface + terminal | json | silent implementations
+  log/            Diagnostic log: levels, size rotation, per-run id, redaction.
+                  Best-effort writes — a logging failure never breaks a command
+  residue/        Leftover-data scan for uninstalled apps. Reports only: deleting
+                  another program's data on a name match is not ours to do
 ```
 
-### Desktop shell (planned)
+### Desktop shell
 
-`docs/ARCHITECTURE-DESKTOP.md` designs the move from "open a browser tab" to
+`docs/ARCHITECTURE-DESKTOP.md` describes the move from "open a browser tab" to
 a real desktop window, following [`yetone/magpie`](https://github.com/yetone/magpie):
 one Go binary, Wails v3 over the **system** webview (WebView2 / WKWebView /
 WebKitGTK — no bundled browser), the same `http.Handler` serving the native
-window and `sis web`, a `nogui` build tag keeping the CLI free of GUI
+window and `sis web`, a `gui` build tag keeping the CLI free of GUI
 dependencies, and the UI packed as a zip for release builds. Measured on
-Windows: a native window adds ~0.5–2 MB over the stripped CLI binary.
+Windows: CLI 9.02 MB, desktop 14.52 MB, ~44 MB resident.
 
-Earlier waves also shipped `internal/config`, `internal/proxy`,
-`internal/log` and the `config`/`mirror` subcommands. They were deleted as
-dead weight — `sis` is flag-driven, with no config file governing CLI behaviour.
-Two pieces of persistence are kept because the user explicitly asked for them:
-`internal/preset` (named manifest files) and `internal/mirror` (China mirror
+Shipped in 0.5.0. Still open: tray, single instance, `sis://` import, a
+WebView2-missing fallback, macOS/Linux desktop artifacts, signing and updates.
+
+Earlier waves also shipped `internal/config`, `internal/proxy` and the
+`config`/`mirror` subcommands. They were deleted as dead weight — `sis` is
+flag-driven, with no config file governing CLI behaviour.
+Three pieces of persistence exist because the user explicitly asked for them:
+`internal/preset` (named manifest files), `internal/mirror` (China mirror
 config: one managed env file + shell-rc marker block, `sis mirror restore`
-removes it). Do not reintroduce config files, proxy state or other hidden
-persistence without a concrete need.
+removes it), and `internal/log` (re-added in 0.5.0 for diagnostics; it writes
+one rotated file under the OS log directory and nothing else). Do not
+reintroduce config files, proxy state or other hidden persistence without a
+concrete need.
 
 ### Development status
 
@@ -96,6 +105,7 @@ persistence without a concrete need.
 | 5 | Polish (progress, colors, UI renderers, CI) | Done |
 | 6 | Homebrew backend for macOS (formula + cask) + 后端自动选择 | Done |
 | 7 | 交互式 TUI（`sis tui`）+ macOS 发布产物 / `install.sh`（v0.2.3） | Done |
+| 8 | 桌面窗口（`sis app`，系统 webview）+ 安装/卸载体验（计划、确认、四类汇总、流式进度、复核）+ 运行日志 + 残留检查（v0.5.0） | Done |
 
 ### Config precedence
 
@@ -118,3 +128,7 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 - **DESIGN_ISSUES.md** — 架构评审文档，位于根目录
 - **Toollists are platform-tagged** — built-in catalogs in `internal/toollist/builtin/*.yaml` carry `platform: macos|windows`. All list/default entry points filter by `runtime.GOOS` (`toollist.AvailableNames` / `LoadBuiltinNamedFor` / `LoadBuiltinForPlatform`), so a Windows build never surfaces a macOS catalog, and a hand-written URL cannot bypass it. Imported catalogs without `platform` stay available everywhere.
 - **Windows install IDs** — Windows catalogs use `winget:` (verified `winget search --exact` ids) instead of `brew:`; the GUI's "设为安装清单" resolves `brew || winget` via `Item.InstallID()`.
+- **`/api/plan` and `/api/run` must build the same manifest and options** — the window shows the plan and then performs the run; if the two ever diverge, the dialog promises work the run does not do (or hides work it does).
+- **The confirmation dialog is markup + CSS + JS that must agree** — a typo in any of the three fails silently in the browser (the button simply does nothing). `assets_wiring_test.go` asserts the six element ids, the handlers, the style classes and that the dialog starts hidden. Note `#cfBody` is a `<div>`, not a `<p>`: `askConfirm` appends a `<ul>`, and a list inside a paragraph is invalid nesting that browsers "fix" by moving it out of the box.
+- **Reboot is not failure, and the codes need normalising** — winget reports `0x8A150109` / `0x8A15010B` and MSI reports `3010` / `1641` for "installed, restart to finish". Go can hand a 32-bit Windows status back as an unsigned int, so `backend.normalizeCode` folds it to signed before matching, or the negative constants in `rebootCodes` never match.
+- **Manifest keys warn, never fail** — unknown or wrongly-typed settings keys are collected into `Manifest.Warnings` and printed by `cli.loadManifest`. Refusing to run over an extra field would be worse than saying it was ignored; ignoring it silently is worse still.
