@@ -5,16 +5,16 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 )
 
-// SilentRenderer suppresses all output. Useful for scripting scenarios
-// where only the exit code matters.
+// SilentRenderer prints nothing: for scripts that only care about the exit code.
 type SilentRenderer struct{}
 
-func NewSilentRenderer() *SilentRenderer {
-	return &SilentRenderer{}
-}
+func NewSilentRenderer() *SilentRenderer { return &SilentRenderer{} }
+
+func (s *SilentRenderer) Plan(p *engine.Plan) {}
 
 func (s *SilentRenderer) Header(total int, source string, action string) {}
 
-func (s *SilentRenderer) Progress(index int, total int, pkg manifest.Package, result engine.Result) {}
+func (s *SilentRenderer) Progress(index int, total int, pkg manifest.Package, result engine.Result) {
+}
 
 func (s *SilentRenderer) Summary(summary *engine.Summary) {}

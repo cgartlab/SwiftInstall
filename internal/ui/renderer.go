@@ -6,8 +6,15 @@ import (
 )
 
 // Renderer defines how batch operations are presented to the user.
+//
+// The plan comes first because a batch operation that touches dozens of packages
+// must be agreed to knowingly: what will be installed, what is already there and
+// will be skipped, and what will be left alone.
 type Renderer interface {
-	// Header prints the operation header (e.g. "Installing 5 packages from sis.yaml")
+	// Plan prints the decided operation before anything is done.
+	Plan(p *engine.Plan)
+
+	// Header prints the operation header.
 	Header(total int, source string, action string)
 
 	// Progress reports a single package result during the operation.
