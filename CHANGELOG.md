@@ -6,6 +6,17 @@
 
 暂无。
 
+## [0.4.1] - 2026-11-30
+
+- **修复 Windows 体检/自检扫描**：`sis audit` / `sis doctor` 的已装应用扫描此前在 Windows 上恒为 0（只扫 macOS 路径 + `brew`）。现按平台扫描 `Program Files`、`Program Files (x86)`、`%LOCALAPPDATA%\Programs`，并由 `winget list` 补充包 ID 与显示名；`winget` 包 ID 参与已装匹配与平替推荐。`sis doctor` 在扫描到 0 时不再误报绿色 ✓，改为如实提示「结果不可信」。（实测：修复前 0，修复后识别数百个真实应用）
+- **修复遗留 `.bat` 安装器**：`Windows/software_install.bat` 的 `winget install` 改用 `--id <id> --exact --silent --accept-*`（此前缺参数，可能模糊匹配装错包或交互挂起），并修正 `--id` 参数顺序；纯 TXT 兜底分支跳过 YAML 结构行；逐包统计成功/失败并以非零退出码如实汇报，不再无条件打印「已全部安装」。
+- **测试**：为唯一 Windows 后端 `winget` 补 15 个单元测试（注入式 runner，不依赖真实 winget）；补 audit 的 Windows 目录扫描与 winget 表格解析测试，均可在任意 OS（含 CI 的 ubuntu）确定性运行。
+- **文案与文档**：`sis toollist show` 报错「书单」→「软件清单」；`sis search` 帮助改为「当前后端」并注明 winget 暂不支持搜索；`docs/CLI_USAGE.md` 按操作系统说明默认清单；README 与 index.html 同步。
+- **配置**：移除 `Windows/software_list.txt` 中硬编码的本机代理，改用注释引导 `--proxy` 或自行填入，避免他人误走后失效代理。
+- **社区健康文件**：新增 `.editorconfig`、`.github/ISSUE_TEMPLATE/*`、`.github/dependabot.yml`、`CONTRIBUTING.md`。
+- **发布基础设施**：`release.yml` 支持 `workflow_dispatch` 手动重跑/补发（输入已存在的 tag），发布时自动生成 `SHA256SUMS` 随产物一起上传（#29）。
+- **依赖升级**：`cobra` 1.8.1 → 1.10.2；GitHub Actions：checkout → v7、setup-go → v7、upload-artifact → v7、download-artifact → v8、labeler → v7、action-gh-release → v3。
+
 ## [0.4.0] - 2026-11-16
 
 - **平台感知软件清单**：内置清单新增 `platform: macos|windows` 标记；`sis toollist list/show/export/verify`、`sis audit`、`sis doctor`、GUI 的 `/api/toollists` / `/api/toollist` / 体检 / 自检 / ⌘K 命令面板全部按 `runtime.GOOS` 过滤，Windows 上不再出现任何 macOS 清单，手工构造 URL 也返回错误。新增 `windows-essentials` 清单（19 项，winget 包 ID 经 `winget search --exact` 核验），前端「设为安装清单」改用 `brew || winget` 安装 ID；前端不再硬编码 macOS 清单 id，体检页文案去掉 macOS 专属措辞。
