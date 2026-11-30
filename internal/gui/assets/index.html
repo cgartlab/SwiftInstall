@@ -108,9 +108,14 @@
       </div>
       <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
       <ul class="proglist" id="progList"></ul>
-      <div class="panel-foot">
-        <div id="progSummary" class="summary"></div>
-        <button id="closeProgress" class="btn primary" hidden>完成</button>
+      <div class="panel-foot progress-foot">
+        <div class="pf-info">
+          <div id="progSummary" class="summary"></div>
+        </div>
+        <div class="pf-actions">
+          <button id="retryFailed" class="btn" hidden>只重试失败项</button>
+          <button id="closeProgress" class="btn primary" hidden>完成</button>
+        </div>
       </div>
     </div>
   </div>

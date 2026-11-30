@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/verify"
 	"io"
 	"io/fs"
 	"net"
@@ -1001,12 +1002,27 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 		sse(w, flusher, "done", map[string]any{"error": runErr.Error()})
 		return
 	}
+	// Look again before reporting: the package manager can say "done" for
+	// something that did not land, and the window is where the user would
+	// otherwise believe it.
+	var verifyPayload map[string]any
+	if rep, verr := verify.Installed(r.Context(), s.opts.Backend, summary); verr == nil && rep != nil {
+		verifyPayload = map[string]any{
+			"checked":    rep.Checked,
+			"confirmed":  rep.Confirmed,
+			"suspicious": rep.Suspicious,
+		}
+	}
+
 	sse(w, flusher, "done", map[string]any{
-		"total":     summary.Total,
-		"succeeded": summary.Succeeded,
-		"skipped":   summary.Skipped,
-		"failed":    summary.Failed,
-		"duration":  summary.Duration.Round(time.Millisecond).String(),
+		"total":       summary.Total,
+		"succeeded":   summary.Succeeded,
+		"skipped":     summary.Skipped,
+		"failed":      summary.Failed,
+		"needsReboot": summary.NeedsReboot,
+		"failedIds":   summary.FailedIDs(),
+		"verify":      verifyPayload,
+		"duration":    humanDuration(summary.Duration),
 	})
 }
 

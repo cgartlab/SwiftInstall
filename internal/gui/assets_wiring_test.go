@@ -37,6 +37,11 @@ func TestConfirmDialogMarkupIsComplete(t *testing.T) {
 	if !strings.Contains(html, `id="confirm" class="overlay" hidden`) {
 		t.Errorf("confirm dialog must be hidden by default")
 	}
+	// The progress panel's retry button must exist and start hidden: it is only
+	// meaningful after a run that had failures.
+	if !strings.Contains(html, `id="retryFailed" class="btn" hidden`) {
+		t.Errorf("progress panel is missing a hidden retry button")
+	}
 }
 
 func TestConfirmDialogHandlersAreWired(t *testing.T) {
@@ -47,6 +52,10 @@ func TestConfirmDialogHandlersAreWired(t *testing.T) {
 		`$("cfOk")`,
 		`$("cfCancel")`,
 		"/api/plan",
+		// Post-run check and retry: both are driven by fields of the done event.
+		"function renderVerify",
+		"d.failedIds",
+		`$("retryFailed")`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("app.js is missing %q — the confirmation would not work", want)

@@ -86,12 +86,12 @@ async function loadState() {
   try {
     const s = await fetch("/api/state").then((r) => r.json());
     state.packages = s.packages || [];
-    $("backend").textContent = s.backend || "backend";
+    $("backend").textContent = s.backend || "未识别";
     $("source").textContent = s.source || "(未指定清单)";
     render();
     loadStatus();
   } catch (e) {
-    $("list").innerHTML = `<div class="empty"><div>无法加载清单：${e}</div></div>`;
+    $("list").innerHTML = `<div class="empty"><div>无法加载清单：${errText(e)}</div></div>`;
   }
 }
 
@@ -396,7 +396,7 @@ $("checkUpdates").addEventListener("click", async () => {
       toast(`${list.length} 个软件有更新：${list.slice(0, 6).join("、")}${list.length > 6 ? "…" : ""}`);
     }
   } catch (e) {
-    toast("检查更新出错：" + e);
+    toast("检查更新出错：" + errText(e));
   } finally {
     btn.disabled = false;
     btn.innerHTML = orig;
@@ -552,6 +552,11 @@ function run(action, ids) {
   const badge = $("progBadge");
   const summary = $("progSummary");
   const closeBtn = $("closeProgress");
+  const retryBtn = $("retryFailed");
+
+  retryBtn.hidden = true;
+  const staleVerify = $("progVerify");
+  if (staleVerify) staleVerify.remove();
 
   title.textContent = action === "install" ? "正在安装" : "正在卸载";
   sub.textContent = `0 / ${ids.length}`;
@@ -615,6 +620,18 @@ function run(action, ids) {
         // A restart is a success that is not finished yet; saying so stops
         // "it failed" from being the takeaway.
         badge.textContent = "重启后生效";
+      }
+      renderVerify(d.verify);
+      // Retrying only what failed beats re-running the whole manifest.
+      const failed = Array.isArray(d.failedIds) ? d.failedIds : [];
+      if (failed.length) {
+        retryBtn.hidden = false;
+        retryBtn.textContent = `只重试失败的 ${failed.length} 项`;
+        retryBtn.onclick = () => {
+          retryBtn.hidden = true;
+          $("overlay").hidden = true;
+          run(action, failed);
+        };
       }
     }
     closeBtn.hidden = false;
@@ -777,7 +794,7 @@ async function loadPresetByName(name) {
     loadPresetList(name);
     toast(`已加载预设 “${name}”`);
   } catch (e) {
-    toast("加载失败：" + e);
+    toast("加载失败：" + errText(e));
   }
 }
 
@@ -911,7 +928,7 @@ async function runRepoSearch(q) {
       el.appendChild(row);
     }
   } catch (e) {
-    if (my === repoState.req) el.innerHTML = `<div class="repo-head">搜索出错：${e}</div>`;
+    if (my === repoState.req) el.innerHTML = `<div class="repo-head">搜索出错：${errText(e)}</div>`;
   }
 }
 
@@ -923,3 +940,41 @@ function sourceCategory(src) {
 
 loadState();
 loadPresetList();
+
+// renderVerify shows the post-run check under the panel. It stays quiet when the
+// check could not be done: "no result" is not "nothing found".
+function renderVerify(v) {
+  const old = $("progVerify");
+  if (old) old.remove();
+  if (!v || !v.checked) return;
+  // Sits under the summary, inside the information column, so it cannot collide
+  // with the buttons on the right.
+  const summaryEl = $("progSummary");
+  const host = summaryEl ? summaryEl.parentElement : null;
+  if (!host) return;
+  const div = document.createElement("div");
+  div.id = "progVerify";
+  div.className = "prog-verify";
+  if (!v.suspicious || v.suspicious.length === 0) {
+    div.textContent = `复核：${v.confirmed} 项确认已安装。`;
+  } else {
+    div.innerHTML =
+      `复核：${v.confirmed} 项确认已安装，<span class="bad">${v.suspicious.length} 项报告成功但当前查不到</span>` +
+      v.suspicious.map((id) => `<br>· ${id}`).join("") +
+      `<br>可能需要重启，或装在了清单识别不到的位置。用 sis status 可复查。`;
+  }
+  host.appendChild(div);
+}
+// errText turns a browser/JS exception into something worth showing a person.
+// The raw text ("TypeError: Failed to fetch") tells them nothing they can act on;
+// the detail stays in the console and in the server's log.
+function errText(e) {
+  const s = String((e && e.message) || e || "");
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(s)) {
+    return "无法连接到本机服务（后端可能已退出）";
+  }
+  if (/timeout|timed out/i.test(s)) return "响应超时，请重试";
+  if (/abort/i.test(s)) return "请求已取消";
+  console.error(e);
+  return "请求失败，详情见 `sis logs`";
+}
