@@ -86,12 +86,12 @@ async function loadState() {
   try {
     const s = await fetch("/api/state").then((r) => r.json());
     state.packages = s.packages || [];
-    $("backend").textContent = s.backend || "backend";
+    $("backend").textContent = s.backend || "未识别";
     $("source").textContent = s.source || "(未指定清单)";
     render();
     loadStatus();
   } catch (e) {
-    $("list").innerHTML = `<div class="empty"><div>无法加载清单：${e}</div></div>`;
+    $("list").innerHTML = `<div class="empty"><div>无法加载清单：${errText(e)}</div></div>`;
   }
 }
 
@@ -396,7 +396,7 @@ $("checkUpdates").addEventListener("click", async () => {
       toast(`${list.length} 个软件有更新：${list.slice(0, 6).join("、")}${list.length > 6 ? "…" : ""}`);
     }
   } catch (e) {
-    toast("检查更新出错：" + e);
+    toast("检查更新出错：" + errText(e));
   } finally {
     btn.disabled = false;
     btn.innerHTML = orig;
@@ -794,7 +794,7 @@ async function loadPresetByName(name) {
     loadPresetList(name);
     toast(`已加载预设 “${name}”`);
   } catch (e) {
-    toast("加载失败：" + e);
+    toast("加载失败：" + errText(e));
   }
 }
 
@@ -928,7 +928,7 @@ async function runRepoSearch(q) {
       el.appendChild(row);
     }
   } catch (e) {
-    if (my === repoState.req) el.innerHTML = `<div class="repo-head">搜索出错：${e}</div>`;
+    if (my === repoState.req) el.innerHTML = `<div class="repo-head">搜索出错：${errText(e)}</div>`;
   }
 }
 
@@ -964,4 +964,17 @@ function renderVerify(v) {
       `<br>可能需要重启，或装在了清单识别不到的位置。用 sis status 可复查。`;
   }
   host.appendChild(div);
+}
+// errText turns a browser/JS exception into something worth showing a person.
+// The raw text ("TypeError: Failed to fetch") tells them nothing they can act on;
+// the detail stays in the console and in the server's log.
+function errText(e) {
+  const s = String((e && e.message) || e || "");
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(s)) {
+    return "无法连接到本机服务（后端可能已退出）";
+  }
+  if (/timeout|timed out/i.test(s)) return "响应超时，请重试";
+  if (/abort/i.test(s)) return "请求已取消";
+  console.error(e);
+  return "请求失败，详情见 `sis logs`";
 }
