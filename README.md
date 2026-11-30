@@ -184,11 +184,13 @@ sis audit      体检已装软件：可核验评价 + 免费/开源平替建议�
 sis guide      查看迁移指导（从软件换到免费/开源平替的步骤，只读）
 sis toollist    查看 / 导出软件清单（导出 YAML 分享，别人可 sis audit --catalog 加载）
 sis explain    用 AI 简介某软件并找免费/开源平替（需 sis llm set 配置）
-sis doctor     自检：包管理器 / 已装扫描 / 软件清单新鲜度 / LLM 配置
-sis install    按清单批量安装软件
-sis uninstall  按清单批量卸载软件
+sis doctor     自检：包管理器 / 已装扫描 / 软件清单新鲜度 / LLM 配置 / 运行日志
+sis install    按清单批量安装（先给计划，确认后执行）
+sis uninstall  按清单批量卸载（需输入「卸载」确认）
 sis list       查看清单中的软件
 sis status     检查各软件的安装状态
+sis residue    查找已卸载软件留下的目录（只报告，不删除）
+sis logs       查看运行日志；--bundle 打包一份用于反馈
 sis version    显示版本信息
 ```
 
@@ -198,6 +200,7 @@ sis version    显示版本信息
 -f, --file string   清单文件路径（默认自动查找 sis.yaml / sis.yml / software_list.txt / packages.txt）
     --format string 输出格式：table, json, silent（默认 table）
     --no-color      禁用彩色输出
+-v, --verbose       在终端显示详细日志（同时写入日志文件）
 ```
 
 ---
@@ -296,35 +299,90 @@ sis install --proxy http://127.0.0.1:10809
 sis install --retry 3 --retry-delay 5
 ```
 
-安装过程中逐条输出进度，最后给出汇总：
+安装前先给计划，确认后才动手；过程中逐条输出进度，最后汇总并复核：
 
 ```text
-Installing 4 packages from packages.txt
+  安装计划 · packages.txt
+  ────────────────────────────────────────────────────────
+   将安装 3 项    跳过·已装 1 项    共 4 项
 
-  [1/4] ✓ git (dev)
-  [2/4] ✓ python@3.12 (dev)
-  [3/4] ⚠ visual-studio-code (dev) — already installed
-  [4/4] ✗ figma (design) — brew exited with code 1: No available formula or cask
+    #  软件                    动作
+    1  git                     安装
+    2  python@3.12             安装
+    3  visual-studio-code      跳过·已装
+    4  figma                   安装
 
-  ────────────────────────────────────────
-  Total: 4  |  2 succeeded  1 skipped  1 failed (38.1s)
+  按计划安装 3 个软件？ [Y/n]
+
+  正在安装
+  [1/3] ✓ git  dev
+            ↳ Downloading 47% of 210 MB
+  [2/3] ✓ python@3.12  dev
+  [3/3] ✗ figma  design — 找不到与输入条件匹配的程序包（退出码 894）
+
+  ────────────────────────────────────────────────────────
+   共 3 项 · 成功 2 · 失败 1 · 用时 38.1 秒
+
+   失败明细
+     ✗ figma — 找不到与输入条件匹配的程序包（退出码 894）
+
+   用 `sis logs` 查看完整日志。
+  复核：2 项确认已安装。
 ```
 
-> 安装失败不会中断整批，错误在最后汇总。标记 `optional: true` 的包失败时计入 `skipped`，不影响退出码。
+要点：
+
+| 行为 | 说明 |
+|---|---|
+| 先计划后执行 | `--dry-run` 只出计划；交互时询问确认；`--yes` 供脚本跳过 |
+| 单个失败不中断 | 最后汇总，并把失败项单独列出 |
+| 只重试失败 | 有失败时询问「只重试这 N 项」，不必整批重来 |
+| 需重启单列 | 包管理器返回「需要重启」不算失败，汇总里单列一段 |
+| 装完复核 | 重新读一次已装列表，报出「报告成功但查不到」的项 |
+| `optional: true` | 标记为可选的包失败时计入跳过，不影响退出码 |
 
 ---
 
 ### uninstall — 批量卸载
 
 ```bash
-# 卸载清单中所有软件（必须加 --yes 确认）
+# 交互式：会先给计划，然后要求输入「卸载」二字确认
+sis uninstall -f packages.txt
+
+# 脚本里用 --yes 跳过询问
 sis uninstall -f packages.txt --yes
 
-# 预览卸载（不实际执行）
-sis uninstall -f packages.txt --yes --dry-run
+# 只看计划
+sis uninstall -f packages.txt --dry-run
 ```
 
+> 卸载不可撤销，所以确认不是回车而是一个词。非交互环境（管道、CI）且没有 `--yes` 时会**直接拒绝并以退出码 1 结束**，避免无人值守机器被误删。
+> 个人文件与配置默认保留；已卸载软件留下的目录可用 `sis residue` 查看。
+
 ---
+
+### residue — 残留检查（只报告，不删除）
+
+```bash
+sis residue                      # 清单里已卸载的软件，数据目录还在不在
+sis residue --all                # 清单里所有软件的目录占用
+sis residue --format json        # 机器可读：路径、字节数
+```
+
+按目录名匹配出可能属于该软件的路径与占用大小，并明确标注「可能属于别的软件」与「SwiftInstall 不会删除任何文件」。匹配依据只有名字，所以决定权留给用户，命令本身不动任何文件。
+
+---
+
+### logs — 运行日志
+
+```bash
+sis logs                 # 最近 30 行 + 文件位置
+sis logs --tail 200      # 看更多
+sis logs --path          # 只要路径
+sis logs --bundle        # 打包日志 + 环境信息，便于反馈
+```
+
+日志分级写入、按大小轮转、每次运行一个 run id；凭据在写入时就已脱敏。写入失败不影响任何功能。`sis doctor` 会显示本次运行的错误数与日志位置。
 
 ### list — 查看软件清单
 

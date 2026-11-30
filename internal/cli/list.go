@@ -71,7 +71,7 @@ func listTable(packages []manifest.Package, source string, color bool) error {
 		bold, dim, reset = "\033[1m", "\033[2m", "\033[0m"
 	}
 
-	fmt.Fprintf(os.Stderr, "\nPackages from %s\n\n", source)
+	fmt.Fprintf(os.Stderr, "\n  清单 · %s\n\n", source)
 
 	if len(packages) == 0 {
 		fmt.Fprintf(os.Stderr, "  (空)\n\n")
@@ -105,14 +105,14 @@ func listTable(packages []manifest.Package, source string, color bool) error {
 		for _, pkg := range g.packages {
 			optional := ""
 			if pkg.Optional {
-				optional = fmt.Sprintf(" %s(optional)%s", dim, reset)
+				optional = fmt.Sprintf(" %s(可选)%s", dim, reset)
 			}
 			fmt.Fprintf(os.Stderr, "    %s%s\n", pkg.ID, optional)
 		}
 		fmt.Fprintln(os.Stderr)
 	}
 
-	fmt.Fprintf(os.Stderr, "  Total: %d packages\n\n", len(packages))
+	fmt.Fprintf(os.Stderr, "  共 %d 项\n\n", len(packages))
 	return nil
 }
 

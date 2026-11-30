@@ -183,19 +183,19 @@ func (m *model) renderFooter() string {
 	var leftPlain, left string
 	if tw < 38 {
 		// Compact footer for narrow terminals.
-		leftPlain = fmt.Sprintf("%d pkgs · %d sel · %d inst", total, sel, inst)
-		left = m.styles.lblValue.Render(fmt.Sprintf("%d", total)) + m.styles.lbl.Render(" pkgs") +
+		leftPlain = fmt.Sprintf("共 %d 项 · 已选 %d · 已装 %d", total, sel, inst)
+		left = m.styles.lbl.Render("共 ") + m.styles.lblValue.Render(fmt.Sprintf("%d", total)) + m.styles.lbl.Render(" 项") +
 			m.styles.faint.Render(" · ") +
-			m.styles.lblAccent.Render(fmt.Sprintf("%d", sel)) + m.styles.lbl.Render(" sel") +
+			m.styles.lbl.Render("已选 ") + m.styles.lblAccent.Render(fmt.Sprintf("%d", sel)) +
 			m.styles.faint.Render(" · ") +
-			m.styles.lblValue.Render(fmt.Sprintf("%d", inst)) + m.styles.lbl.Render(" inst")
+			m.styles.lbl.Render("已装 ") + m.styles.lblValue.Render(fmt.Sprintf("%d", inst))
 	} else {
-		leftPlain = fmt.Sprintf("packages %d  ·  selected %d  ·  installed %d", total, sel, inst)
-		left = m.styles.lbl.Render("packages ") + m.styles.lblValue.Render(fmt.Sprintf("%d", total)) +
+		leftPlain = fmt.Sprintf("共 %d 项  ·  已选 %d  ·  已装 %d", total, sel, inst)
+		left = m.styles.lbl.Render("共 ") + m.styles.lblValue.Render(fmt.Sprintf("%d", total)) + m.styles.lbl.Render(" 项") +
 			m.styles.faint.Render("  ·  ") +
-			m.styles.lbl.Render("selected ") + m.styles.lblAccent.Render(fmt.Sprintf("%d", sel)) +
+			m.styles.lbl.Render("已选 ") + m.styles.lblAccent.Render(fmt.Sprintf("%d", sel)) +
 			m.styles.faint.Render("  ·  ") +
-			m.styles.lbl.Render("installed ") + m.styles.lblValue.Render(fmt.Sprintf("%d", inst))
+			m.styles.lbl.Render("已装 ") + m.styles.lblValue.Render(fmt.Sprintf("%d", inst))
 	}
 
 	// The probing indicator only belongs on the browse screen during the
@@ -204,7 +204,7 @@ func (m *model) renderFooter() string {
 		return left
 	}
 
-	rightPlain := fmt.Sprintf("probing %d/%d", m.probed, m.probeTotal)
+	rightPlain := fmt.Sprintf("检查中 %d/%d", m.probed, m.probeTotal)
 	right := m.spinner.View() + m.styles.dim.Render(" "+rightPlain)
 	rightWidth := 2 + lipglossWidth(rightPlain) // spinner(1) + space(1) + text
 
@@ -220,9 +220,9 @@ func (m *model) renderProgressBody(lh, tw int) string {
 	lines := make([]string, 0, lh)
 
 	if m.mode == modeRunning {
-		title := "Installing"
+		title := "正在安装"
 		if m.action == "uninstall" {
-			title = "Uninstalling"
+			title = "正在卸载"
 		}
 		head := m.spinner.View() + " " + m.styles.lblValue.Render(title) +
 			m.styles.dim.Render(fmt.Sprintf("  %d/%d", m.runDone, m.runTotal))
@@ -255,17 +255,17 @@ func (m *model) renderSummaryHeadline() string {
 		if m.runErr != nil {
 			return m.styles.badMark.Render("✗ ") + m.styles.lblValue.Render(truncateWidth(m.runErr.Error(), m.textWidth()-2))
 		}
-		return m.styles.okMark.Render("✔ ") + m.styles.lblValue.Render("Done")
+		return m.styles.okMark.Render("✔ ") + m.styles.lblValue.Render("完成")
 	}
 
-	head := m.styles.okMark.Render("✔ ") + m.styles.lblValue.Render("Done")
+	head := m.styles.okMark.Render("✔ ") + m.styles.lblValue.Render("完成")
 	head += m.styles.faint.Render("  ·  ")
-	head += m.styles.lblValue.Render(fmt.Sprintf("%d", s.Succeeded)) + m.styles.lbl.Render(" succeeded")
+	head += m.styles.lblValue.Render(fmt.Sprintf("%d", s.Succeeded)) + m.styles.lbl.Render(" 成功")
 	if s.Skipped > 0 {
-		head += m.styles.faint.Render("  ·  ") + m.styles.skipMark.Render(fmt.Sprintf("%d", s.Skipped)) + m.styles.lbl.Render(" skipped")
+		head += m.styles.faint.Render("  ·  ") + m.styles.skipMark.Render(fmt.Sprintf("%d", s.Skipped)) + m.styles.lbl.Render(" 跳过")
 	}
 	if s.Failed > 0 {
-		head += m.styles.faint.Render("  ·  ") + m.styles.badMark.Render(fmt.Sprintf("%d", s.Failed)) + m.styles.lbl.Render(" failed")
+		head += m.styles.faint.Render("  ·  ") + m.styles.badMark.Render(fmt.Sprintf("%d", s.Failed)) + m.styles.lbl.Render(" 失败")
 	}
 	head += m.styles.faint.Render("  (" + formatDuration(s.Duration) + ")")
 	return head
@@ -328,18 +328,18 @@ func (m *model) renderKeybar(hints []hint) string {
 func (m *model) hints() []hint {
 	switch m.mode {
 	case modeRunning:
-		return []hint{{"ctrl+c", "cancel"}}
+		return []hint{{"ctrl+c", "取消"}}
 	case modeDone:
-		return []hint{{"enter", "back"}, {"q", "quit"}}
+		return []hint{{"enter", "返回"}, {"q", "退出"}}
 	default:
 		return []hint{
-			{"↑↓", "move"},
-			{"space", "select"},
-			{"a", "all"},
-			{"i", "install"},
-			{"u", "uninstall"},
-			{"r", "refresh"},
-			{"q", "quit"},
+			{"↑↓", "移动"},
+			{"space", "选择"},
+			{"a", "全选"},
+			{"i", "安装"},
+			{"u", "卸载"},
+			{"r", "刷新"},
+			{"q", "退出"},
 		}
 	}
 }
@@ -348,10 +348,10 @@ func (m *model) hints() []hint {
 func formatDuration(d time.Duration) string {
 	secs := d.Seconds()
 	if secs < 1 {
-		return "<1s"
+		return "<1 秒"
 	}
 	if secs < 60 {
-		return fmt.Sprintf("%.1fs", secs)
+		return fmt.Sprintf("%.1f 秒", secs)
 	}
 	return fmt.Sprintf("%dm%ds", int(secs)/60, int(secs)%60)
 }

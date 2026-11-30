@@ -132,6 +132,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd.AddCommand(newExplainCmd())
 	cmd.AddCommand(newDoctorCmd())
 	cmd.AddCommand(newLogsCmd())
+	cmd.AddCommand(newResidueCmd())
 	cmd.AddCommand(newPresetCmd())
 	cmd.AddCommand(newMirrorCmd())
 	cmd.AddCommand(newLLMCmd())

@@ -168,7 +168,7 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 				t.style(colorDim), p.Total()-maxPlanRows, t.style(colorReset))
 			break
 		}
-		action, color := it.Action.Label(), colorGreen
+		action, color := it.Label(), colorGreen
 		switch it.Action {
 		case engine.ActionSkip, engine.ActionAbsent:
 			color = colorDim
