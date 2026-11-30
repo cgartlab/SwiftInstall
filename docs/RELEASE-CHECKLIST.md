@@ -28,6 +28,7 @@
 | `sis doctor` | ✅ 包管理器 / 已装扫描 / 清单新鲜度 / LLM / **运行日志** |
 | GUI 端点（`/`、`/styles.css`、`/app.js`、`/audit`、`/toollists`、`/api/state`、`/api/plan`、`/api/health`） | ✅ 全部 200 |
 | 确认弹层视觉 | ✅ 渲染验证：标题/副标题/说明/列表/按钮对齐，暗色主题正常 |
+| 真实浏览器交互 | ✅ `node test/browser/ui-check.mjs` 10 项全过（焦点落点、Tab 陷阱、Esc 归还、未选中不弹层、全选弹层标题来自真实计划） |
 
 ## 三、发布步骤
 
@@ -48,4 +49,4 @@
 - **LLM 功能可选**：`sis explain` / GUI 的 AI 查询需 `sis llm set` 配置；未配置时有友好提示，不影响其它功能。
 - **`sis search` 仅 macOS/Homebrew**：Windows 的 winget 后端不支持仓库搜索，会明确提示。
 - **残留检查只报告**：`sis residue` 按目录名匹配，不删除任何文件；同名目录可能属于别的软件。
-- **交互层自动化**：TUI 渲染与 GUI 交互以结构性测试 + 真机冒烟覆盖，未引入浏览器端自动化。
+- **交互层自动化**：TUI 渲染与 GUI 交互以结构性测试 + 真机冒烟覆盖；GUI 另有一个需要本机浏览器的 CDP 检查（`test/browser/`），发布前手动跑一次，不进 CI。
