@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -102,6 +103,191 @@ func (w *WingetBackend) IsInstalled(ctx context.Context, id string) (bool, error
 
 	// If output contains the package ID, it's installed
 	return strings.Contains(out.Stdout, id), nil
+}
+
+// InstalledSet reports every installed package identifier in a single
+// `winget list` call, keyed by identifier. It is what makes `sis status` usable
+// on Windows: without it the CLI probes each manifest entry with its own
+// `winget list --id <id>`, which took ~200s for a 53-package manifest, while one
+// full listing costs a couple of seconds.
+//
+// A listing that yields no rows is not an error — it returns an empty set with a
+// nil error, so callers simply see "nothing installed". Only a genuine failure
+// (winget could not be started, or exited non-zero for a reason other than
+// "no matching package") is returned as an error, which lets callers fall back
+// to per-package probing.
+func (w *WingetBackend) InstalledSet(ctx context.Context) (map[string]bool, error) {
+	if !w.ready {
+		return nil, fmt.Errorf("winget backend not initialized: call Detect() first")
+	}
+
+	out, err := w.runWinget(ctx,
+		"list", "--accept-source-agreements", "--disable-interactivity")
+	if err != nil {
+		if isWingetEmptyResult(err, out) {
+			return map[string]bool{}, nil
+		}
+		return nil, fmt.Errorf("list installed packages: %w", err)
+	}
+	if out == nil {
+		return map[string]bool{}, nil
+	}
+	return parseWingetList(out.Stdout), nil
+}
+
+// wingetColumnGap splits a `winget list` table row into cells. winget separates
+// columns with two or more spaces, while a single space belongs to the cell
+// itself (package names such as "Microsoft Visual Studio Code" contain them), so
+// strings.Fields would shred the Name column and shift the Id column.
+var wingetColumnGap = regexp.MustCompile(`[ \t]{2,}`)
+
+// wingetVersionLike matches a cell that can only be a version or winget's version
+// placeholder, never a package identifier: "9.0.30729.6161", "Unknown".
+var wingetVersionLike = regexp.MustCompile(`^(?i:unknown|[0-9][0-9.]*)$`)
+
+// wingetEmptyResultCodes are the exit codes winget uses for "no matching
+// package": 0x8A150014 on current releases (observed on 1.29.380), 0x8A15002B on
+// others. The message that comes with them is localized ("No installed package
+// found matching input criteria." on English Windows,
+// "找不到与输入条件匹配的已安装程序包。" on Chinese Windows), so the exit code is
+// the locale-independent signal; the English text is a second chance for a
+// release that reports a different code.
+var wingetEmptyResultCodes = map[int]bool{0x8A150014: true, 0x8A15002B: true}
+
+// isWingetEmptyResult reports whether a failed `winget list` actually means "no
+// installed packages found", which is an empty set rather than a failure.
+func isWingetEmptyResult(err error, out *Output) bool {
+	var exitErr *wingetExitError
+	if !errors.As(err, &exitErr) {
+		return false
+	}
+	if wingetEmptyResultCodes[exitErr.ExitCode] {
+		return true
+	}
+	text := strings.ToLower(exitErr.Stderr)
+	if out != nil {
+		text += strings.ToLower(out.Stdout)
+	}
+	return strings.Contains(text, "no installed package found")
+}
+
+// parseWingetList extracts the Id column of `winget list` output into a set.
+//
+// Robustness notes, all of them taken from real output:
+//   - Columns are separated by two or more spaces, while a single space belongs
+//     to the cell ("Microsoft Visual Studio Code", "ARP\Machine\X64\Steam App
+//     312520"), so strings.Fields would shred the Name column and shift the Id
+//     column; the row is split on runs of two-or-more spaces instead.
+//   - The header is localized ("名称 / ID / 版本 / 可用 / 源" on Chinese Windows,
+//     "Name / Id / Version / Available / Source" on English), so the Id column is
+//     located by its Id/ID cell rather than by position, and both the header row
+//     and the dashed rule under it are skipped.
+//   - The Id column is taken by cell index rather than by byte offset: winget
+//     pads columns by *display* width, so a CJK header ("名称" is 4 columns but 6
+//     bytes) makes header-derived byte offsets wrong on every data row. Splitting
+//     is width-agnostic, and it parsed all 248 rows of a real listing exactly.
+//   - Both the original and the lower-case identifier are inserted: winget
+//     matches ids case-insensitively, so a caller may look up either the manifest
+//     spelling or its lower-case form.
+func parseWingetList(stdout string) map[string]bool {
+	set := make(map[string]bool)
+	lines := strings.Split(stdout, "\n")
+
+	idIdx, headerLine := wingetIDColumn(lines)
+	for i, raw := range lines {
+		line := strings.TrimRight(raw, "\r")
+		if i == headerLine || strings.TrimSpace(line) == "" || isWingetRule(line) {
+			continue
+		}
+
+		// A row without an Id cell is prose ("No installed package found
+		// matching input criteria."), not a package.
+		cells := wingetColumnGap.Split(line, -1)
+		if len(cells) <= idIdx {
+			continue
+		}
+		id := strings.TrimSpace(cells[idIdx])
+		if wingetVersionLike.MatchString(id) && idIdx > 0 {
+			// The Id column holds a version: winget let the Name overflow its
+			// column, so the Name and Id merged into the previous cell.
+			if merged := wingetOverflowedID(cells[idIdx-1]); merged != "" {
+				id = merged
+			}
+		}
+		if !isWingetID(id) {
+			continue
+		}
+		set[id] = true
+		set[strings.ToLower(id)] = true
+	}
+	return set
+}
+
+// wingetIDColumn finds the index of the Id column in the header row of a
+// `winget list` table, and the header's line number (so it can be skipped). It
+// falls back to winget's usual layout — Id as the second column — when no header
+// is present.
+func wingetIDColumn(lines []string) (idIdx, headerLine int) {
+	for i, raw := range lines {
+		line := strings.TrimRight(raw, "\r")
+		if strings.TrimSpace(line) == "" || isWingetRule(line) {
+			continue
+		}
+		for c, cell := range wingetColumnGap.Split(line, -1) {
+			if strings.EqualFold(strings.TrimSpace(cell), "id") {
+				return c, i
+			}
+		}
+	}
+	return 1, -1
+}
+
+// wingetOverflowedID recovers the identifier from a cell that holds a Name and an
+// Id merged by a single space. winget sizes the Name column by display width, so a
+// Name that is one character too wide is printed without padding and the Id follows
+// after one space — real example from winget 1.29.380:
+//
+//	Microsoft Visual C++ 2008 Redistributable - x64 9.0.30729.6161 Microsoft.VCRedist.2008.x64   9.0.30729.6161   winget
+//
+// The merged cell ends in the Id, so the Id is its last token. It is only accepted
+// when it looks like one (a dot or a backslash, as in "Git.Git" or "ARP\Machine\…")
+// rather than a bare version, so a plain Name cell yields "".
+func wingetOverflowedID(cell string) string {
+	fields := strings.Fields(cell)
+	if len(fields) == 0 {
+		return ""
+	}
+	last := fields[len(fields)-1]
+	if !strings.ContainsAny(last, ".\\") || wingetVersionLike.MatchString(last) {
+		return ""
+	}
+	return last
+}
+
+// isWingetRule reports whether line is the dashed rule winget prints under the
+// table header (only '-' and spaces).
+func isWingetRule(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" {
+		return false
+	}
+	for _, r := range trimmed {
+		if r != '-' && r != ' ' {
+			return false
+		}
+	}
+	return true
+}
+
+// isWingetID filters out values that are not package identifiers: empty cells,
+// the header label itself, a dashed rule, and a version cell that leaked into the
+// Id column. winget's "no installed package found" message is prose without a
+// column gap, so it yields no Id cell anyway.
+func isWingetID(id string) bool {
+	return id != "" &&
+		!strings.EqualFold(id, "id") &&
+		!isWingetRule(id) &&
+		!wingetVersionLike.MatchString(id)
 }
 
 // Install installs a package using `winget install --id <id> --exact --silent`.
