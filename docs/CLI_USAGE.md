@@ -25,7 +25,9 @@ go install github.com/cgartlab/SwiftInstall/cmd/sis@latest
 
 | Command | Description |
 |---|---|
-| `sis gui` | Local graphical UI in a browser window: browse, select, install/uninstall |
+| `sis app` | Desktop window: the same UI in its own window, rendered by the system webview (WebView2 / WKWebView / WebKitGTK — no browser bundled). Only in builds made with the `gui` tag; otherwise it says so and points at `sis web` |
+| `sis web` | The same UI in a browser on a loopback port (`--lan` for other devices, `--port`, `--no-open`) — for WSL, a server over SSH, or previewing |
+| `sis gui` | Shorthand: opens the window when this build has one, the browser otherwise |
 | `sis tui` | Interactive terminal UI for browsing the manifest and installing |
 | `sis search <q>` | Search the current backend's software repository (Homebrew formulae + casks on macOS; the winget backend does not support repository search) |
 | `sis audit` | First-run environment check: scan installed apps, evaluate on verifiable dimensions, and suggest free/open alternatives. `--catalog <file>` uses a custom toollist YAML |

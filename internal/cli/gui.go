@@ -8,40 +8,22 @@ import (
 	"syscall"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
+	"github.com/cgartlab/SwiftInstall/internal/desktop"
 	"github.com/cgartlab/SwiftInstall/internal/gui"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/spf13/cobra"
 )
 
-func newGUICmd() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "gui",
-		Short: "启动本地图形界面（浏览器窗口）",
-		Long: `启动 SwiftInstall 的本地图形界面，在浏览器窗口中浏览清单、
-勾选软件并一键安装或卸载，安装状态与进度实时更新。
-
-界面默认只监听本机回环地址（127.0.0.1），不会暴露到网络。
-使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备预览；
-此时安装/卸载会真实修改本机软件，请仅在可信网络使用。按 Ctrl+C 关闭。`,
-		RunE: runGUI,
-	}
-
-	cmd.Flags().Bool("no-open", false, "启动后不自动打开浏览器")
-	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备预览/访问")
-	cmd.Flags().Int("port", 0, "监听端口（默认 0 = 随机端口）")
-	cmd.Flags().String("proxy", "", "使用指定代理 (例: http://127.0.0.1:10809)")
-	cmd.Flags().Int("retry", 0, "失败重试次数")
-	cmd.Flags().Int("retry-delay", 3, "重试间隔秒数")
-
-	return cmd
-}
-
-func runGUI(cmd *cobra.Command, args []string) error {
+// guiOptionsFrom resolves everything a GUI session needs from the command's
+// flags and the manifest, so the window and the browser cannot disagree about
+// what is being installed.
+//
+// A missing manifest is fine: it becomes a first-run, audit-only session.
+func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 	manifestPath, err := manifestPathFrom(cmd)
 	firstRun := false
 	var m *manifest.Manifest
 	if err != nil {
-		// No manifest is fine: fall back to a first-run, audit-only session.
 		presetName, _ := cmd.Flags().GetString("preset")
 		fileFlag, _ := cmd.Flags().GetString("file")
 		if presetName == "" && fileFlag == "" && resolveManifest() == "" {
@@ -49,24 +31,24 @@ func runGUI(cmd *cobra.Command, args []string) error {
 			manifestPath = ""
 			firstRun = true
 		} else {
-			return err
+			return gui.Options{}, err
 		}
 	} else {
 		m, err = manifest.ParseManifest(manifestPath)
 		if err != nil {
-			return fmt.Errorf("解析清单文件失败: %w", err)
+			return gui.Options{}, fmt.Errorf("解析清单文件失败: %w", err)
 		}
 		if err := manifest.Validate(m); err != nil {
-			return fmt.Errorf("清单文件校验失败: %w", err)
+			return gui.Options{}, fmt.Errorf("清单文件校验失败: %w", err)
 		}
 	}
 
 	be, err := backend.ForCurrentOS()
 	if err != nil {
-		return err
+		return gui.Options{}, err
 	}
 	if err := be.Detect(); err != nil {
-		return err
+		return gui.Options{}, err
 	}
 
 	proxy, _ := cmd.Flags().GetString("proxy")
@@ -91,10 +73,6 @@ func runGUI(cmd *cobra.Command, args []string) error {
 	if lan {
 		host = "0.0.0.0"
 	}
-	addr := fmt.Sprintf("%s:%d", host, port)
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	source := manifestPath
 	openPath := ""
@@ -102,7 +80,8 @@ func runGUI(cmd *cobra.Command, args []string) error {
 		source = "首次启动 · 环境体检"
 		openPath = "/audit"
 	}
-	return gui.Run(ctx, gui.Options{
+
+	return gui.Options{
 		Manifest:     m,
 		Source:       source,
 		Backend:      be,
@@ -110,8 +89,115 @@ func runGUI(cmd *cobra.Command, args []string) error {
 		RetryCount:   retryCount,
 		RetryDelay:   retryDelay,
 		SkipExisting: true,
-		Addr:         addr,
+		Addr:         fmt.Sprintf("%s:%d", host, port),
 		Open:         !open,
 		OpenPath:     openPath,
-	})
+	}, nil
+}
+
+// addServeFlags are what the browser mode takes: where to listen, and whether to
+// open the browser at all (a server has no screen).
+func addServeFlags(cmd *cobra.Command) {
+	cmd.Flags().Bool("no-open", false, "启动后不自动打开浏览器")
+	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备预览/访问")
+	cmd.Flags().Int("port", 0, "监听端口（默认 0 = 随机端口）")
+}
+
+func addInstallFlags(cmd *cobra.Command) {
+	cmd.Flags().String("proxy", "", "使用指定代理 (例: http://127.0.0.1:10809)")
+	cmd.Flags().Int("retry", 0, "失败重试次数")
+	cmd.Flags().Int("retry-delay", 3, "重试间隔秒数")
+}
+
+// newAppCmd opens the desktop window: the product's own window, not a browser
+// tab. Builds without the `gui` tag say so and point at `sis web`.
+func newAppCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "app",
+		Short: "打开桌面窗口（原生窗口，不是浏览器标签页）",
+		Long: `在自己的窗口里打开 SwiftInstall：浏览清单、勾选软件、一键安装或卸载，
+进度实时更新。窗口用的是系统自带的内核（Windows 的 WebView2、macOS 的
+WKWebView），不额外打包浏览器，因此体积和内存都很轻。
+
+用 Ctrl+C 或关闭窗口退出。若当前版本不含桌面窗口，会提示改用 sis web。`,
+		RunE: runApp,
+	}
+	addInstallFlags(cmd)
+	return cmd
+}
+
+func runApp(cmd *cobra.Command, args []string) error {
+	if !desktop.Available() {
+		return fmt.Errorf("%w\n改用 `sis web` 在浏览器中打开", desktop.ErrUnavailable)
+	}
+	opts, err := guiOptionsFrom(cmd)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return desktop.Run(ctx, opts)
+}
+
+// newWebCmd serves the same pages to a browser on a loopback port. It is the
+// path for machines without a desktop — WSL, a server over SSH — and for
+// previewing from another device on the LAN.
+func newWebCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "web",
+		Short: "在浏览器中打开图形界面（本机回环地址）",
+		Long: `启动 SwiftInstall 的本地图形界面，在浏览器窗口中浏览清单、
+勾选软件并一键安装或卸载，安装状态与进度实时更新。
+
+界面默认只监听本机回环地址（127.0.0.1），不会暴露到网络。
+使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备预览；
+此时安装/卸载会真实修改本机软件，请仅在可信网络使用。按 Ctrl+C 关闭。`,
+		RunE: runWeb,
+	}
+	addServeFlags(cmd)
+	addInstallFlags(cmd)
+	return cmd
+}
+
+func runWeb(cmd *cobra.Command, args []string) error {
+	opts, err := guiOptionsFrom(cmd)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return gui.Run(ctx, opts)
+}
+
+// newGUICmd is the original entry point, kept so existing habits and scripts
+// keep working: it opens the window when this build has one, and the browser
+// otherwise. New work should prefer `app` or `web`, which say which they do.
+func newGUICmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "gui",
+		Short: "打开图形界面（有桌面窗口则开窗口，否则开浏览器）",
+		Long: `打开 SwiftInstall 的图形界面。
+
+这一版含桌面窗口时，等同 sis app；否则等同 sis web（在浏览器中打开）。
+需要明确指定请直接用 sis app 或 sis web。`,
+		RunE: runGUI,
+	}
+	addServeFlags(cmd)
+	addInstallFlags(cmd)
+	return cmd
+}
+
+func runGUI(cmd *cobra.Command, args []string) error {
+	if desktop.Available() {
+		// --lan/--port only mean something to a server; say so rather than
+		// silently ignoring what the user asked for.
+		if lan, _ := cmd.Flags().GetBool("lan"); lan {
+			fmt.Fprintln(cmd.ErrOrStderr(), "提示：桌面窗口模式下 --lan 不适用；如需局域网访问请用 `sis web --lan`")
+		}
+		if cmd.Flags().Changed("port") {
+			fmt.Fprintln(cmd.ErrOrStderr(), "提示：桌面窗口模式下 --port 不适用；如需指定端口请用 `sis web --port`")
+		}
+		return runApp(cmd, args)
+	}
+	return runWeb(cmd, args)
 }
