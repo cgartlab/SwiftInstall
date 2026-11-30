@@ -6,6 +6,14 @@ on:
   push:
     tags:
       - "v*"
+  # 手动重跑/补发：指定一个已存在的 tag（例如上次发布失败后重跑），
+  # 不依赖重新 push tag。tag 必须已存在于仓库。
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的 tag（例如 v0.4.1，必须已存在于仓库）"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -18,6 +26,9 @@ jobs:
   build:
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
     runs-on: ${{ matrix.os }}
+    env:
+      # 发布版本号：tag push 时取 ref_name（即 tag），手动 dispatch 时取输入 tag。
+      VERSION: ${{ inputs.tag || github.ref_name }}
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +43,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # tag push 时检出该 tag；手动 dispatch 时检出输入的 tag。
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -50,7 +64,7 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME}"
+          VERSION="${VERSION}"
           COMMIT="$(git rev-parse --short HEAD)"
           DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           OUT="sis-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}"
@@ -64,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
+          tag="${VERSION}"
           # 1) 嵌入的 ldflags 检查：适用于任何交叉编译产物。
           if command -v go >/dev/null 2>&1; then
             go version -m "./${OUT}" | grep -q -- "-ldflags=.*main.Version=${tag}" \
@@ -107,9 +121,19 @@ jobs:
       - name: List release assets
         run: ls -l dist
 
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          # 为所有发布产物生成校验和（此时 SHA256SUMS 尚未创建，故不包含自身）。
+          sha256sum * > SHA256SUMS
+          echo "---- SHA256SUMS ----"
+          cat SHA256SUMS
+
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*
           generate_release_notes: true
           fail_on_unmatched_files: true

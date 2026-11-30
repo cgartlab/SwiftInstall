@@ -28,7 +28,7 @@ go vet ./...
 
 - **GitHub Actions**: `.github/workflows/` — `release.yml` (发布), `ci.yml` (push/PR 触发), `argus-review.yml` (PR 评审)
 - **Push 触发的 CI**（`ci.yml`）：`ubuntu-latest` 跑 `go build ./...` + `go vet ./...` + `go test ./...` + version/help 冒烟；`windows-latest` 仅验证 winget 路径仍可编译。不再 Windows-only。
-- **发布触发**（`release.yml`）：tag push `v*` → 矩阵构建 darwin/arm64、darwin/amd64、windows/amd64、linux/amd64 → 每个二进制校验 `sis version` 输出含 tag → 汇总发布到同一个 GitHub Release（softprops/action-gh-release）。
+- **发布触发**（`release.yml`）：tag push `v*` 自动触发，或用 `workflow_dispatch` 手动指定一个已存在的 tag（用于发布失败后重跑/补发）→ 矩阵构建 darwin/arm64、darwin/amd64、windows/amd64、linux/amd64 → 每个二进制校验 `sis version` 输出含 tag → 生成 `SHA256SUMS` 校验和并随产物一起发布到同一个 GitHub Release（softprops/action-gh-release）。
 - **GOPROXY 回退**：CI 与本地下载统一 `GOPROXY=https://goproxy.cn,direct`（proxy.golang.org 在本环境常超时）。
 - **一键安装**：macOS `install.sh`（架构检测 + `SIS_VERSION` / `SIS_MIRROR`），Windows `install.ps1`。
 
