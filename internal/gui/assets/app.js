@@ -552,6 +552,11 @@ function run(action, ids) {
   const badge = $("progBadge");
   const summary = $("progSummary");
   const closeBtn = $("closeProgress");
+  const retryBtn = $("retryFailed");
+
+  retryBtn.hidden = true;
+  const staleVerify = $("progVerify");
+  if (staleVerify) staleVerify.remove();
 
   title.textContent = action === "install" ? "正在安装" : "正在卸载";
   sub.textContent = `0 / ${ids.length}`;
@@ -615,6 +620,18 @@ function run(action, ids) {
         // A restart is a success that is not finished yet; saying so stops
         // "it failed" from being the takeaway.
         badge.textContent = "重启后生效";
+      }
+      renderVerify(d.verify);
+      // Retrying only what failed beats re-running the whole manifest.
+      const failed = Array.isArray(d.failedIds) ? d.failedIds : [];
+      if (failed.length) {
+        retryBtn.hidden = false;
+        retryBtn.textContent = `只重试失败的 ${failed.length} 项`;
+        retryBtn.onclick = () => {
+          retryBtn.hidden = true;
+          $("overlay").hidden = true;
+          run(action, failed);
+        };
       }
     }
     closeBtn.hidden = false;
@@ -923,3 +940,28 @@ function sourceCategory(src) {
 
 loadState();
 loadPresetList();
+
+// renderVerify shows the post-run check under the panel. It stays quiet when the
+// check could not be done: "no result" is not "nothing found".
+function renderVerify(v) {
+  const old = $("progVerify");
+  if (old) old.remove();
+  if (!v || !v.checked) return;
+  // Sits under the summary, inside the information column, so it cannot collide
+  // with the buttons on the right.
+  const summaryEl = $("progSummary");
+  const host = summaryEl ? summaryEl.parentElement : null;
+  if (!host) return;
+  const div = document.createElement("div");
+  div.id = "progVerify";
+  div.className = "prog-verify";
+  if (!v.suspicious || v.suspicious.length === 0) {
+    div.textContent = `复核：${v.confirmed} 项确认已安装。`;
+  } else {
+    div.innerHTML =
+      `复核：${v.confirmed} 项确认已安装，<span class="bad">${v.suspicious.length} 项报告成功但当前查不到</span>` +
+      v.suspicious.map((id) => `<br>· ${id}`).join("") +
+      `<br>可能需要重启，或装在了清单识别不到的位置。用 sis status 可复查。`;
+  }
+  host.appendChild(div);
+}
