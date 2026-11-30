@@ -403,12 +403,98 @@ $("checkUpdates").addEventListener("click", async () => {
   }
 });
 
-$("install").addEventListener("click", () => run("install"));
-$("uninstall").addEventListener("click", () => {
+/* ---------------- 动手之前的确认 ---------------- */
+
+let cfResolve = null;
+
+function askConfirm(opts) {
+  return new Promise((resolve) => {
+    cfResolve = resolve;
+    $("cfTitle").textContent = opts.title;
+    $("cfSub").textContent = opts.sub || "";
+    const body = $("cfBody");
+    body.textContent = opts.body || "";
+    if (opts.items && opts.items.length) {
+      const ul = document.createElement("ul");
+      ul.className = "cf-list";
+      opts.items.forEach((t) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+    const ok = $("cfOk");
+    ok.textContent = opts.ok || "确认";
+    ok.className = "btn " + (opts.danger ? "danger" : "primary");
+    $("confirm").hidden = false;
+    ok.focus();
+  });
+}
+
+function settleConfirm(value) {
+  $("confirm").hidden = true;
+  const r = cfResolve;
+  cfResolve = null;
+  if (r) r(value);
+}
+
+$("cfCancel").addEventListener("click", () => settleConfirm(false));
+$("cfOk").addEventListener("click", () => settleConfirm(true));
+$("confirm").addEventListener("click", (e) => {
+  if (e.target === $("confirm")) settleConfirm(false);
+});
+
+// 捕获阶段拦截：确认框打开时，Enter/Esc 只作用于它，不再触发背景的列表快捷键。
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if ($("confirm").hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      settleConfirm(false);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      settleConfirm(true);
+    }
+  },
+  true
+);
+
+$("install").addEventListener("click", async () => {
+  const ids = [...state.selected];
+  if (ids.length === 0) {
+    toast("先勾选要安装的软件");
+    return;
+  }
+  const installedCount = state.statusLoaded ? ids.filter((id) => state.installed[id]).length : 0;
+  const ok = await askConfirm({
+    title: `安装 ${ids.length} 个软件`,
+    sub: installedCount ? `其中 ${installedCount} 个已安装，将按清单设置跳过` : "",
+    body: "安装逐个进行，单个失败不会中断其他软件；完成后会汇总结果。",
+    ok: "开始安装",
+  });
+  if (ok) run("install");
+});
+
+$("uninstall").addEventListener("click", async () => {
   let ids = [...state.selected];
   if (state.statusLoaded) ids = ids.filter((id) => state.installed[id]);
-  if (ids.length === 0) { toast("所选软件里没有已安装项可卸载"); return; }
-  run("uninstall", ids);
+  if (ids.length === 0) {
+    toast("所选软件里没有已安装项可卸载");
+    return;
+  }
+  const ok = await askConfirm({
+    title: `卸载 ${ids.length} 个软件`,
+    sub: "卸载不能撤销",
+    body: "会调用系统卸载程序；个人文件与配置默认保留。确认要卸载这些软件：",
+    ok: "确认卸载",
+    danger: true,
+    items: ids.slice(0, 8).concat(ids.length > 8 ? [`…其余 ${ids.length - 8} 个`] : []),
+  });
+  if (ok) run("uninstall", ids);
 });
 
 /* ---------------- batch run ---------------- */

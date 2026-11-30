@@ -117,7 +117,7 @@ $("#dlBtn").onclick=()=>{
 $("#copyBtn").onclick=()=>{
     if(!RAW) return;
     const names=(RAW.items||[]).slice(0,10).map(i=>i.name).join("、");
-    const txt=`【${RAW.title}】${(RAW.items||[]).length} 款只收免费/开源、免费版就够用的 Mac 工具，比如：${names} 等。完整清单与一键安装见 SwiftInstall。`;
+    const txt=`【${RAW.title}】${(RAW.items||[]).length} 款只收免费/开源、免费版就够用的软件，比如：${names} 等。完整清单与一键安装见 SwiftInstall。`;
     navigator.clipboard.writeText(txt).then(()=>{ const o=$("#out"); o.classList.add("on"); o.textContent="已复制文案（可直接粘贴到小红书/公众号）：\n\n"+txt; });
   };
   load();
