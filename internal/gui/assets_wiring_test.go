@@ -56,6 +56,11 @@ func TestConfirmDialogHandlersAreWired(t *testing.T) {
 		"function renderVerify",
 		"d.failedIds",
 		`$("retryFailed")`,
+		// Focus handling: a dialog that lets Tab wander into the page behind it is
+		// a modal for the eye only.
+		"confirmFocusables",
+		"cfReturnFocus",
+		`e.key === "Tab"`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("app.js is missing %q — the confirmation would not work", want)

@@ -406,10 +406,13 @@ $("checkUpdates").addEventListener("click", async () => {
 /* ---------------- 动手之前的确认 ---------------- */
 
 let cfResolve = null;
+// 打开确认框之前焦点在哪，关闭后要还回去：键盘用户不该被丢到页首。
+let cfReturnFocus = null;
 
 function askConfirm(opts) {
   return new Promise((resolve) => {
     cfResolve = resolve;
+    cfReturnFocus = document.activeElement;
     $("cfTitle").textContent = opts.title;
     $("cfSub").textContent = opts.sub || "";
     const body = $("cfBody");
@@ -436,7 +439,17 @@ function settleConfirm(value) {
   $("confirm").hidden = true;
   const r = cfResolve;
   cfResolve = null;
+  const back = cfReturnFocus;
+  cfReturnFocus = null;
+  if (back && document.contains(back) && typeof back.focus === "function") {
+    back.focus();
+  }
   if (r) r(value);
+}
+
+// confirmFocusables lists what Tab may move between while the dialog is open.
+function confirmFocusables() {
+  return [...$("confirm").querySelectorAll("button:not([disabled]), [href], input:not([disabled])")];
 }
 
 $("cfCancel").addEventListener("click", () => settleConfirm(false));
@@ -445,7 +458,8 @@ $("confirm").addEventListener("click", (e) => {
   if (e.target === $("confirm")) settleConfirm(false);
 });
 
-// 捕获阶段拦截：确认框打开时，Enter/Esc 只作用于它，不再触发背景的列表快捷键。
+// 捕获阶段拦截：确认框打开时，Enter / Esc / Tab 只作用于它。
+// Tab 必须被拦住：模态框里焦点跑到背后的列表上，是视觉上像模态、键盘上不是。
 document.addEventListener(
   "keydown",
   (e) => {
@@ -458,6 +472,15 @@ document.addEventListener(
       e.preventDefault();
       e.stopImmediatePropagation();
       settleConfirm(true);
+    } else if (e.key === "Tab") {
+      const list = confirmFocusables();
+      if (list.length === 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const at = list.indexOf(document.activeElement);
+      const step = e.shiftKey ? -1 : 1;
+      const next = at === -1 ? 0 : (at + step + list.length) % list.length;
+      list[next].focus();
     }
   },
   true
