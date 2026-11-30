@@ -163,3 +163,55 @@ func (m *model) waitProgress() tea.Cmd {
 		return runFinishedMsg(<-done)
 	}
 }
+
+// requestRun opens the confirmation step instead of running immediately. The
+// counts come from state already on screen (selection plus the probed installed
+// flags), so showing the plan costs no extra backend call.
+//
+// It returns nil: confirmation never starts work, it only changes the mode.
+func (m *model) requestRun(action string) tea.Cmd {
+	if m.opts.Backend == nil {
+		m.notice = "未检测到可用的包管理器后端"
+		return nil
+	}
+	if len(m.selectedPackages()) == 0 {
+		m.notice = "未选择任何软件包"
+		return nil
+	}
+	todo, _ := m.confirmCounts(action)
+	if todo == 0 {
+		if action == "uninstall" {
+			m.notice = "所选软件都没有安装，没有可卸载的项"
+		} else {
+			m.notice = "所选软件都已安装，无需重复安装"
+		}
+		return nil
+	}
+	m.pendingAction = action
+	m.mode = modeConfirm
+	m.notice = ""
+	return nil
+}
+
+// confirmCounts splits the selection into "will change" and "will be skipped",
+// in the same terms the confirmation panel shows.
+func (m *model) confirmCounts(action string) (todo, skipped int) {
+	for _, p := range m.packages {
+		if !p.selected {
+			continue
+		}
+		if action == "uninstall" {
+			if p.installed {
+				todo++
+			} else {
+				skipped++
+			}
+			continue
+		}
+		todo++
+		if p.installed {
+			skipped++ // already installed: this run will reinstall it
+		}
+	}
+	return todo, skipped
+}
