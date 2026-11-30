@@ -2,9 +2,11 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
+	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 )
 
@@ -94,17 +96,21 @@ func (e *Engine) Install(ctx context.Context, m *manifest.Manifest) (*Summary, e
 	packages := manifest.Dedupe(m.Packages)
 	start := time.Now()
 	summary := &Summary{Total: len(packages)}
+	logger.Info("开始安装", "total", len(packages), "dryRun", e.opts.DryRun,
+		"skipExisting", e.opts.SkipExisting, "retry", e.opts.RetryCount)
 
 	for i, pkg := range packages {
 		select {
 		case <-ctx.Done():
 			summary.Duration = time.Since(start)
+			logger.Warn("安装被取消", "done", i, "total", len(packages))
 			return summary, ctx.Err()
 		default:
 		}
 
 		result := e.installOne(ctx, pkg)
 		summary.Results = append(summary.Results, result)
+		e.logResult("install", i, len(packages), result)
 
 		switch result.Status {
 		case StatusSuccess:
@@ -123,6 +129,8 @@ func (e *Engine) Install(ctx context.Context, m *manifest.Manifest) (*Summary, e
 	}
 
 	summary.Duration = time.Since(start)
+	logger.Info("安装结束", "total", summary.Total, "ok", summary.Succeeded,
+		"skipped", summary.Skipped, "failed", summary.Failed, "ms", summary.Duration.Milliseconds())
 	return summary, nil
 }
 
@@ -131,17 +139,20 @@ func (e *Engine) Uninstall(ctx context.Context, m *manifest.Manifest) (*Summary,
 	packages := manifest.Dedupe(m.Packages)
 	start := time.Now()
 	summary := &Summary{Total: len(packages)}
+	logger.Info("开始卸载", "total", len(packages), "dryRun", e.opts.DryRun, "retry", e.opts.RetryCount)
 
 	for i, pkg := range packages {
 		select {
 		case <-ctx.Done():
 			summary.Duration = time.Since(start)
+			logger.Warn("卸载被取消", "done", i, "total", len(packages))
 			return summary, ctx.Err()
 		default:
 		}
 
 		result := e.uninstallOne(ctx, pkg)
 		summary.Results = append(summary.Results, result)
+		e.logResult("uninstall", i, len(packages), result)
 
 		switch result.Status {
 		case StatusSuccess:
@@ -158,7 +169,44 @@ func (e *Engine) Uninstall(ctx context.Context, m *manifest.Manifest) (*Summary,
 	}
 
 	summary.Duration = time.Since(start)
+	logger.Info("卸载结束", "total", summary.Total, "ok", summary.Succeeded,
+		"skipped", summary.Skipped, "failed", summary.Failed, "ms", summary.Duration.Milliseconds())
 	return summary, nil
+}
+
+// logResult records what happened to one package, at a level that matches how
+// much the operator needs to care: failures are errors, optional failures are
+// warnings, skips are debug (there are many of them and they are not news).
+//
+// This is the line that answers "it did not work" after the fact: which package,
+// which operation, how long, and the backend's own words.
+func (e *Engine) logResult(op string, index, total int, r Result) {
+	label := "安装"
+	if op == "uninstall" {
+		label = "卸载"
+	}
+	kv := []any{
+		"op", op,
+		"id", r.Package.ID,
+		"status", string(r.Status),
+		"at", fmt.Sprintf("%d/%d", index+1, total),
+		"ms", r.Duration.Milliseconds(),
+	}
+	if r.Package.Kind != "" {
+		kv = append(kv, "kind", r.Package.Kind)
+	}
+	switch r.Status {
+	case StatusFailed:
+		kv = append(kv, "error", r.Error)
+		logger.Error(label+"失败", kv...)
+	case StatusOptionalFailed:
+		kv = append(kv, "error", r.Error)
+		logger.Warn(label+"失败（可选项，不计入失败数）", kv...)
+	case StatusSkipped:
+		logger.Debug(label+"跳过", kv...)
+	default:
+		logger.Debug(label+"成功", kv...)
+	}
 }
 
 // installOne handles a single package: skip-existing check, dry-run, and retry loop.
@@ -170,6 +218,7 @@ func (e *Engine) installOne(ctx context.Context, pkg manifest.Package) Result {
 	if e.opts.SkipExisting && !e.opts.DryRun {
 		installed, err := be.IsInstalled(ctx, pkg.ID)
 		if err == nil && installed {
+			logger.Debug("已安装，跳过", "id", pkg.ID)
 			return Result{
 				Package:  pkg,
 				Status:   StatusSkipped,
@@ -180,6 +229,7 @@ func (e *Engine) installOne(ctx context.Context, pkg manifest.Package) Result {
 
 	// Dry run: report success without doing anything
 	if e.opts.DryRun {
+		logger.Debug("试运行", "id", pkg.ID)
 		return Result{
 			Package:  pkg,
 			Status:   StatusSuccess,
@@ -283,6 +333,9 @@ func (e *Engine) retry(ctx context.Context, fn func() error) error {
 		if lastErr == nil {
 			return nil
 		}
+		// Each failed attempt is recorded: "failed after 3 tries" is only
+		// diagnosable if the individual tries are in the log.
+		logger.Debug("尝试失败", "attempt", attempt+1, "of", maxAttempts, "error", lastErr)
 
 		// Check context between retries
 		select {
