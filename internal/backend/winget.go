@@ -75,8 +75,9 @@ func (w *WingetBackend) Detect() error {
 		// Try common locations as fallback
 		path, err = lookPath("winget")
 		if err != nil {
-			return fmt.Errorf("winget is not installed or not in PATH.\n" +
-				"Please install it from: https://aka.ms/getwinget")
+			// One line on purpose: callers print this inside an aligned
+			// key/value row, and a second line would break the column.
+			return fmt.Errorf("没有找到 winget；Win11 与多数 Win10 已内置，缺失时可从 https://aka.ms/getwinget 安装")
 		}
 	}
 	w.execPath = path

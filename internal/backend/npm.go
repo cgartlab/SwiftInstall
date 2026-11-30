@@ -74,7 +74,7 @@ func (n *NpmBackend) InstalledSet(ctx context.Context) (map[string]bool, error) 
 		} `json:"dependencies"`
 	}
 	if err := json.Unmarshal(out, &res); err != nil {
-		return nil, fmt.Errorf("parse npm ls: %w", err)
+		return nil, fmt.Errorf("解析 npm 列表失败: %w", err)
 	}
 	set := make(map[string]bool, len(res.Dependencies))
 	for name := range res.Dependencies {
@@ -122,11 +122,11 @@ func (n *NpmBackend) Search(ctx context.Context, query string) ([]SearchHit, err
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("npm search: %w", err)
+		return nil, fmt.Errorf("npm 搜索失败: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("npm search: HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("npm 搜索失败：HTTP %d", resp.StatusCode)
 	}
 	var res struct {
 		Objects []struct {
@@ -137,7 +137,7 @@ func (n *NpmBackend) Search(ctx context.Context, query string) ([]SearchHit, err
 		} `json:"objects"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
-		return nil, fmt.Errorf("parse npm search: %w", err)
+		return nil, fmt.Errorf("解析 npm 搜索结果失败: %w", err)
 	}
 	hits := make([]SearchHit, 0, len(res.Objects))
 	for _, o := range res.Objects {
@@ -160,7 +160,7 @@ func (n *NpmBackend) run(ctx context.Context, args ...string) (*Output, error) {
 	}
 	if exitErr, ok := err.(*exec.ExitError); ok {
 		out.ExitCode = exitErr.ExitCode()
-		return out, fmt.Errorf("npm exited with code %d: %s", out.ExitCode, strings.TrimSpace(stderr.String()))
+		return out, fmt.Errorf("npm 执行失败（退出码 %d）: %s", out.ExitCode, strings.TrimSpace(stderr.String()))
 	}
-	return out, fmt.Errorf("execute npm: %w", err)
+	return out, fmt.Errorf("执行 npm 失败: %w", err)
 }

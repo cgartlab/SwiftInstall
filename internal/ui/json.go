@@ -125,7 +125,7 @@ func (j *JSONRenderer) Summary(summary *engine.Summary) {
 func (j *JSONRenderer) emit(v any) {
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error: failed to marshal JSON: %v\n", err)
+		fmt.Fprintf(os.Stderr, "输出 JSON 失败: %v\n", err)
 		return
 	}
 	fmt.Println(string(data))

@@ -21,12 +21,12 @@ import (
 // Duplicate package IDs are collapsed, keeping the first occurrence.
 func ParseManifest(path string) (*Manifest, error) {
 	if path == "" {
-		return nil, fmt.Errorf("manifest path is required")
+		return nil, fmt.Errorf("未指定清单文件路径")
 	}
 
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read manifest: %w", err)
+		return nil, fmt.Errorf("读取清单失败: %w", err)
 	}
 
 	ext := strings.ToLower(filepath.Ext(path))
@@ -91,7 +91,7 @@ func parseYAML(data []byte) (*Manifest, error) {
 	// Use a flexible raw structure that accepts both formats
 	var raw map[string]interface{}
 	if err := yaml.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("parse YAML: %w", err)
+		return nil, fmt.Errorf("解析 YAML 失败: %w", err)
 	}
 
 	m := &Manifest{Packages: []Package{}}
@@ -130,7 +130,7 @@ func parseYAML(data []byte) (*Manifest, error) {
 		pkgBytes, _ := yaml.Marshal(pkgs)
 		var packages []Package
 		if err := yaml.Unmarshal(pkgBytes, &packages); err != nil {
-			return nil, fmt.Errorf("parse packages: %w", err)
+			return nil, fmt.Errorf("解析软件列表失败: %w", err)
 		}
 		for i := range packages {
 			packages[i].ID = strings.TrimSpace(packages[i].ID)
