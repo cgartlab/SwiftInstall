@@ -411,3 +411,12 @@ html, body {
   border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 2px 7px; background: var(--panel-2); }
 .kbd-list span { margin-left: 4px; }
 .empty-sub { font-size: 12.5px; color: var(--muted); margin: 6px auto 0; max-width: 420px; line-height: 1.6; }
+
+/* 确认弹层：安装/卸载前的最后一道门，复用面板样式，只补列表与底部按钮 */
+.panel.confirm { width: min(460px, calc(100vw - 40px)); }
+.cf-body { font-size: 13px; color: var(--muted); line-height: 1.7; margin: 0; }
+.cf-list { list-style: none; margin: 10px 0 0; padding: 0; max-height: 180px; overflow-y: auto;
+  font-size: 12px; color: var(--ink); }
+.cf-list li { padding: 3px 0; border-bottom: 1px solid var(--line-2); }
+.cf-list li:last-child { border-bottom: none; }
+.cf-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }

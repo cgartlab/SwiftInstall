@@ -384,3 +384,51 @@ func TestInstall_DeduplicatesPackages(t *testing.T) {
 		t.Errorf("installCalls = %v, want %v", fb.installCalls, want)
 	}
 }
+
+// TestRebootRequiredIsNotAFailure locks in the classification that is easiest to
+// get wrong: a package that installed and needs a restart must not be counted as
+// failed, and must not be retried (trying again fails identically).
+func TestRebootRequiredIsNotAFailure(t *testing.T) {
+	fb := newFakeBackend()
+	fb.installErrs = []error{&backend.RebootRequiredError{Code: 3010, Detail: "安装已完成，需要重启才能生效"}}
+
+	eng := New(fb, Options{RetryCount: 3, RetryDelay: 0})
+	m := &manifest.Manifest{Packages: []manifest.Package{{ID: "needs-restart"}}}
+	summary, err := eng.Install(context.Background(), m)
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if summary.NeedsReboot != 1 {
+		t.Errorf("NeedsReboot = %d, want 1", summary.NeedsReboot)
+	}
+	if summary.Failed != 0 {
+		t.Errorf("Failed = %d, want 0 (a restart is not a failure)", summary.Failed)
+	}
+	if summary.Succeeded != 0 {
+		t.Errorf("Succeeded = %d, want 0 (not usable until the restart)", summary.Succeeded)
+	}
+	if len(fb.installCalls) != 1 {
+		t.Errorf("install attempted %d times, want 1 (reboot must not be retried)", len(fb.installCalls))
+	}
+	if r := summary.Results[0]; r.Status != StatusNeedsReboot || r.Error == "" {
+		t.Errorf("result = %+v, want status %q with a message", r, StatusNeedsReboot)
+	}
+}
+
+// TestFailedIDsExcludesRebootAndOptional keeps "retry only what failed" from
+// re-running packages that cannot improve by being retried.
+func TestFailedIDsExcludesRebootAndOptional(t *testing.T) {
+	s := &Summary{Results: []Result{
+		{Package: manifest.Package{ID: "a"}, Status: StatusFailed},
+		{Package: manifest.Package{ID: "b"}, Status: StatusNeedsReboot},
+		{Package: manifest.Package{ID: "c"}, Status: StatusOptionalFailed},
+		{Package: manifest.Package{ID: "d"}, Status: StatusSuccess},
+	}}
+	ids := s.FailedIDs()
+	if len(ids) != 1 || ids[0] != "a" {
+		t.Errorf("FailedIDs = %v, want [a]", ids)
+	}
+	if got := (*Summary)(nil).FailedIDs(); got != nil {
+		t.Errorf("FailedIDs on nil = %v", got)
+	}
+}

@@ -2,13 +2,73 @@ package cli
 
 import (
 	"fmt"
+	"os"
+	"strings"
+
+	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/spf13/cobra"
 )
 
 // Execute is the main entry point for the CLI.
 func Execute(version, commit, date string) error {
+	logger.BuildVersion = version
 	rootCmd := newRootCmd(version, commit, date)
-	return rootCmd.Execute()
+	err := rootCmd.Execute()
+	if err != nil {
+		// The one line that makes a failed run findable in the log after the
+		// terminal has scrolled away.
+		logger.Error("命令失败", "error", err)
+	}
+	logger.Close()
+	return err
+}
+
+// startLogging opens the run's log file. A failure here never stops the command:
+// the tool still does its job, it just cannot be diagnosed as easily, and it
+// says so once.
+func startLogging(cmd *cobra.Command, args []string) {
+	verbose, _ := cmd.Flags().GetBool("verbose")
+	level := logger.LevelInfo
+	if verbose {
+		level = logger.LevelDebug
+	}
+	switch strings.ToLower(os.Getenv("SIS_LOG_LEVEL")) {
+	case "debug":
+		level = logger.LevelDebug
+	case "info":
+		level = logger.LevelInfo
+	case "warn":
+		level = logger.LevelWarn
+	case "error":
+		level = logger.LevelError
+	case "off", "none":
+		return
+	}
+	// `sis logs` exists to read the log; logging itself would push the lines the
+	// user came to read off the tail.
+	if cmd.Name() == "logs" {
+		return
+	}
+
+	cfg := logger.Config{
+		Path:    os.Getenv("SIS_LOG_FILE"),
+		Level:   level,
+		Console: verbose,
+		JSON:    os.Getenv("SIS_LOG_JSON") == "1",
+	}
+	if err := logger.Init(cfg); err != nil {
+		// Say it on stderr but keep going; the command itself is unaffected.
+		if verbose {
+			fmt.Fprintf(cmd.ErrOrStderr(), "提示：日志未能写入（%v），本次运行不影响功能\n", err)
+		}
+		return
+	}
+	cwd, _ := os.Getwd()
+	argv := os.Args
+	if len(argv) > 0 {
+		argv = argv[1:]
+	}
+	logger.Info("执行命令", "cmd", cmd.CommandPath(), "argv", strings.Join(argv, " "), "cwd", cwd)
 }
 
 func newRootCmd(version, commit, date string) *cobra.Command {
@@ -21,13 +81,16 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 内置国内镜像加速和代理支持，开箱即用。
 
 常用命令:
-  sis gui              图形界面：浏览器窗口中浏览、勾选、一键安装/卸载
+  sis app              桌面窗口：原生窗口内浏览、勾选、一键安装/卸载
+  sis web              浏览器界面（同一套页面，适合 WSL / 服务器 / 局域网预览）
   sis tui              交互式终端界面：浏览清单、勾选、批量安装/卸载
-  sis search <词>      在当前后端的软件仓库中搜索软件包
+  sis audit            体检本机已装软件，给出免费/开源平替建议
   sis install          从清单批量安装软件
   sis uninstall        从清单批量卸载软件
   sis list             查看清单中的软件列表
   sis status           检查各软件的安装状态
+  sis doctor           环境自检（含日志位置与本次运行的错误数）
+  sis logs             查看日志，或打包一份用于反馈
 
 使用 "sis <command> --help" 查看各命令的详细用法。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -43,10 +106,11 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 		f, _ := c.Flags().GetString("format")
 		switch f {
 		case "", "table", "json", "silent":
-			return nil
 		default:
 			return fmt.Errorf("无效的 --format %q（可选 table | json | silent）", f)
 		}
+		startLogging(c, args)
+		return nil
 	}
 
 	// Global flags
@@ -54,6 +118,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd.PersistentFlags().StringP("file", "f", "", "清单文件路径 (默认自动查找 sis.yaml / software_list.txt)")
 	cmd.PersistentFlags().String("format", "table", "输出格式: table, json, silent")
 	cmd.PersistentFlags().Bool("no-color", false, "禁用彩色输出")
+	cmd.PersistentFlags().BoolP("verbose", "v", false, "在终端显示详细日志（同时写入日志文件）")
 
 	// Register subcommands
 	cmd.AddCommand(newAppCmd())
@@ -66,6 +131,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd.AddCommand(newToollistCmd())
 	cmd.AddCommand(newExplainCmd())
 	cmd.AddCommand(newDoctorCmd())
+	cmd.AddCommand(newLogsCmd())
 	cmd.AddCommand(newPresetCmd())
 	cmd.AddCommand(newMirrorCmd())
 	cmd.AddCommand(newLLMCmd())

@@ -7,6 +7,7 @@ import (
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
+	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/spf13/cobra"
 )
@@ -15,39 +16,35 @@ func newUninstallCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "uninstall",
 		Args:  cobra.NoArgs,
-		Short: "从清单文件批量卸载软件",
-		Long: `根据清单文件批量卸载已安装的软件包。
+		Short: "按清单卸载软件（先给计划，需确认）",
+		Long: `根据清单批量卸载已安装的软件。
 
-未安装的软件会自动跳过。需要 --yes 确认才会执行卸载。
+卸载不能撤销，所以会先给出计划：将卸载哪些、哪些没装会跳过，
+然后要求你输入「卸载」二字确认。未安装的软件不会报错，只记为跳过。
 
-示例:
-  sis uninstall -f apps.yaml --yes     确认卸载
-  sis uninstall --dry-run              仅预览，不实际卸载`,
+脚本里请显式加 --yes；没有 --yes 且不在终端里运行时，命令会直接拒绝执行。`,
+		Example: `  sis uninstall --dry-run          只看卸载计划
+  sis uninstall                    在终端里确认后卸载（需输入「卸载」）
+  sis uninstall --yes              脚本用：不再询问`,
 		RunE: runUninstall,
 	}
 
-	cmd.Flags().BoolP("dry-run", "n", false, "仅预览卸载计划，不实际执行")
-	cmd.Flags().Bool("yes", false, "确认执行卸载（必须指定）")
+	cmd.Flags().BoolP("dry-run", "n", false, "只显示卸载计划，不实际执行")
+	cmd.Flags().BoolP("yes", "y", false, "跳过确认，直接执行（脚本用）")
 
 	return cmd
 }
 
 func runUninstall(cmd *cobra.Command, args []string) error {
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
-	confirmed, _ := cmd.Flags().GetBool("yes")
+	yes, _ := cmd.Flags().GetBool("yes")
 
-	if !dryRun && !confirmed {
-		return fmt.Errorf("卸载操作需要 --yes 确认\n\n" +
-			"使用 --dry-run 先预览卸载计划，确认后再加 --yes 执行")
-	}
-
-	// Resolve manifest (--preset > --file > auto-discovery)
 	manifestPath, err := manifestPathFrom(cmd)
 	if err != nil {
 		return err
 	}
 
-	m, err := manifest.ParseManifest(manifestPath)
+	m, err := loadManifest(manifestPath)
 	if err != nil {
 		return fmt.Errorf("解析清单文件失败: %w", err)
 	}
@@ -55,7 +52,6 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("清单文件校验失败: %w", err)
 	}
 
-	// Select and detect the backend for this OS.
 	be, err := backend.ForCurrentOS()
 	if err != nil {
 		return err
@@ -64,29 +60,64 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	opts := engine.Options{DryRun: dryRun}
 	renderer := newRenderer(cmd)
+	eng := newEngine(be, engine.Options{DryRun: dryRun})
+
+	ctx := context.Background()
+	plan, err := eng.BuildPlan(ctx, m, "uninstall")
+	if err != nil {
+		return err
+	}
+	plan.Source = manifestPath
+	renderer.Plan(plan)
+
+	format, _ := cmd.Flags().GetString("format")
+	quiet := format == "json" || format == "silent"
 
 	if dryRun {
-		fmt.Fprintf(os.Stderr, "  ⚡ DRY-RUN 模式 — 不会实际卸载任何软件\n")
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "  试运行：以上只是计划，没有卸载任何软件。去掉 --dry-run 即按此执行。")
+		}
+		logger.Info("试运行结束", "op", "uninstall", "todo", plan.ToDo(), "skipped", plan.Skipped())
+		return nil
 	}
 
-	eng := newEngine(be, opts)
-	renderer.Header(len(m.Packages), manifestPath, "Uninstalling")
+	if plan.ToDo() == 0 {
+		if !quiet {
+			fmt.Fprintf(os.Stderr, "  没有需要卸载的软件：清单里 %d 项都没安装。\n", plan.Total())
+		}
+		return nil
+	}
 
+	if !yes {
+		switch askWord(fmt.Sprintf("  卸载不可撤销，将移除 %d 个软件。输入「卸载」确认：", plan.ToDo()), "卸载") {
+		case consentNo:
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "  已取消，没有卸载任何软件。")
+			}
+			logger.Info("用户取消卸载", "todo", plan.ToDo())
+			return nil
+		case consentUnavailable:
+			// No terminal to type into: refuse rather than guess. Removing
+			// software on an unattended machine without an explicit flag is
+			// exactly the accident this check exists for.
+			return fmt.Errorf("非交互环境下卸载需要 --yes\n\n先用 --dry-run 查看计划，确认无误后加 --yes 执行")
+		}
+	}
+
+	renderer.Header(plan.ToDo(), manifestPath, "正在卸载")
 	eng.OnProgress(func(index int, total int, result engine.Result) {
 		renderer.Progress(index, total, result.Package, result)
 	})
 
-	summary, err := eng.Uninstall(context.Background(), m)
+	summary, err := eng.Uninstall(ctx, m)
 	if err != nil {
 		return err
 	}
-
 	renderer.Summary(summary)
 
 	if summary.Failed > 0 {
-		return fmt.Errorf("%d 个软件包卸载失败", summary.Failed)
+		return fmt.Errorf("%d 个软件包卸载失败（可用 `sis logs` 查看原因）", summary.Failed)
 	}
 	return nil
 }

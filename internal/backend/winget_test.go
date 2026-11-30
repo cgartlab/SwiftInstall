@@ -304,3 +304,341 @@ func TestWingetRunNonZeroWrapsStderrAndExitCode(t *testing.T) {
 		t.Fatalf("error %q should carry trimmed stderr", err.Error())
 	}
 }
+
+// wingetTable renders a `winget list` style table the way winget does: every
+// column padded to the widest cell and separated by at least two spaces, with a
+// dashed rule under the header. Building fixtures this way keeps the tests about
+// the parser rather than about hand-counted spaces.
+func wingetTable(header []string, rows [][]string) string {
+	widths := make([]int, len(header))
+	measure := func(cells []string) {
+		for i, c := range cells {
+			if i < len(widths) && len(c) > widths[i] {
+				widths[i] = len(c)
+			}
+		}
+	}
+	measure(header)
+	for _, row := range rows {
+		measure(row)
+	}
+
+	var b strings.Builder
+	write := func(cells []string) {
+		for i, c := range cells {
+			b.WriteString(c)
+			if i < len(cells)-1 {
+				b.WriteString(strings.Repeat(" ", widths[i]-len(c)+2))
+			}
+		}
+		b.WriteString("\r\n")
+	}
+	write(header)
+	for i := range widths {
+		if i > 0 {
+			b.WriteString("  ")
+		}
+		b.WriteString(strings.Repeat("-", widths[i]))
+	}
+	b.WriteString("\r\n")
+	for _, row := range rows {
+		write(row)
+	}
+	return b.String()
+}
+
+// assertWingetSet compares an InstalledSet against the exact expected keys,
+// including the lower-case mirrors.
+func assertWingetSet(t *testing.T, got, want map[string]bool) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("set has %d keys, want %d\ngot:  %v\nwant: %v", len(got), len(want), got, want)
+	}
+	for k := range want {
+		if !got[k] {
+			t.Fatalf("set missing %q\ngot: %v", k, got)
+		}
+	}
+}
+
+// TestWingetInstalledSetEnglishTable covers the English header
+// ("Name / Id / Version / Available / Source"), a Name column containing single
+// spaces, and the single-call contract.
+func TestWingetInstalledSetEnglishTable(t *testing.T) {
+	stdout := wingetTable(
+		[]string{"Name", "Id", "Version", "Available", "Source"},
+		[][]string{
+			{"7-Zip 26.03 (x64 edition)", "7zip.7zip", "26.03.00.0", "26.06", "winget"},
+			{"Git", "Git.Git", "2.45.1", "", "winget"},
+			{"Microsoft Visual Studio Code", "Microsoft.VisualStudioCode", "1.90.0", "1.91.1", "winget"},
+		},
+	)
+
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK(stdout)
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v", err)
+	}
+
+	assertWingetSet(t, set, map[string]bool{
+		"7zip.7zip":                  true, // already lower-case: one key only
+		"Git.Git":                    true,
+		"git.git":                    true,
+		"Microsoft.VisualStudioCode": true,
+		"microsoft.visualstudiocode": true,
+	})
+	if !set["Microsoft.VisualStudioCode"] {
+		t.Fatal("Name column with spaces must not shift the Id column")
+	}
+
+	if len(calls) != 1 {
+		t.Fatalf("winget calls = %d, want exactly 1 (one bulk listing)", len(calls))
+	}
+	want := "list --accept-source-agreements --disable-interactivity"
+	if got := strings.Join(calls[0].Args, " "); got != want {
+		t.Fatalf("args = %q, want %q", got, want)
+	}
+}
+
+// TestWingetInstalledSetChineseHeader covers the localized header
+// ("名称 / ID / 版本 / 可用 / 源") on Chinese Windows, where the Id label is
+// upper-case and the column labels are not ASCII.
+func TestWingetInstalledSetChineseHeader(t *testing.T) {
+	stdout := wingetTable(
+		[]string{"名称", "ID", "版本", "可用", "源"},
+		[][]string{
+			{"7-Zip 26.03 (x64 edition)", "7zip.7zip", "26.03.00.0", "26.06", "winget"},
+			{"适用于 Linux 的 Windows 子系统", "Microsoft.WSL", "2.3.11.0", "", "winget"},
+			{"雨世界", "ARP\\Machine\\X64\\Steam App 312520", "Unknown", "", ""},
+		},
+	)
+
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK(stdout)
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v", err)
+	}
+
+	assertWingetSet(t, set, map[string]bool{
+		"7zip.7zip":                           true,
+		"Microsoft.WSL":                       true,
+		"microsoft.wsl":                       true,
+		"ARP\\Machine\\X64\\Steam App 312520": true,
+		"arp\\machine\\x64\\steam app 312520": true,
+	})
+	if len(calls) != 1 {
+		t.Fatalf("winget calls = %d, want exactly 1", len(calls))
+	}
+}
+
+// TestWingetInstalledSetNameWithDoubleSpaces documents a KNOWN limitation of
+// parsing winget's table as text: columns are separated by two or more spaces, so
+// a Name that itself contains two consecutive spaces shifts the Id column. Real
+// listings do not contain such names (248 rows checked), and the alternative —
+// slicing rows at byte offsets measured on the header — is worse: winget pads by
+// display width, so the CJK header "名称" (4 columns, 6 bytes) offsets every row
+// by two bytes. We record the behaviour here WITHOUT pretending to solve it, so a
+// future fix is a conscious decision.
+func TestWingetInstalledSetNameWithDoubleSpaces(t *testing.T) {
+	stdout := wingetTable(
+		[]string{"Name", "Id", "Version"},
+		[][]string{
+			{"Adobe  Premiere Pro", "Adobe.PremierePro", "23.6"},
+			{"Git", "Git.Git", "2.45.1"},
+		},
+	)
+
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK(stdout)
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v", err)
+	}
+	// The single-space row is parsed exactly; the double-space row is shifted by
+	// one cell, so its real id is missed and the shifted fragment is recorded as a
+	// junk key. Junk keys are harmless (no manifest uses "Premiere Pro" as an id),
+	// but a real id is lost — that is the limitation being documented.
+	if !set["Git.Git"] {
+		t.Fatal("set missing Git.Git")
+	}
+	if set["Adobe.PremierePro"] {
+		t.Fatal("double-space Name parsed correctly; the limitation is gone — update this test")
+	}
+	if !set["Premiere Pro"] {
+		t.Fatal("expected the shifted fragment to be recorded as a junk key")
+	}
+}
+
+// TestWingetInstalledSetOverflowedName covers a real winget 1.29.380 quirk: a Name
+// one character too wide for its column is printed without padding, so the single
+// space before the Id merges Name and Id into one cell and the Id column then holds
+// the Version. The Id must be recovered from the tail of the merged cell, and the
+// version must never be stored as an id.
+func TestWingetInstalledSetOverflowedName(t *testing.T) {
+	// Verbatim rows from `winget list` on this machine (columns are real widths).
+	const stdout = "名称                                                                               ID                                                                                      版本               可用          源\r\n" +
+		"----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\r\n" +
+		"Microsoft Visual C++ 2008 Redistributable - x64 9.0.30729.17                       ARP\\Machine\\X64\\{8220EEFE-38CD-377E-8595-13398D740ACE}                                  9.0.30729                        \r\n" +
+		"Microsoft Visual C++ 2008 Redistributable - x64 9.0.30729.6161 Microsoft.VCRedist.2008.x64                                                             9.0.30729.6161                   winget\r\n"
+
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK(stdout)
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v", err)
+	}
+
+	if !set["Microsoft.VCRedist.2008.x64"] {
+		t.Fatal("overflowed row: Id was not recovered from the merged Name+Id cell")
+	}
+	if !set["ARP\\Machine\\X64\\{8220EEFE-38CD-377E-8595-13398D740ACE}"] {
+		t.Fatal("normal ARP row was not parsed")
+	}
+	for _, junk := range []string{"9.0.30729.6161", "9.0.30729", "winget", "ID"} {
+		if set[junk] {
+			t.Fatalf("set contains non-id %q", junk)
+		}
+	}
+}
+
+// TestWingetInstalledSetHeaderOnly covers a listing that parses to zero rows: the
+// header and its rule alone must yield an empty set, not a bogus entry.
+func TestWingetInstalledSetHeaderOnly(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK(wingetTable([]string{"Name", "Id", "Version"}, nil))
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v, want nil for an empty listing", err)
+	}
+	if len(set) != 0 {
+		t.Fatalf("set = %v, want empty", set)
+	}
+}
+
+// TestWingetInstalledSetEmptyOutput covers an exit-0 run that printed nothing.
+func TestWingetInstalledSetEmptyOutput(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK("")
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v, want nil", err)
+	}
+	if len(set) != 0 {
+		t.Fatalf("set = %v, want empty", set)
+	}
+}
+
+// TestWingetInstalledSetNoPackageMessage covers the exit-0 variant of winget's
+// "nothing installed" message: it is prose, not a table row.
+func TestWingetInstalledSetNoPackageMessage(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetOK("No installed package found matching input criteria.\r\n")
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v, want nil", err)
+	}
+	if len(set) != 0 {
+		t.Fatalf("set = %v, want empty", set)
+	}
+}
+
+// TestWingetInstalledSetNonZeroEnglishNoMatch: a non-zero exit whose stderr is
+// winget's English "no installed package found" means an empty machine, not a
+// failure.
+func TestWingetInstalledSetNonZeroEnglishNoMatch(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetExit(0x8A15002B, "No installed package found matching input criteria.")
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v, want nil (no packages is not a failure)", err)
+	}
+	if len(set) != 0 {
+		t.Fatalf("set = %v, want empty", set)
+	}
+}
+
+// TestWingetInstalledSetNonZeroLocalizedNoMatch covers Chinese Windows, where the
+// message is localized and only the exit code identifies the empty result.
+func TestWingetInstalledSetNonZeroLocalizedNoMatch(t *testing.T) {
+	const msg = "找不到与输入条件匹配的已安装程序包。\r\n"
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return &Output{ExitCode: 0x8A150014, Stdout: msg},
+			&wingetExitError{ExitCode: 0x8A150014}
+	}))
+
+	set, err := w.InstalledSet(context.Background())
+	if err != nil {
+		t.Fatalf("InstalledSet() error = %v, want nil for the localized empty result", err)
+	}
+	if len(set) != 0 {
+		t.Fatalf("set = %v, want empty", set)
+	}
+}
+
+// TestWingetInstalledSetGenuineFailure: any other non-zero exit is a real failure
+// and must be surfaced so callers can fall back to per-package probing.
+func TestWingetInstalledSetGenuineFailure(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return wingetExit(0x8A150001, "0x8a150001: Unable to open the source; try again.")
+	}))
+
+	if _, err := w.InstalledSet(context.Background()); err == nil {
+		t.Fatal("InstalledSet() error = nil, want the genuine failure surfaced")
+	}
+}
+
+// TestWingetInstalledSetSpawnFailure covers winget failing to start at all.
+func TestWingetInstalledSetSpawnFailure(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
+		return nil, errors.New("fork/exec: permission denied")
+	}))
+
+	if _, err := w.InstalledSet(context.Background()); err == nil {
+		t.Fatal("InstalledSet() error = nil, want a spawn failure surfaced")
+	}
+}
+
+// TestWingetInstalledSetNotReady mirrors TestWingetNotReady for the bulk path.
+func TestWingetInstalledSetNotReady(t *testing.T) {
+	if _, err := NewWingetBackend().InstalledSet(context.Background()); err == nil {
+		t.Fatal("InstalledSet() before Detect() = nil error, want error")
+	}
+}
+
+// TestWingetInstalledSetSatisfiesInterface pins the optional capability that
+// internal/cli/status.go type-asserts, so the fast path cannot silently vanish.
+func TestWingetInstalledSetSatisfiesInterface(t *testing.T) {
+	var be Backend = NewWingetBackend()
+	if _, ok := be.(InstalledSetProvider); !ok {
+		t.Fatal("*WingetBackend does not implement backend.InstalledSetProvider")
+	}
+}

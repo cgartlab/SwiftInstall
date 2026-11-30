@@ -11,6 +11,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/audit"
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/llm"
+	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
 	"github.com/spf13/cobra"
 )
@@ -116,6 +117,22 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		fmt.Printf("  AI / LLM        ✓ 已配置（%s）\n", cfg.Model)
 	} else {
 		fmt.Printf("  AI / LLM        ○ 未配置（`sis llm set` 可启用 AI 补全）\n")
+	}
+	// Where to look when something goes wrong, and whether this run already had
+	// trouble. A user who reports "it didn't work" can be asked for this file.
+	if logger.Enabled() {
+		errs, warns := logger.Counts()
+		state := "本次运行没有错误"
+		if errs > 0 {
+			state = fmt.Sprintf("本次运行 %d 条错误、%d 条警告", errs, warns)
+		} else if warns > 0 {
+			state = fmt.Sprintf("本次运行 %d 条警告", warns)
+		}
+		fmt.Printf("  运行日志        ✓ %s\n", state)
+		fmt.Printf("    位置 %s\n", logger.Path())
+		fmt.Printf("    出问题可运行 `sis logs --bundle` 打包一份用于反馈。\n")
+	} else {
+		fmt.Printf("  运行日志        ! 未启用（日志写入失败，功能不受影响）\n")
 	}
 	fmt.Println()
 	return nil

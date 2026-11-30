@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -33,7 +34,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	m, err := manifest.ParseManifest(manifestPath)
+	m, err := loadManifest(manifestPath)
 	if err != nil {
 		return fmt.Errorf("解析清单文件失败: %w", err)
 	}
@@ -58,7 +59,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 	}
 
 	if !silent && format != "json" {
-		fmt.Fprintf(os.Stderr, "\nChecking status of %d packages from %s\n\n", len(m.Packages), manifestPath)
+		fmt.Fprintf(os.Stderr, "\n  检查状态 · %s · 共 %d 项\n\n", manifestPath, len(m.Packages))
 	}
 
 	var results []pkgStatus
@@ -79,7 +80,11 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		var isInstalled bool
 		var err error
 		if bulkSet != nil {
-			isInstalled = bulkSet[pkg.ID]
+			// Package managers treat IDs case-insensitively (winget reports
+			// `Calibre.Calibre` for a manifest's `Calibre.Calibre`), so a
+			// case-sensitive lookup would call an installed package missing —
+			// and a later uninstall would then skip it.
+			isInstalled = bulkSet[pkg.ID] || bulkSet[strings.ToLower(pkg.ID)]
 		} else {
 			isInstalled, err = be.IsInstalled(context.Background(), pkg.ID)
 		}
@@ -97,9 +102,11 @@ func runStatus(cmd *cobra.Command, args []string) error {
 
 		// Display progress
 		if !silent && format != "json" {
+			// Same marks the install progress uses, so the two views read alike.
+			// "Not installed" is neutral information, not an error, hence ○.
 			icon := "\033[32m✓\033[0m"
 			if !isInstalled {
-				icon = "\033[31m✗\033[0m"
+				icon = "\033[2m○\033[0m"
 			}
 			if err != nil {
 				icon = "\033[33m?\033[0m"
@@ -109,9 +116,9 @@ func runStatus(cmd *cobra.Command, args []string) error {
 				case err != nil:
 					icon = "?"
 				case isInstalled:
-					icon = "+"
+					icon = "✓"
 				default:
-					icon = "-"
+					icon = "○"
 				}
 			}
 			fmt.Fprintf(os.Stderr, "  [%d/%d] %s %s\n", i+1, len(m.Packages), icon, pkg.ID)
@@ -147,7 +154,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 			red = ""
 			reset = ""
 		}
-		fmt.Fprintf(os.Stderr, "\n  %s%d installed%s, %s%d missing%s\n\n",
+		fmt.Fprintf(os.Stderr, "\n  已安装 %s%d%s 项 · 未安装 %s%d%s 项\n\n",
 			green, installed, reset, red, missing, reset)
 	}
 

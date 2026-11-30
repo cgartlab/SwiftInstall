@@ -82,6 +82,21 @@
     </footer>
   </div>
 
+  <div id="confirm" class="overlay" hidden>
+    <div class="panel confirm" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title" id="cfTitle">确认</div>
+          <div class="panel-sub" id="cfSub"></div>
+        </div>
+      </div>
+      <p class="cf-body" id="cfBody"></p>
+      <div class="panel-foot cf-foot">
+        <button class="btn ghost" id="cfCancel">取消</button>
+        <button class="btn primary" id="cfOk">确认</button>
+      </div>
+    </div>
+  </div>
   <div id="overlay" class="overlay" hidden>
     <div class="panel" role="dialog" aria-modal="true">
       <div class="panel-head">

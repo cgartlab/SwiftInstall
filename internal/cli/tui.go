@@ -49,7 +49,7 @@ func runTUI(cmd *cobra.Command, args []string) error {
 	}
 
 	// Parse and validate.
-	m, err := manifest.ParseManifest(manifestPath)
+	m, err := loadManifest(manifestPath)
 	if err != nil {
 		return fmt.Errorf("解析清单文件失败: %w", err)
 	}
