@@ -304,7 +304,8 @@ func (w *WingetBackend) Install(ctx context.Context, id string, opts InstallOpti
 		args = append(args, "--proxy", opts.Proxy)
 	}
 
-	return w.run(ctx, args...)
+	out, err := w.run(ctx, args...)
+	return out, classifyWinget(out, err)
 }
 
 // Uninstall removes a package using `winget uninstall --id <id> --exact --silent`.
@@ -317,7 +318,36 @@ func (w *WingetBackend) Uninstall(ctx context.Context, id string) (*Output, erro
 		"uninstall", "--id", id, "--exact", "--silent",
 	}
 
-	return w.run(ctx, args...)
+	out, err := w.run(ctx, args...)
+	return out, classifyWinget(out, err)
+}
+
+// classifyWinget turns a raw winget exit into the product's vocabulary: a
+// restart is reported as a restart, and a known code says what to do about it.
+// Anything unrecognised keeps winget's own words.
+func classifyWinget(out *Output, err error) error {
+	if err == nil {
+		return nil
+	}
+	var exitErr *wingetExitError
+	code := -1
+	text := ""
+	if errors.As(err, &exitErr) {
+		code = exitErr.ExitCode
+		text = exitErr.Stderr
+	} else if out != nil && out.ExitCode != 0 {
+		code = out.ExitCode
+	}
+	if out != nil {
+		if text == "" {
+			text = out.Stderr
+		}
+		text += "\n" + out.Stdout
+	}
+	if code >= 0 {
+		return wrapExit(code, text)
+	}
+	return err
 }
 
 // run executes a winget command and captures output.

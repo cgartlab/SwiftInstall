@@ -86,21 +86,23 @@ func (j *JSONRenderer) Summary(summary *engine.Summary) {
 	}
 
 	type jsonSummary struct {
-		Total     int          `json:"total"`
-		Succeeded int          `json:"succeeded"`
-		Skipped   int          `json:"skipped"`
-		Failed    int          `json:"failed"`
-		Duration  string       `json:"duration"`
-		Results   []jsonResult `json:"results"`
+		Total       int          `json:"total"`
+		Succeeded   int          `json:"succeeded"`
+		Skipped     int          `json:"skipped"`
+		Failed      int          `json:"failed"`
+		NeedsReboot int          `json:"needsReboot"`
+		Duration    string       `json:"duration"`
+		Results     []jsonResult `json:"results"`
 	}
 
 	out := jsonSummary{
-		Total:     summary.Total,
-		Succeeded: summary.Succeeded,
-		Skipped:   summary.Skipped,
-		Failed:    summary.Failed,
-		Duration:  fmt.Sprintf("%.1fs", summary.Duration.Seconds()),
-		Results:   make([]jsonResult, 0, len(summary.Results)),
+		Total:       summary.Total,
+		Succeeded:   summary.Succeeded,
+		Skipped:     summary.Skipped,
+		Failed:      summary.Failed,
+		NeedsReboot: summary.NeedsReboot,
+		Duration:    fmt.Sprintf("%.1fs", summary.Duration.Seconds()),
+		Results:     make([]jsonResult, 0, len(summary.Results)),
 	}
 
 	for _, r := range summary.Results {

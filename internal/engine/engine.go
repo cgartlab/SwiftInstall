@@ -14,10 +14,17 @@ import (
 type Status string
 
 const (
-	StatusSuccess        Status = "success"
-	StatusSkipped        Status = "skipped"
-	StatusFailed         Status = "failed"
+	StatusSuccess Status = "success"
+	StatusSkipped Status = "skipped"
+	StatusFailed  Status = "failed"
+	// StatusOptionalFailed is a failure the manifest marked as tolerable: it is
+	// reported, but it does not fail the run.
 	StatusOptionalFailed Status = "optional_failed"
+	// StatusNeedsReboot is a success that is not finished: the package manager
+	// installed it and the machine must restart. Filing it under "failed" is
+	// wrong (nothing went wrong) and filing it under "succeeded" is also wrong
+	// (it is not usable yet).
+	StatusNeedsReboot Status = "needs_reboot"
 )
 
 // Result holds the outcome of a single package operation.
@@ -30,12 +37,29 @@ type Result struct {
 
 // Summary holds the aggregated outcome of a batch operation.
 type Summary struct {
-	Total     int           `json:"total"`
-	Succeeded int           `json:"succeeded"`
-	Skipped   int           `json:"skipped"`
-	Failed    int           `json:"failed"`
-	Results   []Result      `json:"results"`
-	Duration  time.Duration `json:"duration"`
+	Total       int           `json:"total"`
+	Succeeded   int           `json:"succeeded"`
+	Skipped     int           `json:"skipped"`
+	Failed      int           `json:"failed"`
+	NeedsReboot int           `json:"needs_reboot"`
+	Results     []Result      `json:"results"`
+	Duration    time.Duration `json:"duration"`
+}
+
+// FailedIDs returns the packages that may be worth retrying: real failures, not
+// optional ones (those are allowed to stay broken) and not reboot-pending ones
+// (retrying cannot help until the machine restarts).
+func (s *Summary) FailedIDs() []string {
+	if s == nil {
+		return nil
+	}
+	ids := make([]string, 0, s.Failed)
+	for _, r := range s.Results {
+		if r.Status == StatusFailed {
+			ids = append(ids, r.Package.ID)
+		}
+	}
+	return ids
 }
 
 // Options controls the behavior of an engine run.
@@ -119,6 +143,8 @@ func (e *Engine) Install(ctx context.Context, m *manifest.Manifest) (*Summary, e
 			summary.Skipped++
 		case StatusOptionalFailed:
 			summary.Skipped++
+		case StatusNeedsReboot:
+			summary.NeedsReboot++
 		case StatusFailed:
 			summary.Failed++
 		}
@@ -159,6 +185,8 @@ func (e *Engine) Uninstall(ctx context.Context, m *manifest.Manifest) (*Summary,
 			summary.Succeeded++
 		case StatusSkipped:
 			summary.Skipped++
+		case StatusNeedsReboot:
+			summary.NeedsReboot++
 		case StatusFailed:
 			summary.Failed++
 		}
@@ -202,6 +230,9 @@ func (e *Engine) logResult(op string, index, total int, r Result) {
 	case StatusOptionalFailed:
 		kv = append(kv, "error", r.Error)
 		logger.Warn(label+"失败（可选项，不计入失败数）", kv...)
+	case StatusNeedsReboot:
+		kv = append(kv, "detail", r.Error)
+		logger.Warn(label+"完成，需重启才生效", kv...)
 	case StatusSkipped:
 		logger.Debug(label+"跳过", kv...)
 	default:
@@ -248,6 +279,16 @@ func (e *Engine) installOne(ctx context.Context, pkg manifest.Package) Result {
 	})
 
 	if err != nil {
+		// A restart is not a failure: the package manager installed the package
+		// and Windows needs to finish the job. Retrying would only fail again.
+		if backend.IsRebootRequired(err) {
+			return Result{
+				Package:  pkg,
+				Status:   StatusNeedsReboot,
+				Error:    err.Error(),
+				Duration: time.Since(pkgStart),
+			}
+		}
 		status := StatusFailed
 		if pkg.Optional {
 			status = StatusOptionalFailed
@@ -296,6 +337,14 @@ func (e *Engine) uninstallOne(ctx context.Context, pkg manifest.Package) Result 
 	})
 
 	if err != nil {
+		if backend.IsRebootRequired(err) {
+			return Result{
+				Package:  pkg,
+				Status:   StatusNeedsReboot,
+				Error:    err.Error(),
+				Duration: time.Since(pkgStart),
+			}
+		}
 		return Result{
 			Package:  pkg,
 			Status:   StatusFailed,
@@ -332,6 +381,11 @@ func (e *Engine) retry(ctx context.Context, fn func() error) error {
 		lastErr = fn()
 		if lastErr == nil {
 			return nil
+		}
+		// "Restart first" cannot be retried away: trying again would fail the
+		// same way and waste the user's time.
+		if backend.IsRebootRequired(lastErr) {
+			return lastErr
 		}
 		// Each failed attempt is recorded: "failed after 3 tries" is only
 		// diagnosable if the individual tries are in the log.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
@@ -146,14 +147,57 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		renderer.Progress(index, total, result.Package, result)
 	})
 
+	// Run, then offer to retry only what failed. Re-running the whole manifest to
+	// fix two failures wastes the user's time on the ones that already worked.
 	summary, err := eng.Install(ctx, m)
 	if err != nil {
 		return err
 	}
 	renderer.Summary(summary)
 
+	for round := 0; round < 2 && summary.Failed > 0 && !yes && canAsk(); round++ {
+		ids := summary.FailedIDs()
+		if len(ids) == 0 {
+			break
+		}
+		if askYes(fmt.Sprintf("  有 %d 项失败，只重试这 %d 项？", summary.Failed, len(ids))) != consentYes {
+			break
+		}
+		subset := manifestSubset(m, ids)
+		if subset == nil {
+			break
+		}
+		logger.Info("只重试失败项", "count", len(ids))
+		renderer.Header(len(subset.Packages), manifestPath, "正在重试失败项")
+		summary, err = eng.Install(ctx, subset)
+		if err != nil {
+			return err
+		}
+		renderer.Summary(summary)
+	}
+
 	if summary.Failed > 0 {
 		return fmt.Errorf("%d 个软件包安装失败（可用 `sis logs` 查看原因）", summary.Failed)
 	}
 	return nil
+}
+
+// manifestSubset narrows a manifest to the given package IDs, keeping the
+// settings so a retry behaves exactly like the original run.
+func manifestSubset(m *manifest.Manifest, ids []string) *manifest.Manifest {
+	keep := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		keep[strings.ToLower(id)] = true
+	}
+	subset := *m
+	subset.Packages = nil
+	for _, p := range m.Packages {
+		if keep[strings.ToLower(p.ID)] {
+			subset.Packages = append(subset.Packages, p)
+		}
+	}
+	if len(subset.Packages) == 0 {
+		return nil
+	}
+	return &subset
 }

@@ -22,6 +22,17 @@ const (
 // what the first reader buffered.
 var stdin = bufio.NewReader(os.Stdin)
 
+// canAsk reports whether there is a terminal to put a question to. It is only a
+// cheap pre-check: what finally decides is whether a line can actually be read
+// (see readConsent).
+func canAsk() bool {
+	fi, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	return fi.Mode()&os.ModeCharDevice != 0
+}
+
 // askYes asks a yes/no question with yes as the default (Enter accepts).
 func askYes(question string) consent {
 	fmt.Fprintf(os.Stderr, "%s [Y/n] ", question)

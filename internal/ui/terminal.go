@@ -150,11 +150,26 @@ func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 	if summary.Skipped > 0 {
 		parts = append(parts, fmt.Sprintf("%s跳过 %d%s", t.style(colorYellow), summary.Skipped, t.style(colorReset)))
 	}
+	if summary.NeedsReboot > 0 {
+		parts = append(parts, fmt.Sprintf("%s需重启 %d%s", t.style(colorCyan), summary.NeedsReboot, t.style(colorReset)))
+	}
 	if summary.Failed > 0 {
 		parts = append(parts, fmt.Sprintf("%s%s失败 %d%s", t.style(colorRed), t.style(colorBold), summary.Failed, t.style(colorReset)))
 	}
 	fmt.Fprintf(t.w, "   %s  %s用时 %s%s\n",
 		strings.Join(parts, " · "), t.style(colorDim), formatDuration(summary.Duration), t.style(colorReset))
+
+	if summary.NeedsReboot > 0 {
+		fmt.Fprintf(t.w, "\n   %s需要重启才能生效%s\n", t.style(colorCyan), t.style(colorReset))
+		for _, r := range summary.Results {
+			if r.Status != engine.StatusNeedsReboot {
+				continue
+			}
+			fmt.Fprintf(t.w, "     %s↻%s %s  %s\n", t.style(colorCyan), t.style(colorReset),
+				r.Package.ID, t.style(colorDim)+firstLineOf(r.Error)+t.style(colorReset))
+		}
+		fmt.Fprintf(t.w, "   %s重启电脑后即完成，不需要重装。%s\n", t.style(colorDim), t.style(colorReset))
+	}
 
 	if summary.Failed > 0 {
 		fmt.Fprintf(t.w, "\n   %s失败明细%s\n", t.style(colorRed), t.style(colorReset))
@@ -174,6 +189,15 @@ func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 	fmt.Fprintln(t.w)
 }
 
+// firstLineOf keeps a backend's message to one line so a list stays a list.
+func firstLineOf(s string) string {
+	line := strings.TrimSpace(strings.Split(s, "\n")[0])
+	if runewidth.StringWidth(line) > 70 {
+		line = runewidth.Truncate(line, 67, "…")
+	}
+	return line
+}
+
 // statusIcon returns the icon and color for a given status.
 func (t *TerminalRenderer) statusIcon(status engine.Status) (string, string) {
 	switch status {
@@ -183,6 +207,8 @@ func (t *TerminalRenderer) statusIcon(status engine.Status) (string, string) {
 		return "○", colorYellow
 	case engine.StatusOptionalFailed:
 		return "⚠", colorYellow
+	case engine.StatusNeedsReboot:
+		return "↻", colorCyan
 	case engine.StatusFailed:
 		return "✗", colorRed
 	default:
