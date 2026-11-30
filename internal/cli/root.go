@@ -56,7 +56,9 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd.PersistentFlags().Bool("no-color", false, "禁用彩色输出")
 
 	// Register subcommands
+	cmd.AddCommand(newAppCmd())
 	cmd.AddCommand(newGUICmd())
+	cmd.AddCommand(newWebCmd())
 	cmd.AddCommand(newTUICmd())
 	cmd.AddCommand(newSearchCmd())
 	cmd.AddCommand(newAuditCmd())
