@@ -59,6 +59,16 @@ internal/
   ui/             Renderer interface + terminal | json | silent implementations
 ```
 
+### Desktop shell (planned)
+
+`docs/ARCHITECTURE-DESKTOP.md` designs the move from "open a browser tab" to
+a real desktop window, following [`yetone/magpie`](https://github.com/yetone/magpie):
+one Go binary, Wails v3 over the **system** webview (WebView2 / WKWebView /
+WebKitGTK — no bundled browser), the same `http.Handler` serving the native
+window and `sis web`, a `nogui` build tag keeping the CLI free of GUI
+dependencies, and the UI packed as a zip for release builds. Measured on
+Windows: a native window adds ~0.5–2 MB over the stripped CLI binary.
+
 Earlier waves also shipped `internal/config`, `internal/proxy`,
 `internal/log` and the `config`/`mirror` subcommands. They were deleted as
 dead weight — `sis` is flag-driven, with no config file governing CLI behaviour.
