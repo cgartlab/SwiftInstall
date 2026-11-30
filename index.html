@@ -1,1047 +1,829 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SwiftInstall — 免费好用的软件，一次配好</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SwiftInstall — 会体检你电脑的免费软件清单</title>
+<meta name="description" content="SwiftInstall 先给你的电脑做一次软件体检：告诉你该装什么、哪些付费软件能换成免费又好用的、怎么安全换过去，最后一条命令装好。免费开源，Windows 与 macOS。" />
+<meta property="og:title" content="SwiftInstall — 会体检你电脑的免费软件清单" />
+<meta property="og:description" content="体检 → 推荐与平替 → 迁移 → 一键装好。免费、开源、跨平台，扫描全在本机。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232F5D46'/%3E%3Cpath d='M17.5 5 9 18h5.5L13 27l9.5-14H16.5z' fill='%23F4EFE6'/%3E%3C/svg%3E" />
+<style>
+  /* ══ Tokens：与产品「Cabinet of Equivalents」设计系统同源 ══ */
+  :root {
+    --paper:  #F4EFE6;
+    --panel:  #FBF8F1;
+    --panel2: #EFEADE;
+    --ink:    #1C1B17;
+    --muted:  #6E6B60;
+    --faint:  #9A9384;
+    --line:   #DDD6C7;
+    --line2:  #E8E2D5;
+    --moss:   #2F5D46;
+    --moss-ink:#234636;
+    --moss-soft:#E7EEE8;
+    --copper: #A9762A;
+    --copper-soft:#F4EAD8;
+    --red:    #A24B3B;
+    --tile:   #FFFFFF;
 
-    :root {
-      --bg:        #0a0a0f;
-      --surface1:  #111118;
-      --surface2:  #16161f;
-      --border1:   #1e1e2e;
-      --border2:   #2a2a3e;
-      --primary:   #7c6af7;
-      --primary-dim:#5a4fd4;
-      --cyan:      #4af4c0;
-      --amber:     #f7c948;
-      --text:      #e8e8f0;
-      --text2:     #8888aa;
-      --text3:     #44445a;
-      --code-bg:   #0d0d16;
-      --radius:    12px;
-      --radius-sm: 8px;
-    }
+    --serif: "Iowan Old Style","New York","Palatino","Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+    --sans: -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    --mono: ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
 
-    html { scroll-behavior: smooth; }
+    --r: 14px; --r-sm: 9px;
+    --maxw: 1080px;
+    --ease: cubic-bezier(.22,.61,.36,1);
+  }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Inter', sans-serif;
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
+  *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.7;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  /* 极淡的纸纹，仅作质感，不干扰阅读 */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: radial-gradient(rgba(28,27,23,.022) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  main, header, footer { position: relative; z-index: 1; }
 
-    /* Dot-grid background */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image: radial-gradient(circle, #1e1e2e 1px, transparent 1px);
-      background-size: 28px 28px;
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.45;
-    }
+  a { color: var(--moss); text-decoration: none; }
+  a:hover { color: var(--moss-ink); }
+  ::selection { background: var(--moss-soft); color: var(--moss-ink); }
+  :focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; border-radius: 3px; }
 
-    /* ── Scrollbar ── */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  /* 防止 grid/flex 子项被大图/长串撑破（移动端关键） */
+  img { max-width: 100%; height: auto; }
+  .hero-grid > *, .about-grid > *, .steps > *, .gallery > *, .catalogs > *,
+  .index-grid > *, .safety > *, .start-steps > *, .foot-grid > * { min-width: 0; }
+  .cap .d { flex: 1 1 auto; min-width: 0; }
 
-    /* ── Utility ── */
-    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
-    .mono { font-family: 'JetBrains Mono', monospace; }
-    .gradient-text {
-      background: linear-gradient(135deg, #a78bfa 0%, #7c6af7 40%, #4af4c0 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .fade-in { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
-    .fade-in.visible { opacity: 1; transform: translateY(0); }
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
+  .serif { font-family: var(--serif); }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
 
-    /* ── NAV ── */
-    nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-      background: rgba(10,10,15,.75);
-      backdrop-filter: blur(16px) saturate(1.4);
-      border-bottom: 1px solid var(--border1);
-      height: 60px;
-      display: flex; align-items: center;
-    }
-    .nav-inner {
-      display: flex; align-items: center; justify-content: space-between;
-      width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 24px;
-    }
-    .nav-logo {
-      font-size: 1.1rem; font-weight: 700; letter-spacing: -.3px;
-      background: linear-gradient(90deg, var(--primary), var(--cyan));
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-      text-decoration: none;
-    }
-    .nav-links { display: flex; gap: 28px; list-style: none; }
-    .nav-links a {
-      color: var(--text2); text-decoration: none; font-size: .9rem; font-weight: 500;
-      transition: color .2s;
-    }
-    .nav-links a:hover { color: var(--text); }
-    .nav-gh {
-      display: flex; align-items: center; gap: 6px;
-      background: var(--surface2); border: 1px solid var(--border2);
-      color: var(--text); text-decoration: none; border-radius: var(--radius-sm);
-      padding: 6px 14px; font-size: .85rem; font-weight: 500; transition: border-color .2s, background .2s;
-    }
-    .nav-gh:hover { border-color: var(--primary); background: rgba(124,106,247,.1); }
+  /* ══ 页眉（刊物式刊头） ══ */
+  .masthead {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(244,239,230,.86);
+    backdrop-filter: saturate(1.3) blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .masthead-in {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; max-width: var(--maxw); margin: 0 auto; padding: 0 28px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .mark {
+    font-family: var(--serif); font-size: 1.32rem; font-weight: 600; letter-spacing: -.3px; color: var(--ink);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .brand .mark .bolt {
+    width: 22px; height: 22px; border-radius: 6px; background: var(--moss);
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+  }
+  .brand .ver {
+    font-family: var(--mono); font-size: .68rem; color: var(--moss);
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 1px 8px;
+  }
+  .nav { display: flex; align-items: center; gap: 26px; }
+  .nav a { color: var(--muted); font-size: .92rem; }
+  .nav a:hover { color: var(--ink); }
+  .nav .gh { color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+  @media (max-width: 820px) { .nav { display: none; } }
 
-    /* ── HERO ── */
-    .hero {
-      min-height: 100vh; display: flex; align-items: center;
-      padding: 120px 0 80px;
-    }
-    .hero-inner {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
-    }
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(124,106,247,.12); border: 1px solid rgba(124,106,247,.3);
-      border-radius: 999px; padding: 5px 14px;
-      font-size: .78rem; font-weight: 600; color: #a78bfa;
-      letter-spacing: .5px; margin-bottom: 20px;
-    }
-    .hero-badge .dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--cyan); box-shadow: 0 0 6px var(--cyan);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%,100% { opacity: 1; } 50% { opacity: .3; }
-    }
-    .hero h1 {
-      font-size: clamp(2.4rem, 5vw, 3.6rem);
-      font-weight: 800; line-height: 1.15; letter-spacing: -.5px;
-      margin-bottom: 20px;
-    }
-    .hero-sub {
-      color: var(--text2); font-size: 1.05rem; line-height: 1.7;
-      margin-bottom: 36px; max-width: 440px;
-    }
-    .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      border-radius: var(--radius-sm); padding: 12px 24px;
-      font-size: .95rem; font-weight: 600; text-decoration: none;
-      cursor: pointer; border: none; transition: all .2s; white-space: nowrap;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--primary), var(--primary-dim));
-      color: #fff; box-shadow: 0 0 24px rgba(124,106,247,.35);
-    }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 32px rgba(124,106,247,.55); }
-    .btn-outline {
-      background: transparent; color: var(--text);
-      border: 1px solid var(--border2);
-    }
-    .btn-outline:hover { border-color: var(--primary); background: rgba(124,106,247,.08); }
+  /* ══ 通用版块 ══ */
+  .section { padding: 92px 0; border-top: 1px solid var(--line); }
+  .section:first-of-type { border-top: none; }
+  .kicker {
+    font-family: var(--mono); font-size: .74rem; letter-spacing: .04em;
+    color: var(--copper); text-transform: none;
+  }
+  .s-title {
+    font-family: var(--serif); font-weight: 600; letter-spacing: -.5px;
+    font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.18; margin: 10px 0 0;
+  }
+  .s-sub { color: var(--muted); font-size: 1.04rem; margin-top: 14px; max-width: 60ch; }
+  .rule { height: 1px; background: var(--line); border: none; }
 
-    /* ── TERMINAL WINDOW ── */
-    .terminal-window {
-      background: var(--code-bg);
-      border: 1px solid var(--border2);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: 0 0 60px rgba(124,106,247,.15), 0 24px 80px rgba(0,0,0,.6);
-    }
-    .terminal-titlebar {
-      background: var(--surface1); padding: 10px 16px;
-      display: flex; align-items: center; gap: 8px;
-      border-bottom: 1px solid var(--border1);
-    }
-    .tbar-dot { width: 12px; height: 12px; border-radius: 50%; }
-    .tbar-dot.red   { background: #ff5f57; }
-    .tbar-dot.amber { background: #febc2e; }
-    .tbar-dot.green { background: #28c840; }
-    .tbar-title {
-      margin-left: 8px; font-size: .8rem; color: var(--text3);
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .terminal-body {
-      padding: 20px 22px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: .82rem; line-height: 1.75;
-      color: var(--text2);
-      min-height: 260px;
-    }
-    .terminal-body .ps { color: #7c6af7; }
-    .terminal-body .cmd { color: var(--text); }
-    .terminal-body .ok  { color: var(--cyan); }
-    .terminal-body .skip { color: var(--amber); }
-    .terminal-body .dim  { color: var(--text3); }
-    .terminal-body .summary { color: var(--text); }
-    .cursor {
-      display: inline-block; width: 8px; height: 14px;
-      background: var(--cyan); vertical-align: middle;
-      animation: blink .9s step-end infinite; margin-left: 1px;
-    }
-    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+  /* ══ 按钮 ══ */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font-family: var(--sans); font-size: .95rem; font-weight: 600; line-height: 1;
+    border-radius: var(--r-sm); padding: 13px 20px; border: 1px solid transparent;
+    transition: background .18s var(--ease), border-color .18s, color .18s, transform .18s;
+  }
+  .btn.primary { background: var(--moss); color: #F7F3EA; }
+  .btn.primary:hover { background: var(--moss-ink); transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  .btn.ghost:hover { border-color: var(--moss); color: var(--moss-ink); }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600;
+    padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap;
+  }
+  .chip.moss { background: var(--moss-soft); color: var(--moss-ink); border-color: color-mix(in srgb, var(--moss) 22%, transparent); }
+  .chip.copper { background: var(--copper-soft); color: var(--copper); border-color: color-mix(in srgb, var(--copper) 22%, transparent); }
+  .chip.plain { background: var(--panel2); color: var(--muted); border-color: var(--line); }
+
+  /* ══ Hero ══ */
+  .hero { padding: 76px 0 40px; }
+  .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: 56px; align-items: center; }
+  .hero .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+  .hero h1 {
+    font-family: var(--serif); font-weight: 600; letter-spacing: -1px;
+    font-size: clamp(2.3rem, 5.2vw, 3.5rem); line-height: 1.12;
+  }
+  .hero h1 em { font-style: normal; color: var(--moss); }
+  .hero .lede { color: var(--muted); font-size: 1.1rem; line-height: 1.75; margin-top: 20px; max-width: 46ch; }
+  .hero .lede b { color: var(--ink); font-weight: 600; }
+  .install { margin-top: 30px; max-width: 520px; }
+  .seg { display: inline-flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 10px; }
+  .seg button {
+    font-family: var(--sans); font-size: .84rem; font-weight: 600; color: var(--muted);
+    border: none; background: none; cursor: pointer; padding: 6px 16px; border-radius: 999px;
+  }
+  .seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(28,27,23,.08); }
+  .cmdline {
+    display: flex; align-items: center; gap: 10px; max-width: 100%;
+    background: var(--ink); border-radius: var(--r-sm); padding: 12px 14px;
+  }
+  .cmdline code {
+    font-family: var(--mono); font-size: .82rem; color: #EDE7DC; flex: 1 1 0; min-width: 0;
+    white-space: nowrap; overflow-x: auto; line-height: 1.4;
+  }
+  .cmdline code .tok { color: #8FB89B; }
+  .copy {
+    flex: none; font-family: var(--sans); font-size: .76rem; font-weight: 600; cursor: pointer;
+    color: #EDE7DC; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 6px; padding: 5px 11px; transition: background .18s;
+  }
+  .copy:hover { background: rgba(255,255,255,.2); }
+  .copy.done { color: #DFF0E3; background: rgba(143,184,155,.35); border-color: rgba(143,184,155,.4); }
+  .hero .fineprint { color: var(--faint); font-size: .84rem; margin-top: 14px; }
+
+  /* 图版（截图）系统 */
+  .plate { background: var(--tile); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
+           box-shadow: 0 1px 0 rgba(28,27,23,.03), 0 18px 44px -28px rgba(28,27,23,.5); }
+  .plate img { display: block; width: 100%; height: auto; }
+  .plate-cap { display: flex; gap: 10px; align-items: baseline; padding: 12px 16px; border-top: 1px solid var(--line2); background: var(--panel); }
+  .plate-cap .no { font-family: var(--mono); font-size: .72rem; color: var(--copper); flex: none; }
+  .plate-cap .t { font-size: .86rem; color: var(--muted); }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; gap: 36px; } .hero-visual { order: -1; } }
+
+  /* ══ 关于（lede 段） ══ */
+  .about-quote { font-family: var(--serif); font-size: clamp(1.4rem,3vw,2rem); line-height: 1.5; letter-spacing: -.3px; max-width: 22ch; }
+  .about-grid { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 48px; align-items: start; }
+  .about-body p + p { margin-top: 16px; }
+  .principles { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 8px; }
+  .principle { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line2); }
+  .principle:first-child { border-top: none; }
+  .principle .k { font-family: var(--mono); font-size: .72rem; color: var(--moss); flex: none; padding-top: 3px; width: 30px; }
+  .principle .h { font-weight: 600; }
+  .principle .d { color: var(--muted); font-size: .93rem; }
+  @media (max-width: 860px) { .about-grid { grid-template-columns: 1fr; gap: 28px; } }
+
+  /* ══ 三步流程 ══ */
+  .steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 30px; margin-top: 48px; }
+  .step .num { font-family: var(--serif); font-size: 1.5rem; color: var(--copper); }
+  .step h3 { font-family: var(--serif); font-weight: 600; font-size: 1.28rem; margin: 6px 0 8px; }
+  .step p { color: var(--muted); font-size: .96rem; margin-bottom: 16px; }
+  .step .plate-cap { display: none; }
+  .step .plate { margin-top: 4px; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr; } }
+
+  /* ══ 能力索引 ══ */
+  .index-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 48px; margin-top: 40px; }
+  .grp { padding: 26px 0; border-top: 1px solid var(--line); }
+  .grp h4 { font-family: var(--sans); font-size: .8rem; letter-spacing: .06em; color: var(--copper); text-transform: uppercase; margin-bottom: 14px; }
+  .cap { display: flex; gap: 14px; padding: 9px 0; align-items: baseline; }
+  .cap .cmd { font-family: var(--mono); font-size: .86rem; color: var(--moss-ink); background: var(--moss-soft);
+              border-radius: 6px; padding: 2px 8px; white-space: nowrap; flex: none; min-width: 132px; }
+  .cap .d { color: var(--muted); font-size: .92rem; }
+  .cap .d b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 860px) { .index-grid { grid-template-columns: 1fr; gap: 0; } }
+
+  /* ══ 图鉴画廊 ══ */
+  .gallery { display: grid; grid-template-columns: repeat(6,1fr); gap: 22px; margin-top: 44px; }
+  .gallery .plate { grid-column: span 3; }
+  .gallery .plate.wide { grid-column: span 6; }
+  @media (max-width: 860px) { .gallery { grid-template-columns: 1fr; } .gallery .plate, .gallery .plate.wide { grid-column: auto; } }
+
+  /* ══ 清单 / 平台表 ══ */
+  .tbl-wrap { margin-top: 34px; border: 1px solid var(--line); border-radius: var(--r); overflow-x: auto; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+  th { font-family: var(--sans); font-weight: 600; color: var(--muted); font-size: .8rem; letter-spacing: .03em; background: var(--panel2); }
+  tr:last-child td { border-bottom: none; }
+  td .mono { font-size: .85rem; }
+  .catalogs { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 36px; }
+  .cat { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 18px 20px; }
+  .cat .nm { font-family: var(--serif); font-weight: 600; font-size: 1.06rem; }
+  .cat .nm .mono { font-family: var(--mono); font-size: .8rem; color: var(--faint); font-weight: 400; }
+  .cat .cnt { color: var(--copper); font-family: var(--mono); font-size: .82rem; margin-top: 4px; }
+  .cat .df { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+  @media (max-width: 900px) { .catalogs { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .catalogs { grid-template-columns: 1fr; } }
+
+  /* ══ 上手（tab） ══ */
+  .start-tabs { display: inline-flex; gap: 4px; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-top: 28px; }
+  .start-tabs button { font-family: var(--sans); font-size: .88rem; font-weight: 600; color: var(--muted); border: none; background: none; cursor: pointer; padding: 7px 18px; border-radius: 999px; }
+  .start-tabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(28,27,23,.08); }
+  .start-panel { display: none; margin-top: 30px; }
+  .start-panel.on { display: block; }
+  .start-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 22px; }
+  .sstep { border-top: 2px solid var(--moss); padding-top: 16px; }
+  .sstep .sn { font-family: var(--mono); font-size: .76rem; color: var(--copper); }
+  .sstep h4 { font-family: var(--serif); font-weight: 600; font-size: 1.08rem; margin: 4px 0 8px; }
+  .sstep p { color: var(--muted); font-size: .92rem; margin-bottom: 12px; }
+  @media (max-width: 900px) { .start-steps { grid-template-columns: 1fr; } }
+  .codebox { background: var(--ink); border-radius: var(--r-sm); overflow: hidden; }
+  .codebox .hd { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .codebox .hd span { font-family: var(--mono); font-size: .72rem; color: #A79E8C; }
+  .codebox .copy { font-size: .72rem; }
+  .codebox pre { margin: 0; padding: 13px 14px; overflow-x: auto; }
+  .codebox code { font-family: var(--mono); font-size: .82rem; line-height: 1.6; color: #EDE7DC; white-space: pre; }
+
+  /* ══ 隐私 ══ */
+  .safety { display: grid; grid-template-columns: repeat(4,1fr); gap: 22px; margin-top: 40px; }
+  .safe { border-top: 2px solid var(--copper); padding-top: 14px; }
+  .safe h4 { font-family: var(--serif); font-weight: 600; font-size: 1.05rem; margin-bottom: 6px; }
+  .safe p { color: var(--muted); font-size: .9rem; }
+  @media (max-width: 900px) { .safety { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .safety { grid-template-columns: 1fr; } }
+
+  /* ══ FAQ ══ */
+  .faq { margin-top: 36px; border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  summary {
+    cursor: pointer; list-style: none; padding: 16px 0; font-family: var(--serif);
+    font-size: 1.1rem; font-weight: 600; display: flex; justify-content: space-between; gap: 20px; align-items: center;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-family: var(--mono); color: var(--moss); font-size: 1.2rem; font-weight: 400; transition: transform .2s; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); padding: 0 0 18px; max-width: 70ch; }
+
+  /* ══ 结尾 CTA ══ */
+  .endcta { text-align: center; padding: 96px 0; }
+  .endcta h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.9rem,4vw,2.8rem); letter-spacing: -.6px; }
+  .endcta p { color: var(--muted); margin-top: 14px; font-size: 1.06rem; }
+  .endcta .cmds { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 34px; }
+  .endcta .cmdline { width: min(560px, 100%); }
+
+  /* ══ 页脚 ══ */
+  footer { border-top: 1px solid var(--line); padding: 56px 0 40px; }
+  .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 40px; }
+  .foot-brand .mark { font-family: var(--serif); font-size: 1.2rem; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+  .foot-brand p { color: var(--muted); font-size: .9rem; margin-top: 12px; max-width: 34ch; }
+  .foot-col h5 { font-size: .78rem; letter-spacing: .05em; color: var(--faint); text-transform: uppercase; margin-bottom: 12px; }
+  .foot-col a { display: block; color: var(--muted); font-size: .9rem; padding: 4px 0; }
+  .foot-col a:hover { color: var(--ink); }
+  .foot-bottom { border-top: 1px solid var(--line); margin-top: 44px; padding-top: 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: var(--faint); font-size: .84rem; }
+  @media (max-width: 820px) { .foot-grid { grid-template-columns: 1fr 1fr; gap: 28px; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
+  }
+  /* 唯一一处入场：hero 图版轻柔浮现，其余保持安静 */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-visual { animation: plateIn .7s var(--ease) both; }
+    @keyframes plateIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  }
 </style>
 </head>
 <body>
 
-
-<!-- ══════════════════════════ NAV ══════════════════════════ -->
-<nav>
-  <div class="nav-inner">
-    <a class="nav-logo" href="#">⚡ SwiftInstall</a>
-    <ul class="nav-links">
-      <li><a href="#features">Features</a></li>
-      <li><a href="#quickstart">快速开始</a></li>
-      <li><a href="#manifest">文档</a></li>
-      <li><a href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">GitHub</a></li>
-    </ul>
-    <a class="nav-gh" href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17 5.1 18 5.4 18 5.4c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.4 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>
-      Star on GitHub
-    </a>
+<header class="masthead">
+  <div class="masthead-in">
+    <div class="brand">
+      <a class="mark" href="#top" aria-label="SwiftInstall 首页">
+        <span class="bolt"><svg width="13" height="13" viewBox="0 0 24 24" fill="#F4EFE6"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>
+        SwiftInstall
+      </a>
+      <span class="ver">v0.4.1</span>
+    </div>
+    <nav class="nav" aria-label="主导航">
+      <a href="#what">它能做什么</a>
+      <a href="#flow">怎么用</a>
+      <a href="#gui">它长什么样</a>
+      <a href="#start">上手</a>
+      <a href="#faq">常见问题</a>
+      <a class="gh" href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17 5.1 18 5.4 18 5.4c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.4 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>
+        GitHub
+      </a>
+    </nav>
   </div>
-</nav>
+</header>
 
-<!-- ══════════════════════════ HERO ══════════════════════════ -->
-<section class="hero">
-  <div class="container">
-    <div class="hero-inner">
-      <div class="hero-content">
-        <div class="hero-badge">
-          <span class="dot"></span>
-          v0.3 · macOS + Windows · 免费 / 开源精选
-        </div>
-        <h1>免费好用的软件<br><span class="gradient-text">一次配好</span></h1>
-        <p class="hero-sub">
-          先体检你的 Mac，再给你一份「只收免费 / 开源、免费版就够用」的软件清单，<br>
-          告诉你该换什么、怎么安全地换，最后一键装好。
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary" href="#quickstart">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            立即开始
-          </a>
-          <a class="btn btn-outline" href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">
-            查看源码 →
-          </a>
-        </div>
-      </div>
+<main id="top">
 
-      <div class="hero-terminal">
-        <div class="terminal-window">
-          <div class="terminal-titlebar">
-            <div class="tbar-dot red"></div>
-            <div class="tbar-dot amber"></div>
-            <div class="tbar-dot green"></div>
-            <span class="tbar-title">Windows PowerShell</span>
+  <!-- ══════ HERO ══════ -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="chips">
+            <span class="chip moss">免费 · 开源</span>
+            <span class="chip plain">Windows</span>
+            <span class="chip plain">macOS</span>
+            <span class="chip plain">扫描全在本机</span>
           </div>
-          <div class="terminal-body" id="terminal-output">
-            <span class="cursor" id="term-cursor"></span>
+          <h1>把新电脑，<br>配成<em>你想要的样子</em>。</h1>
+          <p class="lede">
+            SwiftInstall 先给你的电脑做一次<b>软件体检</b>：告诉你哪些该装、哪些付费软件能换成<b>免费又好用</b>的、怎么安全地换过去——最后一条命令装好。
+          </p>
+
+          <div class="install">
+            <div class="seg" role="tablist" aria-label="选择系统">
+              <button class="on" data-os="win" role="tab" aria-selected="true">Windows</button>
+              <button data-os="mac" role="tab" aria-selected="false">macOS</button>
+            </div>
+            <div class="cmdline">
+              <code id="hero-cmd">irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex</code>
+              <button class="copy" data-copy-target="hero-cmd">复制</button>
+            </div>
+            <p class="fineprint">装好后运行 <span class="mono">sis doctor</span> 自检，再用 <span class="mono">sis gui</span> 打开图形界面，或用 <span class="mono">sis audit</span> 看看该装什么。</p>
           </div>
         </div>
+
+        <div class="hero-visual">
+          <figure class="plate">
+            <img src="docs/screenshots/gui-main.png" alt="SwiftInstall 图形界面主视图：按分类浏览软件、勾选后一键安装" loading="eager" />
+            <figcaption class="plate-cap"><span class="no">图版 00</span><span class="t">图形界面：像翻一份书单一样挑软件，勾选即可一键安装。不用记任何命令。</span></figcaption>
+          </figure>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ══════════════════════════ STATS BAR ══════════════════════════ -->
-<section class="stats-bar fade-in">
-  <div class="container">
-    <div class="stats-inner">
-      <div class="stat-item">
-        <span class="stat-value gradient-text">5 分钟</span>
-        <span class="stat-label">完成装机</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-value gradient-text">85 项</span>
-        <span class="stat-label">4 份精选清单</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-value gradient-text">开源</span>
-        <span class="stat-label">GPL-3.0 许可</span>
+  <!-- ══════ 它是什么 ══════ -->
+  <section class="section" id="what">
+    <div class="wrap">
+      <div class="about-grid">
+        <p class="about-quote serif">它不是又一个软件下载站，<br>而是一份<b>会自己体检</b>的清单。</p>
+        <div class="about-body">
+          <p>大多数"装机清单"只是别人写死的一张表。SwiftInstall 会先读懂你当前这台电脑——装了什么、缺什么、哪些还在为订阅付费——再结合一份<b>只收免费/开源、免费版就够用</b>的精选清单，给出对你这台机器成立的建议。</p>
+          <div class="principles">
+            <div class="principle"><span class="k">01</span><div><div class="h">免费优先，看得见的可信</div><div class="d">每个软件都标注授权、免费版是否够用、核对日期与来源，过期资料会被标出来。</div></div></div>
+            <div class="principle"><span class="k">02</span><div><div class="h">本地扫描，数据不出门</div><div class="d">体检在你自己的电脑上完成，软件清单不会上传到任何服务器。</div></div></div>
+            <div class="principle"><span class="k">03</span><div><div class="h">换软件，也教你怎么不丢数据</div><div class="d">从付费软件换成免费替代时，给出分步迁移手册与来源，只给指导、不碰你的文件。</div></div></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ══════════════════════════ FEATURES GRID ══════════════════════════ -->
-<section class="features" id="features">
-  <div class="container">
-    <div class="section-header fade-in">
-      <h2>为什么选择 <span class="gradient-text">SwiftInstall</span>？</h2>
-      <p>从“该装什么”到“怎么安全地换”，一站解决</p>
-    </div>
-    <div class="features-grid">
-      <div class="feature-card fade-in">
-        <div class="feature-icon">🩺</div>
-        <h3>环境体检</h3>
-        <p><code>sis audit</code> 扫描已装软件，按可核验维度评价，指出可换成的免费 / 开源平替（只给建议）</p>
-      </div>
-      <div class="feature-card fade-in">
-        <div class="feature-icon">📚</div>
-        <h3>精选软件清单</h3>
-        <p>新手 / 设计 / 开发 / 创作者 4 份清单，只收免费或开源、免费版够用；可导入导出分享</p>
-      </div>
-      <div class="feature-card fade-in">
-        <div class="feature-icon">🧭</div>
-        <h3>迁移指导</h3>
-        <p>换软件不丢数据：带版本日期与来源的分步迁移手册，只读、不代办</p>
-      </div>
-      <div class="feature-card fade-in">
-        <div class="feature-icon">🤖</div>
-        <h3>AI 平替建议</h3>
-        <p>清单外的软件，用 AI 快速了解它是什么、有没有成熟免费替代（可选，需配置 LLM）</p>
-      </div>
-      <div class="feature-card fade-in">
-        <div class="feature-icon">⚡</div>
-        <h3>一键安装</h3>
-        <p>macOS 走 Homebrew、Windows 走 winget，一条清单一次装好，失败不中断</p>
-      </div>
-      <div class="feature-card fade-in">
-        <div class="feature-icon">🛠️</div>
-        <h3>自检</h3>
-        <p><code>sis doctor</code> 一键检查包管理器、已装扫描、清单新鲜度与 AI 配置</p>
+  <!-- ══════ 三步流程 ══════ -->
+  <section class="section" id="flow">
+    <div class="wrap">
+      <p class="kicker">它是怎么帮你的</p>
+      <h2 class="s-title">三步，从一台新电脑到顺手的桌面</h2>
+      <p class="s-sub">不用懂命令行，也不必自己一个个去找。下面是它替你做的事。</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="num serif">第一步</div>
+          <h3>先体检</h3>
+          <p>扫描本机已装软件，用可核验的维度告诉你：哪些能换成免费平替、哪些该补上、哪些已经够用。只读，不改任何东西。</p>
+          <figure class="plate">
+            <img src="docs/screenshots/gui-audit.png" alt="体检报告：已装应用、可替换、建议补充、已装且够用" loading="lazy" />
+          </figure>
+        </div>
+        <div class="step">
+          <div class="num serif">第二步</div>
+          <h3>挑选和平替</h3>
+          <p>浏览精选清单，按分类挑软件；对想换掉的付费软件，用"平替滑卡"逐条对比，看数据保真与迁移步骤再决定。</p>
+          <figure class="plate">
+            <img src="docs/screenshots/gui-swap.png" alt="平替滑卡：逐条对比付费软件与其免费开源替代" loading="lazy" />
+          </figure>
+        </div>
+        <div class="step">
+          <div class="num serif">第三步</div>
+          <h3>一键装好</h3>
+          <p>勾选后一键安装，实时看到每个软件的进度；已装的自动跳过，失败的不打断、最后统一汇总。</p>
+          <figure class="plate">
+            <img src="docs/screenshots/gui-progress.png" alt="安装进度：实时显示每个软件的安装状态" loading="lazy" />
+          </figure>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
+  <!-- ══════ 能力索引 ══════ -->
+  <section class="section" id="cap">
+    <div class="wrap">
+      <p class="kicker">功能全景</p>
+      <h2 class="s-title">它都能做什么</h2>
+      <p class="s-sub">命令行与图形界面是同一套能力的两种入口——喜欢点鼠标就用 GUI，喜欢脚本就用 <span class="mono">sis</span>。</p>
 
+      <div class="index-grid">
+        <div class="grp">
+          <h4>发现 · 看看该装什么</h4>
+          <div class="cap"><span class="cmd">sis audit</span><span class="d">体检已装软件，给出可核验评价与<b>免费/开源平替建议</b>（只给建议）</span></div>
+          <div class="cap"><span class="cmd">sis toollist</span><span class="d">浏览 / 导出精选软件清单，导出成 YAML 可分享给别人</span></div>
+          <div class="cap"><span class="cmd">sis explain</span><span class="d">清单外的软件，用 AI 快速了解它是什么、有没有成熟免费替代（可选）</span></div>
+          <div class="cap"><span class="cmd">sis search</span><span class="d">在软件仓库里搜索（目前仅 macOS / Homebrew；Windows 暂不支持）</span></div>
+        </div>
 
-<!-- ══════════════════════════ QUICK START ══════════════════════════ -->
-<section class="quickstart" id="quickstart">
-  <div class="container">
-    <div class="section-header fade-in">
-      <h2>快速<span class="gradient-text">开始</span></h2>
-      <p>三步完成安装，从零到满血开发环境</p>
+        <div class="grp">
+          <h4>决策 · 怎么换过去</h4>
+          <div class="cap"><span class="cmd">sis guide</span><span class="d">查看从某软件换到免费替代的<b>分步迁移手册</b>（带来源，只读不代办）</span></div>
+          <div class="cap"><span class="cmd">/swap 滑卡</span><span class="d">图形界面里逐条对比、左右滑动做决定，看数据保真与第一步</span></div>
+          <div class="cap"><span class="cmd">sis preset</span><span class="d">把常用清单存成预设，下次一键切换（save / list / show / delete）</span></div>
+        </div>
+
+        <div class="grp">
+          <h4>执行 · 把它装好</h4>
+          <div class="cap"><span class="cmd">sis install</span><span class="d">按清单批量安装，失败不中断；已装的自动跳过，支持 <b>试运行</b>预览</span></div>
+          <div class="cap"><span class="cmd">sis uninstall</span><span class="d">按清单批量卸载（需要 <span class="mono">--yes</span> 确认，防误删）</span></div>
+          <div class="cap"><span class="cmd">sis gui</span><span class="d">打开图形界面：浏览、勾选、一键装/卸，实时进度，命令面板</span></div>
+          <div class="cap"><span class="cmd">sis tui</span><span class="d">在终端里用键盘浏览与安装，适合喜欢全键盘的效率党</span></div>
+          <div class="cap"><span class="cmd">sis mirror</span><span class="d">一键切换国内镜像加速下载（Homebrew / npm / pip / GitHub），可回滚</span></div>
+        </div>
+
+        <div class="grp">
+          <h4>状态 · 看清与自检</h4>
+          <div class="cap"><span class="cmd">sis status</span><span class="d">检查清单里每个软件装了没装</span></div>
+          <div class="cap"><span class="cmd">sis list</span><span class="d">列出清单里的软件与分类</span></div>
+          <div class="cap"><span class="cmd">sis doctor</span><span class="d">一键自检：包管理器、已装扫描、清单新鲜度、AI 配置</span></div>
+          <div class="cap"><span class="cmd">sis llm</span><span class="d">配置 AI（兼容 OpenAI / DeepSeek / 通义 / Kimi / Ollama 等），供 explain 使用</span></div>
+        </div>
+      </div>
     </div>
-    <div class="tabs-wrapper fade-in">
-      <div class="tabs">
-        <button class="tab active" data-tab="windows">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L11 4v7.5H3zm0 13L11 20v-7.5H3zm9.5-13.6L21 3v8.5h-8.5zm0 13.1L21 21v-8.5h-8.5z"/></svg>
-          Windows
-        </button>
-        <button class="tab" data-tab="macos">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.7 17.5c-.4.9-.9 1.7-1.5 2.4-.8 1-1.5 1.6-2.1 1.6-.5 0-1.2-.3-2-.8-.8-.5-1.5-.7-2.2-.7-.7 0-1.4.2-2.2.7-.8.5-1.4.8-2 .8-.7 0-1.4-.6-2.2-1.7-.9-1-1.6-2.3-2-3.7-.5-1.5-.7-3-.7-4.3 0-1.6.3-3 1-4.1.5-.9 1.2-1.6 2-2.2.9-.5 1.8-.8 2.7-.8.7 0 1.5.2 2.5.7.9.5 1.5.7 1.7.7.2 0 .8-.3 1.9-.8 1-.5 1.9-.7 2.6-.6 1.9.1 3.4 1 4.4 2.7-1.7 1-2.5 2.4-2.5 4.2 0 1.5.5 2.8 1.6 3.8z"/><path d="M14.4 2c0 1-.4 2-1.1 2.8-.8.9-1.7 1.4-2.7 1.4-.1-.9.3-1.8 1-2.7.8-.9 1.7-1.4 2.8-1.5z"/></svg>
-          macOS
-        </button>
+  </section>
+
+  <!-- ══════ 图鉴画廊 ══════ -->
+  <section class="section" id="gui">
+    <div class="wrap">
+      <p class="kicker">它看起来是这样</p>
+      <h2 class="s-title">像一本软件图鉴，而不是一个设置面板</h2>
+      <p class="s-sub">图形界面把"体检、清单、平替、分享、自检"都做成了可读、可点的页面——下面都是真实截图。</p>
+
+      <div class="gallery">
+        <figure class="plate wide">
+          <img src="docs/screenshots/gui-toollists.png" alt="软件清单图鉴：按用途分组浏览软件、查看授权与一句话用途" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 01</span><span class="t">软件清单：像翻图鉴一样按用途浏览，每个软件都标了授权与一句话用途。</span></figcaption>
+        </figure>
+        <figure class="plate">
+          <img src="docs/screenshots/gui-share.png" alt="分享卡片：把一份软件清单生成图片分享给朋友" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 02</span><span class="t">分享卡片：把你的软件清单做成一图，发给朋友他也能一键加载。</span></figcaption>
+        </figure>
+        <figure class="plate">
+          <img src="docs/screenshots/gui-health.png" alt="系统自检页：包管理器、已装扫描、清单新鲜度、AI 配置" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 03</span><span class="t">系统自检：一眼看清环境是否就绪。</span></figcaption>
+        </figure>
+        <figure class="plate">
+          <img src="docs/screenshots/gui-cmdk.png" alt="命令面板：键盘唤出，搜索并执行命令" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 04</span><span class="t">命令面板：一键唤出，键盘党快速定位任意功能。</span></figcaption>
+        </figure>
+        <figure class="plate">
+          <img src="docs/screenshots/gui-search.png" alt="搜索过滤：在主界面按关键字筛选清单" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 05</span><span class="t">搜索过滤：清单再长，输入几个字就筛出来。</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ 内置清单 ══════ -->
+  <section class="section" id="catalogs">
+    <div class="wrap">
+      <p class="kicker">精选清单</p>
+      <h2 class="s-title">6 份按主题整理的软件清单</h2>
+      <p class="s-sub">只收免费或开源、免费版够用。清单会按你的系统自动切换——macOS 看得到 5 份，Windows 看到专属的一份，也可以导入别人分享的清单。</p>
+
+      <div class="catalogs">
+        <div class="cat"><div class="nm">设计 / 创作 <span class="mono">mac-designers</span></div><div class="cnt">25 项 · macOS</div><div class="df">设计师与创作者的主力软件栈。</div></div>
+        <div class="cat"><div class="nm">开发 <span class="mono">developers</span></div><div class="cnt">18 项 · macOS</div><div class="df">命令行工具与开发环境。</div></div>
+        <div class="cat"><div class="nm">内容创作 <span class="mono">creators</span></div><div class="cnt">16 项 · macOS</div><div class="df">写作、音视频、图像与灵感工具。</div></div>
+        <div class="cat"><div class="nm">基础必备 <span class="mono">essentials</span></div><div class="cnt">14 项 · macOS</div><div class="df">新电脑第一件事：把地基打好。</div></div>
+        <div class="cat"><div class="nm">隐私安全 <span class="mono">privacy</span></div><div class="cnt">13 项 · macOS</div><div class="df">密码、加密、去广告与隐私。</div></div>
+        <div class="cat"><div class="nm">Windows 新手 <span class="mono">windows-essentials</span></div><div class="cnt">19 项 · Windows</div><div class="df">Windows 上的免费开箱必备。</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ 平台 + 上手 ══════ -->
+  <section class="section" id="start">
+    <div class="wrap">
+      <p class="kicker">上手</p>
+      <h2 class="s-title">三步开始，两条路随你挑</h2>
+      <p class="s-sub">不想碰命令？装好后运行 <span class="mono">sis gui</span>，全程点鼠标。下面是两个系统各自的快速开始。</p>
+
+      <div class="start-tabs" role="tablist" aria-label="选择系统">
+        <button class="on" data-start="win" role="tab" aria-selected="true">Windows</button>
+        <button data-start="mac" role="tab" aria-selected="false">macOS</button>
       </div>
 
-      <div class="tab-content active" id="tab-windows">
-        <div class="steps">
-          <div class="step">
-            <div class="step-num">01</div>
-            <div class="step-body">
-              <h4>安装 sis</h4>
-              <p>以管理员身份打开 PowerShell，运行：</p>
-              <div class="code-block">
-                <div class="code-header">
-                  <span class="mono" style="color:var(--text3);font-size:.75rem">PowerShell</span>
-                  <button class="copy-btn" data-code="irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex">复制</button>
-                </div>
-                <pre><code><span style="color:#7c6af7">irm</span> https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 <span style="color:#4af4c0">|</span> <span style="color:#7c6af7">iex</span></code></pre>
-              </div>
+      <div class="start-panel on" id="start-win">
+        <div class="start-steps">
+          <div class="sstep">
+            <div class="sn">01</div>
+            <h4>安装 sis</h4>
+            <p>以管理员身份打开 PowerShell，运行：</p>
+            <div class="codebox">
+              <div class="hd"><span>PowerShell</span><button class="copy" data-copy-target="win-1">复制</button></div>
+              <pre><code id="win-1">irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex</code></pre>
             </div>
           </div>
-
-          <div class="step">
-            <div class="step-num">02</div>
-            <div class="step-body">
-              <h4>创建清单文件 <code class="mono">sis.yaml</code></h4>
-              <p>在任意目录创建 <code class="mono">sis.yaml</code>，添加你需要的软件：</p>
-              <div class="code-block">
-                <div class="code-header">
-                  <span class="mono" style="color:var(--text3);font-size:.75rem">sis.yaml</span>
-                  <button class="copy-btn" data-code="mirror: ustc
-packages:
-  - id: Microsoft.VisualStudioCode
-    category: dev
+          <div class="sstep">
+            <div class="sn">02</div>
+            <h4>用图形界面挑，或写一份清单</h4>
+            <p>最省事：运行 <span class="mono">sis gui</span> 打开界面挑软件。喜欢写文件的话，准备一个 <span class="mono">sis.yaml</span>（软件用 winget 的包 ID）：</p>
+            <div class="codebox">
+              <div class="hd"><span>sis.yaml</span><button class="copy" data-copy-target="win-2">复制</button></div>
+              <pre><code id="win-2">packages:
   - id: Git.Git
-    category: dev
   - id: 7zip.7zip
-    category: utils">复制</button>
-                </div>
-                <pre><code><span style="color:#f7c948">mirror</span>: <span style="color:#4af4c0">ustc</span>
-<span style="color:#f7c948">packages</span>:
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">Microsoft.VisualStudioCode</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">dev</span>
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">Git.Git</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">dev</span>
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">7zip.7zip</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">utils</span></code></pre>
-              </div>
+  - id: Microsoft.VisualStudioCode</code></pre>
             </div>
           </div>
-
-          <div class="step">
-            <div class="step-num">03</div>
-            <div class="step-body">
-              <h4>一键安装</h4>
-              <p>在 <code class="mono">sis.yaml</code> 所在目录运行：</p>
-              <div class="code-block">
-                <div class="code-header">
-                  <span class="mono" style="color:var(--text3);font-size:.75rem">PowerShell</span>
-                  <button class="copy-btn" data-code="sis install">复制</button>
-                </div>
-                <pre><code><span style="color:#4af4c0">sis install</span></code></pre>
-              </div>
+          <div class="sstep">
+            <div class="sn">03</div>
+            <h4>一键装好</h4>
+            <p>在清单所在目录运行（想先看看会装什么，加 <span class="mono">--dry-run</span>）：</p>
+            <div class="codebox">
+              <div class="hd"><span>PowerShell</span><button class="copy" data-copy-target="win-3">复制</button></div>
+              <pre><code id="win-3">sis install</code></pre>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="tab-content" id="tab-macos">
-        <div class="macos-coming">
-          <div class="coming-icon">🍎</div>
-          <h3>macOS 安装（Homebrew）</h3>
-          <p>一行命令即可安装，自动检测 Apple Silicon / Intel：</p>
-          <pre class="mono" style="text-align:left;background:#0d0d16;padding:14px 16px;border-radius:10px;overflow:auto;margin-top:12px"><code>curl -fsSL https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.sh | sh</code></pre>
-          <a class="btn btn-outline" href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener" style="margin-top:16px">查看仓库 →</a>
+      <div class="start-panel" id="start-mac">
+        <div class="start-steps">
+          <div class="sstep">
+            <div class="sn">01</div>
+            <h4>安装 sis</h4>
+            <p>打开「终端」，运行（自动识别 Apple 芯片 / Intel）：</p>
+            <div class="codebox">
+              <div class="hd"><span>Terminal</span><button class="copy" data-copy-target="mac-1">复制</button></div>
+              <pre><code id="mac-1">curl -fsSL https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.sh | sh</code></pre>
+            </div>
+          </div>
+          <div class="sstep">
+            <div class="sn">02</div>
+            <h4>用图形界面挑，或写一份清单</h4>
+            <p>最省事：运行 <span class="mono">sis gui</span>。写文件的话，软件用 Homebrew 的小写名字，图形应用要标 <span class="mono">kind: cask</span>：</p>
+            <div class="codebox">
+              <div class="hd"><span>sis.yaml</span><button class="copy" data-copy-target="mac-2">复制</button></div>
+              <pre><code id="mac-2">packages:
+  - id: git
+  - id: visual-studio-code
+    kind: cask</code></pre>
+            </div>
+          </div>
+          <div class="sstep">
+            <div class="sn">03</div>
+            <h4>一键装好</h4>
+            <p>在清单所在目录运行（想先看看会装什么，加 <span class="mono">--dry-run</span>）：</p>
+            <div class="codebox">
+              <div class="hd"><span>Terminal</span><button class="copy" data-copy-target="mac-3">复制</button></div>
+              <pre><code id="mac-3">sis install</code></pre>
+            </div>
+          </div>
         </div>
       </div>
+
+      <div class="tbl-wrap" style="margin-top:44px">
+        <table>
+          <thead><tr><th>平台</th><th>安装方式</th><th>一句话说明</th></tr></thead>
+          <tbody>
+            <tr><td><b>macOS</b></td><td>Homebrew（formula + cask）</td><td>一等公民；图形应用用 <span class="mono">kind: cask</span></td></tr>
+            <tr><td><b>Windows</b></td><td>winget</td><td>用 winget 包 ID；命令搜索暂不支持</td></tr>
+            <tr><td>Linux</td><td>仅构建产物</td><td>暂时没有包管理器后端</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-
-
-<!-- ══════════════════════════ MANIFEST FORMAT ══════════════════════════ -->
-<section class="manifest" id="manifest">
-  <div class="container">
-    <div class="section-header fade-in">
-      <h2>清单<span class="gradient-text">格式</span></h2>
-      <p>支持 YAML 和纯文本两种格式，随意选择你喜欢的</p>
+  <!-- ══════ 命令速查 ══════ -->
+  <section class="section" id="cli">
+    <div class="wrap">
+      <p class="kicker">命令速查</p>
+      <h2 class="s-title">记一个 <span class="mono" style="font-size:.7em;color:var(--moss)">sis</span> 就够了</h2>
+      <p class="s-sub">所有命令都支持 <span class="mono">-f 指定清单</span>、<span class="mono">--format table|json|silent</span>、<span class="mono">--no-color</span>、<span class="mono">-p 预设</span>。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>命令</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mono">sis gui</span></td><td>打开图形界面（浏览、勾选、一键装/卸，实时进度）</td></tr>
+            <tr><td><span class="mono">sis tui</span></td><td>终端里的交互界面（键盘操作）</td></tr>
+            <tr><td><span class="mono">sis audit</span></td><td>体检已装软件，给免费/开源平替建议</td></tr>
+            <tr><td><span class="mono">sis guide</span></td><td>查看换软件的分步迁移手册（<span class="mono">--list</span> 列出全部）</td></tr>
+            <tr><td><span class="mono">sis toollist</span></td><td>浏览 / 导出 / 校验精选清单（list / show / export / verify）</td></tr>
+            <tr><td><span class="mono">sis explain</span></td><td>用 AI 介绍某软件并找免费替代（需先配置）</td></tr>
+            <tr><td><span class="mono">sis install</span></td><td>按清单批量安装（<span class="mono">--dry-run</span> 预览、<span class="mono">--skip-existing</span> 跳过已装）</td></tr>
+            <tr><td><span class="mono">sis uninstall</span></td><td>按清单批量卸载（<span class="mono">--yes</span> 确认）</td></tr>
+            <tr><td><span class="mono">sis list</span> / <span class="mono">sis status</span></td><td>列出清单 / 检查每个软件的安装状态</td></tr>
+            <tr><td><span class="mono">sis preset</span></td><td>保存 / 切换 / 查看 / 删除常用清单预设</td></tr>
+            <tr><td><span class="mono">sis mirror</span></td><td>切换国内镜像加速（apply / show / restore）</td></tr>
+            <tr><td><span class="mono">sis doctor</span></td><td>一键自检环境</td></tr>
+            <tr><td><span class="mono">sis llm</span></td><td>配置 AI（set / show / test）</td></tr>
+            <tr><td><span class="mono">sis version</span></td><td>显示版本</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-    <div class="manifest-grid fade-in">
-      <div class="manifest-card">
-        <div class="manifest-card-header">
-          <div class="manifest-card-label">YAML 格式</div>
-          <code class="mono" style="color:var(--text3);font-size:.78rem">sis.yaml</code>
-          <button class="copy-btn" data-code="mirror: ustc
+  </section>
+
+  <!-- ══════ 清单格式 ══════ -->
+  <section class="section" id="manifest">
+    <div class="wrap">
+      <p class="kicker">清单格式</p>
+      <h2 class="s-title">一份清单，YAML 或纯文本都行</h2>
+      <p class="s-sub">按内容自动识别。软件 ID 随平台而定：macOS 用 Homebrew 小写名字、图形应用标 <span class="mono">kind: cask</span>；Windows 用 winget 包 ID。</p>
+      <div class="index-grid" style="margin-top:32px">
+        <div class="grp">
+          <h4>YAML（推荐）</h4>
+          <div class="codebox">
+            <div class="hd"><span>sis.yaml</span><button class="copy" data-copy-target="mf-yaml">复制</button></div>
+            <pre><code id="mf-yaml">skip_existing: true
+retry_count: 2
 packages:
-  - id: Microsoft.VisualStudioCode
-    category: dev
-  - id: Git.Git
-    category: dev
-  - id: 7zip.7zip
-    category: utils
-  - id: Notion.Notion
-    category: productivity">复制</button>
+  - id: git
+    category: Dev
+  - id: visual-studio-code
+    category: Dev
+    kind: cask
+  - id: figma
+    category: Design
+    kind: cask
+    optional: true</code></pre>
+          </div>
         </div>
-        <pre class="manifest-code"><code><span style="color:#f7c948">mirror</span>: <span style="color:#4af4c0">ustc</span>
-<span style="color:#f7c948">packages</span>:
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">Microsoft.VisualStudioCode</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">dev</span>
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">Git.Git</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">dev</span>
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">7zip.7zip</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">utils</span>
-  - <span style="color:#f7c948">id</span>: <span style="color:#4af4c0">Notion.Notion</span>
-    <span style="color:#f7c948">category</span>: <span style="color:#a78bfa">productivity</span></code></pre>
-      </div>
-
-      <div class="manifest-card">
-        <div class="manifest-card-header">
-          <div class="manifest-card-label">TXT 格式</div>
-          <code class="mono" style="color:var(--text3);font-size:.78rem">sis.txt</code>
-          <button class="copy-btn" data-code="# dev
-Microsoft.VisualStudioCode
-Git.Git
-
-# utils
-7zip.7zip
-
-# productivity
-Notion.Notion">复制</button>
+        <div class="grp">
+          <h4>纯文本（一行一个 ID）</h4>
+          <div class="codebox">
+            <div class="hd"><span>packages.txt</span><button class="copy" data-copy-target="mf-txt">复制</button></div>
+            <pre><code id="mf-txt"># Dev
+git
+visual-studio-code
+# Design
+figma</code></pre>
+          </div>
+          <p class="faint" style="font-size:.86rem;margin-top:14px">可选字段：<span class="mono">proxy</span>（代理）、<span class="mono">skip_existing</span>（跳过已装）、<span class="mono">retry_count</span> / <span class="mono">retry_delay</span>（重试）、每项的 <span class="mono">optional</span>（失败不计错）。</p>
         </div>
-        <pre class="manifest-code"><code><span style="color:#44445a"># dev</span>
-<span style="color:#4af4c0">Microsoft.VisualStudioCode</span>
-<span style="color:#4af4c0">Git.Git</span>
-
-<span style="color:#44445a"># utils</span>
-<span style="color:#4af4c0">7zip.7zip</span>
-
-<span style="color:#44445a"># productivity</span>
-<span style="color:#4af4c0">Notion.Notion</span></code></pre>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ══════════════════════════ CLI COMMANDS ══════════════════════════ -->
-<section class="cli-section" id="cli">
-  <div class="container">
-    <div class="section-header fade-in">
-      <h2>CLI <span class="gradient-text">命令</span></h2>
-      <p>简洁直观的命令行接口，记住一个 <code class="mono" style="color:var(--cyan)">sis</code> 就够了</p>
-    </div>
-    <div class="cli-grid">
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis install</span>
-        </div>
-        <p class="cli-desc">批量安装清单中的软件包</p>
-        <div class="cli-flags">
-          <span class="flag">--skip-existing</span>
-          <span class="flag">--dry-run</span>
-          <span class="flag">--retry</span>
-        </div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis uninstall</span>
-        </div>
-        <p class="cli-desc">批量卸载清单中的软件包</p>
-        <div class="cli-flags">
-          <span class="flag">--dry-run</span>
-        </div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis list</span>
-        </div>
-        <p class="cli-desc">列出清单中所有软件包及分类</p>
-        <div class="cli-flags">
-          <span class="flag">--format json</span>
-        </div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis status</span>
-        </div>
-        <p class="cli-desc">检查清单软件包的安装状态</p>
-        <div class="cli-flags">
-          <span class="flag">--missing-only</span>
-        </div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis version</span>
-        </div>
-        <p class="cli-desc">显示当前版本信息</p>
-        <div class="cli-flags"></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis gui</span>
-        </div>
-        <p class="cli-desc">本地图形界面：浏览、勾选、一键安装/卸载，实时进度</p>
-        <div class="cli-flags"><span class="flag">--lan</span><span class="flag">--port</span></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis audit</span>
-        </div>
-        <p class="cli-desc">体检已装软件，给出可核验评价与免费/开源平替建议</p>
-        <div class="cli-flags"><span class="flag">--toollist</span><span class="flag">--format json</span></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis toollist</span>
-        </div>
-        <p class="cli-desc">查看 / 导出 / 验证精选软件清单（可分享 YAML）</p>
-        <div class="cli-flags"><span class="flag">list</span><span class="flag">show</span><span class="flag">export</span><span class="flag">verify</span></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis guide</span>
-        </div>
-        <p class="cli-desc">查看从某软件换到免费/开源平替的分步迁移指导</p>
-        <div class="cli-flags"><span class="flag">--list</span></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis explain</span>
-        </div>
-        <p class="cli-desc">用 AI 简介某软件并找免费平替（需配置 LLM）</p>
-        <div class="cli-flags"></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis doctor</span>
-        </div>
-        <p class="cli-desc">自检包管理器 / 已装扫描 / 清单新鲜度 / LLM 配置</p>
-        <div class="cli-flags"></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis search</span>
-        </div>
-        <p class="cli-desc">在当前后端的软件仓库中搜索软件包</p>
-        <div class="cli-flags"><span class="flag">--format json</span></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis preset</span>
-        </div>
-        <p class="cli-desc">保存 / 切换 / 删除软件清单预设</p>
-        <div class="cli-flags"><span class="flag">save</span><span class="flag">list</span><span class="flag">delete</span></div>
-      </div>
-      <div class="cli-card fade-in">
-        <div class="cli-cmd-line">
-          <span class="cli-prompt">$</span>
-          <span class="cli-name mono">sis tui</span>
-        </div>
-        <p class="cli-desc">终端交互界面：浏览清单并安装</p>
-        <div class="cli-flags"></div>
+  <!-- ══════ 隐私安全 ══════ -->
+  <section class="section" id="privacy">
+    <div class="wrap">
+      <p class="kicker">隐私与安全</p>
+      <h2 class="s-title">你的电脑，你的数据</h2>
+      <p class="s-sub">这是很多工具含糊带过、我们想讲清楚的地方。</p>
+      <div class="safety">
+        <div class="safe"><h4>本地扫描</h4><p>体检只在你本机读取已装软件信息，不联网上传。</p></div>
+        <div class="safe"><h4>清单不外传</h4><p>你的软件清单保存在本地；分享与否、发给谁，由你决定。</p></div>
+        <div class="safe"><h4>可回滚的镜像</h4><p>切国内镜像加速下载是可逆的，一条命令即可恢复官方源。</p></div>
+        <div class="safe"><h4>AI 只在你要时才用</h4><p>AI 平替为可选功能；不配置也能用全部核心功能。</p></div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ══════════════════════════ CTA BANNER ══════════════════════════ -->
-<section class="cta-banner fade-in">
-  <div class="container">
-    <div class="cta-inner">
-      <div class="cta-glow"></div>
-      <h2>准备好了吗？<span class="gradient-text">现在开始</span></h2>
-      <p>macOS 与 Windows 都支持——选你的平台，一条命令开始</p>
-      <div class="cta-actions">
-        <div class="cta-install-cmd">
-          <code class="mono" id="cta-code">irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex</code>
-          <button class="copy-btn copy-btn-cta" data-code="irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex">复制</button>
-        </div>
-        <div class="cta-install-cmd">
-          <code class="mono" id="cta-code-mac">curl -fsSL https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.sh | sh</code>
-          <button class="copy-btn copy-btn-cta" data-code="curl -fsSL https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.sh | sh">复制</button>
-        </div>
-        <a class="btn btn-outline" href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.6-.3-5.4-1.3-5.4-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17 5.1 18 5.4 18 5.4c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.4 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>
-          GitHub 上 Star ⭐
-        </a>
+  <!-- ══════ FAQ ══════ -->
+  <section class="section" id="faq">
+    <div class="wrap">
+      <p class="kicker">常见问题</p>
+      <h2 class="s-title">你可能想问的</h2>
+      <div class="faq">
+        <details><summary>它安全吗？会不会把我的电脑搞乱？</summary><p>体检是只读的，只看不改。安装用的是系统自带的包管理器（macOS 的 Homebrew、Windows 的 winget）——和你在终端里自己敲命令装的是同一套，只是帮你把清单批量做好。它不会碰你的个人文件。</p></details>
+        <details><summary>要花钱吗？</summary><p>SwiftInstall 本身免费、开源（GPL-3.0）。清单里推荐的也都是免费或开源软件、或"免费版就够用"的软件。</p></details>
+        <details><summary>Windows 能用吗？macOS 呢？</summary><p>都能。macOS 用 Homebrew、Windows 用 winget，两个平台都是一等公民。Linux 目前只提供构建产物，还没有包管理器后端。</p></details>
+        <details><summary>我不会用命令行，只能用这个吗？</summary><p>不用怕命令行。装好之后运行 <span class="mono">sis gui</span>，会在浏览器里打开一个图形界面，浏览、勾选、一键安装都是点鼠标。命令行只是给喜欢脚本的人的另一条路。</p></details>
+        <details><summary>Windows 上搜不到软件怎么办？</summary><p>Windows 的命令行搜索（<span class="mono">sis search</span>）暂时不支持。你可以用 <span class="mono">sis toollist show windows-essentials</span> 浏览精选清单，或打开 <span class="mono">sis gui</span> 在界面里搜索、勾选。</p></details>
+        <details><summary>它怎么知道我该装什么？数据从哪来？</summary><p>它先扫描你本机已装的软件，再对照一份经过核验的免费/开源清单（每项标注授权、免费版够不够用、核对日期与来源），只建议对你这台机器成立的部分。</p></details>
+        <details><summary>装之前我能先看看会发生什么吗？</summary><p>能。任何安装命令加 <span class="mono">--dry-run</span> 都只会列出"将要做什么"，不会真的安装。</p></details>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<!-- ══════════════════════════ FOOTER ══════════════════════════ -->
+  <!-- ══════ 结尾 CTA ══════ -->
+  <section class="endcta">
+    <div class="wrap">
+      <h2 class="serif">现在就给你的电脑，做一次体检。</h2>
+      <p>Windows 与 macOS 都支持，一条命令开始。</p>
+      <div class="cmds">
+        <div class="cmdline">
+          <code id="end-win">irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex</code>
+          <button class="copy" data-copy-target="end-win">复制</button>
+        </div>
+        <div class="cmdline">
+          <code id="end-mac">curl -fsSL https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.sh | sh</code>
+          <button class="copy" data-copy-target="end-mac">复制</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
 <footer>
-  <div class="container">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <a class="nav-logo" href="#">⚡ SwiftInstall</a>
-        <p>开源批量装机工具，专为中国开发者打造</p>
-        <p class="footer-license">GPL-3.0 License · Built with Go + Cobra</p>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="mark" href="#top"><span class="bolt" style="width:20px;height:20px;border-radius:5px;background:var(--moss);display:inline-flex;align-items:center;justify-content:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="#F4EFE6"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></span>SwiftInstall</a>
+        <p>一份会体检你电脑的免费软件清单。免费、开源、跨平台，专为中文设计师、创作者、开发者与新手打造。</p>
       </div>
-      <div class="footer-links">
-        <div class="footer-col">
-          <h5>项目</h5>
-          <a href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://github.com/cgartlab/SwiftInstall/releases" target="_blank" rel="noopener">Releases</a>
-          <a href="https://github.com/cgartlab/SwiftInstall/issues" target="_blank" rel="noopener">Issues</a>
-        </div>
-        <div class="footer-col">
-          <h5>文档</h5>
-          <a href="#quickstart">快速开始</a>
-          <a href="#manifest">清单格式</a>
-          <a href="#cli">CLI 命令</a>
-        </div>
-        <div class="footer-col">
-          <h5>贡献</h5>
-          <a href="https://github.com/cgartlab/SwiftInstall/blob/main/README.md" target="_blank" rel="noopener">README</a>
-          <a href="https://github.com/cgartlab/SwiftInstall/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
-          <a href="https://github.com/cgartlab/SwiftInstall/pulls" target="_blank" rel="noopener">Pull Requests</a>
-        </div>
+      <div class="foot-col">
+        <h5>项目</h5>
+        <a href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/cgartlab/SwiftInstall/releases" target="_blank" rel="noopener">下载与发布</a>
+        <a href="https://github.com/cgartlab/SwiftInstall/issues" target="_blank" rel="noopener">反馈问题</a>
+      </div>
+      <div class="foot-col">
+        <h5>了解</h5>
+        <a href="#what">它能做什么</a>
+        <a href="#gui">界面预览</a>
+        <a href="#cli">命令速查</a>
+        <a href="#faq">常见问题</a>
+      </div>
+      <div class="foot-col">
+        <h5>参与</h5>
+        <a href="https://github.com/cgartlab/SwiftInstall/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/cgartlab/SwiftInstall/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">贡献指南</a>
+        <a href="https://github.com/cgartlab/SwiftInstall/blob/main/LICENSE" target="_blank" rel="noopener">许可证</a>
       </div>
     </div>
-    <div class="footer-bottom">
-      <p>© 2024 SwiftInstall · <a href="https://github.com/cgartlab/SwiftInstall" target="_blank" rel="noopener">cgartlab</a> · Made with ❤️ for Chinese Developers</p>
+    <div class="foot-bottom">
+      <span>© 2026 SwiftInstall · GPL-3.0 · 用 Go 构建</span>
+      <span>当前版本 v0.4.1 · <a href="https://github.com/cgartlab" target="_blank" rel="noopener">cgartlab</a></span>
     </div>
   </div>
 </footer>
 
-
-
-<style>
-  /* ══ STATS BAR ══ */
-  .stats-bar { padding: 0 0 80px; }
-  .stats-inner {
-    display: flex; align-items: center; justify-content: center; gap: 0;
-    background: var(--surface1); border: 1px solid var(--border1);
-    border-radius: var(--radius); padding: 32px 48px;
-    box-shadow: 0 0 40px rgba(124,106,247,.06);
-  }
-  .stat-item { text-align: center; flex: 1; }
-  .stat-value { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; }
-  .stat-label { display: block; color: var(--text2); font-size: .88rem; margin-top: 4px; }
-  .stat-divider { width: 1px; height: 52px; background: var(--border1); flex-shrink: 0; margin: 0 8px; }
-
-  /* ══ FEATURES ══ */
-  .features { padding: 80px 0 80px; }
-  .section-header { text-align: center; margin-bottom: 56px; }
-  .section-header h2 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); font-weight: 800; margin-bottom: 12px; }
-  .section-header p { color: var(--text2); font-size: 1rem; }
-  .features-grid {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
-  }
-  .feature-card {
-    background: var(--surface1); border: 1px solid var(--border1);
-    border-radius: var(--radius); padding: 28px 28px 24px;
-    transition: border-color .25s, transform .25s, box-shadow .25s;
-    position: relative; overflow: hidden;
-  }
-  .feature-card::before {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, var(--primary), var(--cyan));
-    opacity: 0; transition: opacity .3s;
-  }
-  .feature-card:hover { border-color: var(--border2); transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
-  .feature-card:hover::before { opacity: 1; }
-  .feature-icon { font-size: 1.8rem; margin-bottom: 14px; }
-  .feature-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
-  .feature-card p { color: var(--text2); font-size: .9rem; line-height: 1.65; }
-  .feature-card code { color: var(--cyan); font-family: 'JetBrains Mono', monospace; font-size: .85em; }
-
-  /* ══ QUICK START ══ */
-  .quickstart { padding: 80px 0; }
-  .tabs-wrapper { background: var(--surface1); border: 1px solid var(--border1); border-radius: var(--radius); overflow: hidden; }
-  .tabs { display: flex; border-bottom: 1px solid var(--border1); padding: 0 20px; gap: 4px; }
-  .tab {
-    display: flex; align-items: center; gap: 8px;
-    padding: 14px 18px; background: none; border: none; cursor: pointer;
-    color: var(--text2); font-size: .9rem; font-weight: 500; font-family: 'Inter', sans-serif;
-    border-bottom: 2px solid transparent; margin-bottom: -1px;
-    transition: color .2s, border-color .2s;
-  }
-  .tab:hover { color: var(--text); }
-  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-  .badge-soon {
-    background: rgba(247,201,72,.15); color: var(--amber);
-    border: 1px solid rgba(247,201,72,.3); border-radius: 999px;
-    padding: 1px 8px; font-size: .7rem; font-weight: 600;
-  }
-  .tab-content { display: none; padding: 36px 32px; }
-  .tab-content.active { display: block; }
-  .steps { display: flex; flex-direction: column; gap: 28px; }
-  .step { display: flex; gap: 20px; }
-  .step-num {
-    font-family: 'JetBrains Mono', monospace; font-size: 1.6rem; font-weight: 700;
-    color: var(--border2); line-height: 1; flex-shrink: 0; width: 40px; padding-top: 2px;
-  }
-  .step-body { flex: 1; }
-  .step-body h4 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
-  .step-body p { color: var(--text2); font-size: .9rem; margin-bottom: 12px; }
-  .step-body code { color: var(--cyan); font-family: 'JetBrains Mono', monospace; font-size: .85em; }
-
-  /* Code blocks */
-  .code-block {
-    background: var(--code-bg); border: 1px solid var(--border1);
-    border-radius: var(--radius-sm); overflow: hidden;
-  }
-  .code-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 14px; border-bottom: 1px solid var(--border1);
-    background: var(--surface2);
-  }
-  .code-block pre { margin: 0; padding: 16px 18px; overflow-x: auto; }
-  .code-block code { font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.7; color: var(--text2); }
-
-  .copy-btn {
-    background: rgba(124,106,247,.15); border: 1px solid rgba(124,106,247,.25);
-    color: var(--primary); border-radius: 5px; padding: 3px 10px;
-    font-size: .72rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif;
-    transition: background .2s, color .2s;
-  }
-  .copy-btn:hover { background: rgba(124,106,247,.3); color: #c4b5fd; }
-  .copy-btn.copied { background: rgba(74,244,192,.15); border-color: rgba(74,244,192,.25); color: var(--cyan); }
-
-  /* macOS coming soon */
-  .macos-coming {
-    text-align: center; padding: 60px 20px;
-  }
-  .coming-icon { font-size: 3rem; margin-bottom: 16px; }
-  .macos-coming h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 10px; }
-  .macos-coming p { color: var(--text2); line-height: 1.7; }
-
-  /* ══ MANIFEST ══ */
-  .manifest { padding: 80px 0; }
-  .manifest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  .manifest-card { background: var(--surface1); border: 1px solid var(--border1); border-radius: var(--radius); overflow: hidden; }
-  .manifest-card-header {
-    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
-    background: var(--surface2); border-bottom: 1px solid var(--border1);
-  }
-  .manifest-card-label { font-weight: 700; font-size: .85rem; }
-  .manifest-card-header .copy-btn { margin-left: auto; }
-  .manifest-code { margin: 0; padding: 18px 20px; overflow-x: auto; background: var(--code-bg); }
-  .manifest-code code { font-family: 'JetBrains Mono', monospace; font-size: .82rem; line-height: 1.8; color: var(--text2); }
-
-  /* ══ CLI SECTION ══ */
-  .cli-section { padding: 80px 0; }
-  .cli-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;
-  }
-  .cli-card {
-    background: var(--surface1); border: 1px solid var(--border1);
-    border-radius: var(--radius); padding: 22px 22px 18px;
-    transition: border-color .25s, box-shadow .25s;
-  }
-  .cli-card:hover { border-color: var(--border2); box-shadow: 0 4px 24px rgba(0,0,0,.3); }
-  .cli-cmd-line { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .cli-prompt { color: var(--primary); font-family: 'JetBrains Mono', monospace; font-size: 1rem; }
-  .cli-name { font-size: 1rem; font-weight: 600; color: var(--cyan); }
-  .cli-desc { color: var(--text2); font-size: .88rem; margin-bottom: 12px; }
-  .cli-flags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .flag {
-    background: rgba(124,106,247,.1); border: 1px solid rgba(124,106,247,.2);
-    color: var(--primary); border-radius: 4px; padding: 2px 8px;
-    font-family: 'JetBrains Mono', monospace; font-size: .73rem;
-  }
-
-  /* ══ CTA BANNER ══ */
-  .cta-banner { padding: 80px 0 60px; }
-  .cta-inner {
-    position: relative; text-align: center; padding: 56px 40px;
-    background: var(--surface1); border-radius: var(--radius);
-    border: 1px solid transparent;
-    background-clip: padding-box;
-    overflow: hidden;
-  }
-  .cta-inner::before {
-    content: ''; position: absolute; inset: 0; z-index: -1; margin: -1px;
-    border-radius: calc(var(--radius) + 1px);
-    background: linear-gradient(135deg, rgba(124,106,247,.5), rgba(74,244,192,.3), rgba(124,106,247,.5));
-  }
-  .cta-glow {
-    position: absolute; width: 400px; height: 200px; left: 50%; top: 50%;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(ellipse, rgba(124,106,247,.12) 0%, transparent 70%);
-    pointer-events: none;
-  }
-  .cta-inner h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; margin-bottom: 12px; }
-  .cta-inner p { color: var(--text2); margin-bottom: 32px; font-size: 1rem; }
-  .cta-actions { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .cta-install-cmd {
-    display: flex; align-items: center; gap: 12px;
-    background: var(--code-bg); border: 1px solid var(--border2);
-    border-radius: var(--radius-sm); padding: 12px 16px;
-    max-width: 620px; width: 100%;
-  }
-  .cta-install-cmd code { flex: 1; font-size: .82rem; color: var(--text2); word-break: break-all; }
-  .copy-btn-cta { flex-shrink: 0; }
-
-  /* ══ FOOTER ══ */
-  footer { padding: 60px 0 0; border-top: 1px solid var(--border1); }
-  .footer-inner { display: flex; gap: 60px; margin-bottom: 40px; }
-  .footer-brand { flex: 1; }
-  .footer-brand p { color: var(--text2); font-size: .88rem; margin-top: 10px; line-height: 1.6; }
-  .footer-license { color: var(--text3); font-size: .8rem; margin-top: 6px; }
-  .footer-links { display: flex; gap: 48px; }
-  .footer-col { display: flex; flex-direction: column; gap: 10px; }
-  .footer-col h5 { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--text3); margin-bottom: 2px; }
-  .footer-col a { color: var(--text2); text-decoration: none; font-size: .88rem; transition: color .2s; }
-  .footer-col a:hover { color: var(--primary); }
-  .footer-bottom { border-top: 1px solid var(--border1); padding: 20px 0; text-align: center; }
-  .footer-bottom p { color: var(--text3); font-size: .82rem; }
-  .footer-bottom a { color: var(--text2); text-decoration: none; }
-  .footer-bottom a:hover { color: var(--primary); }
-
-  /* ══ RESPONSIVE ══ */
-  @media (max-width: 900px) {
-    .hero-inner { grid-template-columns: 1fr; gap: 40px; }
-    .hero-terminal { order: -1; }
-    .features-grid { grid-template-columns: 1fr; }
-    .manifest-grid { grid-template-columns: 1fr; }
-    .stats-inner { flex-direction: column; gap: 24px; padding: 28px 24px; }
-    .stat-divider { width: 60px; height: 1px; }
-    .footer-inner { flex-direction: column; gap: 36px; }
-    .footer-links { flex-wrap: wrap; gap: 32px; }
-  }
-  @media (max-width: 640px) {
-    .nav-links { display: none; }
-    .tab-content { padding: 24px 18px; }
-    .step { flex-direction: column; gap: 10px; }
-    .step-num { width: auto; font-size: 1rem; color: var(--primary); }
-    .cta-install-cmd { flex-direction: column; align-items: flex-start; }
-    .cli-grid { grid-template-columns: 1fr; }
-    .hero-cta { flex-direction: column; }
-    .btn { width: 100%; justify-content: center; }
-  }
-</style>
-
-
-
 <script>
-// ══════════════════════════════════════════
-//  Terminal Typing Animation
-// ══════════════════════════════════════════
-(function() {
-  const output = document.getElementById('terminal-output');
-  const cursor = document.getElementById('term-cursor');
+(function () {
+  "use strict";
 
-  // Build the terminal content as array of {type, text} segments
-  const lines = [
-    { cls: 'ps', text: 'PS C:\\> ' },
-    { cls: 'cmd', text: 'sis install\n' },
-    { cls: 'dim', text: '\n' },
-    { cls: 'dim', text: 'Installing 5 packages from sis.yaml\n' },
-    { cls: 'dim', text: '\n' },
-    { cls: 'ok',  text: '  [1/5] \u2713 Microsoft.VisualStudioCode\n' },
-    { cls: 'ok',  text: '  [2/5] \u2713 Git.Git\n' },
-    { cls: 'ok',  text: '  [3/5] \u2713 7zip.7zip\n' },
-    { cls: 'skip',text: '  [4/5] \u25cb Google.Chrome  (already installed)\n' },
-    { cls: 'ok',  text: '  [5/5] \u2713 Notion.Notion\n' },
-    { cls: 'dim', text: '\n' },
-    { cls: 'dim', text: '\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n' },
-    { cls: 'summary', text: '  Total: 5  |  4 succeeded  1 skipped  (38.4s)\n' },
-  ];
-
-  let spanNodes = [];
-  let allText = '';
-
-  // Pre-create span elements
-  lines.forEach(line => {
-    const span = document.createElement('span');
-    span.className = line.cls;
-    output.insertBefore(span, cursor);
-    spanNodes.push({ span, text: line.text });
-  });
-
-  let lineIdx = 0;
-  let charIdx = 0;
-  const delays = { ps: 40, cmd: 55, dim: 8, ok: 10, skip: 10, summary: 12 };
-  let startTimeout = null;
-
-  function typeNext() {
-    if (lineIdx >= spanNodes.length) {
-      cursor.style.animation = 'blink .9s step-end infinite';
-      return;
+  // 复制按钮：支持 data-copy-target 指向 <code> 的 id
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
     }
-    const { span, text } = spanNodes[lineIdx];
-    const cls = lines[lineIdx].cls;
-    const delay = delays[cls] || 18;
-
-    if (charIdx < text.length) {
-      span.textContent += text[charIdx];
-      charIdx++;
-      startTimeout = setTimeout(typeNext, delay);
-    } else {
-      lineIdx++;
-      charIdx = 0;
-      // slight pause between lines
-      const pause = (cls === 'cmd' || cls === 'dim') ? 40 : 20;
-      startTimeout = setTimeout(typeNext, pause);
-    }
+    return new Promise(function (resolve, reject) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); document.body.removeChild(ta); resolve();
+      } catch (e) { reject(e); }
+    });
   }
-
-  // Start after a short delay for dramatic effect
-  setTimeout(typeNext, 900);
-})();
-
-// ══════════════════════════════════════════
-//  Fade-in on Scroll (IntersectionObserver)
-// ══════════════════════════════════════════
-(function() {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-
-  document.querySelectorAll('.fade-in').forEach((el, i) => {
-    // Stagger feature cards slightly
-    if (el.closest('.features-grid') || el.closest('.cli-grid')) {
-      const siblings = el.parentElement.querySelectorAll('.fade-in');
-      let idx = Array.from(siblings).indexOf(el);
-      el.style.transitionDelay = (idx * 80) + 'ms';
-    }
-    observer.observe(el);
-  });
-})();
-
-// ══════════════════════════════════════════
-//  Tab Switching
-// ══════════════════════════════════════════
-(function() {
-  document.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset.tab;
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      tab.classList.add('active');
-      const content = document.getElementById('tab-' + target);
-      if (content) content.classList.add('active');
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.getAttribute("data-copy-target");
+      var el = id && document.getElementById(id);
+      var text = el ? el.textContent : (btn.getAttribute("data-copy") || "");
+      copyText(text).then(function () {
+        var old = btn.textContent;
+        btn.textContent = "已复制"; btn.classList.add("done");
+        setTimeout(function () { btn.textContent = old; btn.classList.remove("done"); }, 1600);
+      }).catch(function () { btn.textContent = "复制失败"; });
     });
   });
-})();
 
-// ══════════════════════════════════════════
-//  Copy Buttons
-// ══════════════════════════════════════════
-(function() {
-  document.querySelectorAll('.copy-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const code = btn.dataset.code || '';
-      navigator.clipboard.writeText(code).then(() => {
-        const original = btn.textContent;
-        btn.textContent = '✓ 已复制';
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = original;
-          btn.classList.remove('copied');
-        }, 1800);
-      }).catch(() => {
-        // Fallback for older browsers
-        const ta = document.createElement('textarea');
-        ta.value = code;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        const original = btn.textContent;
-        btn.textContent = '✓ 已复制';
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = original;
-          btn.classList.remove('copied');
-        }, 1800);
-      });
+  // Hero 系统切换
+  var heroCmd = document.getElementById("hero-cmd");
+  var heroCmds = {
+    win: "irm https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.ps1 | iex",
+    mac: "curl -fsSL https://raw.githubusercontent.com/cgartlab/SwiftInstall/main/install.sh | sh"
+  };
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll(".seg button").forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-selected", "false"); });
+      b.classList.add("on"); b.setAttribute("aria-selected", "true");
+      if (heroCmd) heroCmd.textContent = heroCmds[b.getAttribute("data-os")] || heroCmds.win;
     });
   });
-})();
 
-// ══════════════════════════════════════════
-//  Sticky Nav Shadow on Scroll
-// ══════════════════════════════════════════
-(function() {
-  const nav = document.querySelector('nav');
-  window.addEventListener('scroll', () => {
-    if (window.scrollY > 10) {
-      nav.style.boxShadow = '0 4px 32px rgba(0,0,0,.5)';
-    } else {
-      nav.style.boxShadow = 'none';
-    }
-  }, { passive: true });
+  // 上手 tab 切换
+  document.querySelectorAll(".start-tabs button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var os = b.getAttribute("data-start");
+      document.querySelectorAll(".start-tabs button").forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-selected", "false"); });
+      b.classList.add("on"); b.setAttribute("aria-selected", "true");
+      document.querySelectorAll(".start-panel").forEach(function (p) { p.classList.remove("on"); });
+      var panel = document.getElementById("start-" + os);
+      if (panel) panel.classList.add("on");
+    });
+  });
 })();
 </script>
 </body>
