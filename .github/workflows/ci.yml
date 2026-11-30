@@ -42,6 +42,15 @@ jobs:
       - name: Test
         run: go test ./...
 
+      # The release build embeds the UI as a zip instead of the tree
+      # (-tags packedassets). Serving it is different code — a filesystem built
+      # over the archive — so it gets its own run here, for the MIME types a
+      # browser needs (a stylesheet served as text/plain is not applied).
+      - name: Test with packed assets
+        run: |
+          go run ./build/assetpack internal/gui/assets.zip
+          go test -tags packedassets ./internal/gui/
+
       - name: Build binary
         run: |
           set -euo pipefail
@@ -86,6 +95,21 @@ jobs:
       # 确保 winget 后端路径仍可编译（macOS 目标在 release 矩阵中构建）。
       - name: Build all packages
         run: go build ./...
+
+      # 桌面窗口在 gui 标签之后；在这里编译一次，避免它悄悄腐烂。
+      # Windows 的 WebView2 不需要 cgo，所以能直接编译。
+      - name: Build with the desktop window (gui tag)
+        run: go build -tags gui ./...
+
+      - name: Build desktop binary with packed assets
+        shell: pwsh
+        run: |
+          go run ./build/assetpack internal/gui/assets.zip
+          go build -tags "gui,packedassets" -trimpath -ldflags "-s -w" -o sis-desktop-windows-amd64.exe ./cmd/sis/
+          $size = (Get-Item sis-desktop-windows-amd64.exe).Length / 1MB
+          Write-Output ("desktop binary: {0:N2} MB" -f $size)
+          # 体积预算：超过 25 MB 说明有东西被意外打进来了（例如浏览器内核）。
+          if ($size -gt 25) { Write-Error "desktop binary is {0:N2} MB, over the 25 MB budget" -f $size; exit 1 }
 
       - name: Build binary
         shell: pwsh
