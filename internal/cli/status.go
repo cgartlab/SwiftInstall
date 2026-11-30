@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -79,7 +80,11 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		var isInstalled bool
 		var err error
 		if bulkSet != nil {
-			isInstalled = bulkSet[pkg.ID]
+			// Package managers treat IDs case-insensitively (winget reports
+			// `Calibre.Calibre` for a manifest's `Calibre.Calibre`), so a
+			// case-sensitive lookup would call an installed package missing —
+			// and a later uninstall would then skip it.
+			isInstalled = bulkSet[pkg.ID] || bulkSet[strings.ToLower(pkg.ID)]
 		} else {
 			isInstalled, err = be.IsInstalled(context.Background(), pkg.ID)
 		}

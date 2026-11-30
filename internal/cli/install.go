@@ -7,6 +7,7 @@ import (
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
+	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/spf13/cobra"
 )
@@ -15,22 +16,24 @@ func newInstallCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install",
 		Args:  cobra.NoArgs,
-		Short: "从清单文件批量安装软件",
-		Long: `从 YAML 或 TXT 清单文件批量安装所有软件包。
+		Short: "按清单安装软件（先给计划，确认后执行）",
+		Long: `从 YAML 或 TXT 清单批量安装软件。
 
-单个包安装失败不会中断整个批次，所有错误会在最后汇总报告。
-支持自动跳过已安装软件、失败重试、代理加速等功能。
+执行前会先给出一份安装计划：将安装哪些、哪些已装会跳过、共几项。
+加 --dry-run 只看计划不执行；加 --yes 跳过确认（适合脚本）。
 
-示例:
-  sis install                    使用默认清单安装
-  sis install -f my_apps.yaml    指定清单文件
-  sis install --dry-run          仅预览，不实际安装
-  sis install --skip-existing    跳过已安装的软件`,
+单个包失败不会中断整批，最后汇总并把失败项单独列出。`,
+		Example: `  sis install                       使用默认清单安装（会先显示计划）
+  sis install -f my_apps.yaml       指定清单文件
+  sis install --dry-run             只看计划
+  sis install --yes                 不确认，直接安装（脚本用）
+  sis install --skip-existing       只装没装的（默认按清单设置）`,
 		RunE: runInstall,
 	}
 
-	cmd.Flags().BoolP("dry-run", "n", false, "仅预览安装计划，不实际执行")
+	cmd.Flags().BoolP("dry-run", "n", false, "只显示安装计划，不实际执行")
 	cmd.Flags().Bool("skip-existing", false, "跳过已安装的软件")
+	cmd.Flags().BoolP("yes", "y", false, "不询问确认，直接执行")
 	cmd.Flags().String("proxy", "", "使用指定代理 (例: http://127.0.0.1:10809)")
 	cmd.Flags().Int("retry", 0, "失败重试次数 (默认不重试)")
 	cmd.Flags().Int("retry-delay", 3, "重试间隔秒数")
@@ -39,13 +42,11 @@ func newInstallCmd() *cobra.Command {
 }
 
 func runInstall(cmd *cobra.Command, args []string) error {
-	// Resolve manifest path (--preset > --file > auto-discovery)
 	manifestPath, err := manifestPathFrom(cmd)
 	if err != nil {
 		return err
 	}
 
-	// Parse manifest
 	m, err := manifest.ParseManifest(manifestPath)
 	if err != nil {
 		return fmt.Errorf("解析清单文件失败: %w", err)
@@ -54,8 +55,6 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("清单文件校验失败: %w", err)
 	}
 
-	// Select and detect the backend for this OS (Homebrew on macOS,
-	// winget on Windows).
 	be, err := backend.ForCurrentOS()
 	if err != nil {
 		return err
@@ -64,9 +63,9 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	// Build options (CLI flags > manifest settings > defaults)
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	skipExisting, _ := cmd.Flags().GetBool("skip-existing")
+	yes, _ := cmd.Flags().GetBool("yes")
 	proxy, _ := cmd.Flags().GetString("proxy")
 	retryCount, _ := cmd.Flags().GetInt("retry")
 	retryDelay, _ := cmd.Flags().GetInt("retry-delay")
@@ -85,39 +84,76 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		retryDelay = m.Settings.RetryDelay
 	}
 
-	opts := engine.Options{
+	renderer := newRenderer(cmd)
+	eng := newEngine(be, engine.Options{
 		DryRun:       dryRun,
 		SkipExisting: skipExisting,
 		Proxy:        proxy,
 		RetryCount:   retryCount,
 		RetryDelay:   retryDelay,
+	})
+
+	// Decide first, then show it, then ask. Nothing is touched before the user
+	// has seen what would be touched.
+	ctx := context.Background()
+	plan, err := eng.BuildPlan(ctx, m, "install")
+	if err != nil {
+		return err
 	}
+	plan.Source = manifestPath
+	renderer.Plan(plan)
 
-	// Setup renderer
-	renderer := newRenderer(cmd)
+	format, _ := cmd.Flags().GetString("format")
+	quiet := format == "json" || format == "silent"
 
-	// Show dry-run notice
 	if dryRun {
-		fmt.Fprintf(os.Stderr, "  ⚡ DRY-RUN 模式 — 不会实际安装任何软件\n")
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "  试运行：以上只是计划，没有改动任何软件。去掉 --dry-run 即按此执行。")
+		}
+		logger.Info("试运行结束", "todo", plan.ToDo(), "skipped", plan.Skipped())
+		return nil
 	}
 
-	// Run
-	eng := newEngine(be, opts)
-	renderer.Header(len(m.Packages), manifestPath, "Installing")
+	if plan.ToDo() == 0 {
+		if !quiet {
+			fmt.Fprintf(os.Stderr, "  没有需要安装的软件：清单里 %d 项都已安装。\n", plan.Total())
+			fmt.Fprintln(os.Stderr, "  想重新安装，去掉 --skip-existing 或加 --skip-existing=false。")
+		}
+		return nil
+	}
 
+	if !yes {
+		switch askYes(fmt.Sprintf("  按计划安装 %d 个软件？", plan.ToDo())) {
+		case consentNo:
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "  已取消，没有改动任何软件。")
+			}
+			logger.Info("用户取消安装", "todo", plan.ToDo())
+			return nil
+		case consentUnavailable:
+			// Nothing to ask: a pipe, a CI job, a launcher. Installing is
+			// additive and repeatable, so proceeding is safe — but say so, so
+			// the transcript explains why nothing was asked.
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "  非交互环境，直接按计划执行（脚本里建议显式加 --yes）。")
+			}
+			logger.Info("非交互环境，未询问直接执行", "todo", plan.ToDo())
+		}
+	}
+
+	renderer.Header(plan.ToDo(), manifestPath, "正在安装")
 	eng.OnProgress(func(index int, total int, result engine.Result) {
 		renderer.Progress(index, total, result.Package, result)
 	})
 
-	summary, err := eng.Install(context.Background(), m)
+	summary, err := eng.Install(ctx, m)
 	if err != nil {
 		return err
 	}
-
 	renderer.Summary(summary)
 
 	if summary.Failed > 0 {
-		return fmt.Errorf("%d 个软件包安装失败", summary.Failed)
+		return fmt.Errorf("%d 个软件包安装失败（可用 `sis logs` 查看原因）", summary.Failed)
 	}
 	return nil
 }

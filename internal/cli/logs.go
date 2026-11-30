@@ -1,0 +1,174 @@
+package cli
+
+import (
+	"archive/zip"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"time"
+
+	"github.com/cgartlab/SwiftInstall/internal/log"
+	"github.com/spf13/cobra"
+)
+
+func newLogsCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "logs",
+		Short: "查看运行日志；出问题时打包一份用于反馈",
+		Long: `SwiftInstall 每次运行都会写一份日志，记录执行了什么命令、对哪些软件做了什么、
+后端返回了什么，以及任何错误。排查问题时先看这里。
+
+  sis logs                查看最近 30 行与日志文件位置
+  sis logs --tail 200     查看最近 200 行
+  sis logs --path         只打印日志文件路径
+  sis logs --bundle       打包一份压缩包（日志 + 环境信息），用于反馈
+
+日志默认在系统应用日志目录下；可用环境变量 SIS_LOG_FILE 指定位置，
+SIS_LOG_LEVEL=debug|info|warn|error|off 调整详细程度。`,
+		Args: cobra.NoArgs,
+		RunE: runLogs,
+	}
+	cmd.Flags().Int("tail", 30, "显示最近多少行")
+	cmd.Flags().Bool("path", false, "只打印日志文件路径")
+	cmd.Flags().Bool("bundle", false, "打包日志与环境信息（用于反馈问题）")
+	return cmd
+}
+
+func runLogs(cmd *cobra.Command, args []string) error {
+	pathOnly, _ := cmd.Flags().GetBool("path")
+	bundle, _ := cmd.Flags().GetBool("bundle")
+	tail, _ := cmd.Flags().GetInt("tail")
+
+	if bundle {
+		out, err := writeLogBundle()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("已生成反馈包：%s\n", out)
+		fmt.Println("把它发给我，或附在 issue 里；里面不含任何账号密码，API key 已脱敏。")
+		return nil
+	}
+
+	if pathOnly {
+		fmt.Println(logger.Path())
+		return nil
+	}
+
+	if format, _ := cmd.Flags().GetString("format"); format == "json" {
+		lines, err := logger.Tail(tail)
+		if err != nil {
+			return fmt.Errorf("读取日志失败: %w", err)
+		}
+		errs, warns := logger.Counts()
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(map[string]any{
+			"path":   logger.Path(),
+			"lines":  lines,
+			"errors": errs,
+			"warns":  warns,
+		})
+	}
+
+	fmt.Printf("日志文件：%s\n", logger.Path())
+	lines, err := logger.Tail(tail)
+	if err != nil {
+		return fmt.Errorf("读取日志失败: %w", err)
+	}
+	if len(lines) == 0 {
+		fmt.Println("（还没有日志。运行任意命令后就会有。）")
+		return nil
+	}
+	if errs, warns := logger.Counts(); errs > 0 || warns > 0 {
+		fmt.Printf("本次运行记录：%d 条错误，%d 条警告\n", errs, warns)
+	}
+	fmt.Println()
+	for _, l := range lines {
+		fmt.Println(l)
+	}
+	return nil
+}
+
+// writeLogBundle collects everything needed to explain a failure on a machine
+// someone else owns: this run's log (and its rotations), how sis was built, what
+// the environment looks like, and the current command line.
+//
+// It goes to a temporary directory so nothing is added to the user's folders,
+// and it carries no configuration secrets — keys are redacted at the point of
+// logging, not here.
+func writeLogBundle() (string, error) {
+	dir, err := os.MkdirTemp("", "sis-bundle-")
+	if err != nil {
+		return "", fmt.Errorf("创建临时目录失败: %w", err)
+	}
+	name := fmt.Sprintf("sis-logs-%s.zip", time.Now().Format("20060102-150405"))
+	out := filepath.Join(dir, name)
+
+	f, err := os.Create(out)
+	if err != nil {
+		return "", fmt.Errorf("创建压缩包失败: %w", err)
+	}
+	defer f.Close()
+
+	zw := zip.NewWriter(f)
+	addFile := func(name, content string) error {
+		w, err := zw.Create(name)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write([]byte(content))
+		return err
+	}
+
+	for _, p := range logger.Files() {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		w, err := zw.Create("logs/" + filepath.Base(p))
+		if err != nil {
+			return "", err
+		}
+		if _, err := w.Write(b); err != nil {
+			return "", err
+		}
+	}
+
+	errs, warns := logger.Counts()
+	env, _ := json.MarshalIndent(map[string]any{
+		"version":   logger.BuildVersion,
+		"os":        runtime.GOOS,
+		"arch":      runtime.GOARCH,
+		"go":        runtime.Version(),
+		"runId":     logger.RunID(),
+		"logPath":   logger.Path(),
+		"errors":    errs,
+		"warnings":  warns,
+		"generated": time.Now().Format(time.RFC3339),
+		"args":      os.Args,
+	}, "", "  ")
+	if err := addFile("environment.json", string(env)); err != nil {
+		return "", err
+	}
+
+	note := `SwiftInstall 反馈包
+
+里面有什么：
+  logs/            本次及最近几次运行的日志
+  environment.json 版本、系统、运行 id
+
+不含什么：账号密码、LLM API key。日志在写入时就已脱敏（只保留前后几位）。
+
+怎么用：把整个 zip 附在 issue 或发给维护者。
+`
+	if err := addFile("README.txt", note); err != nil {
+		return "", err
+	}
+
+	if err := zw.Close(); err != nil {
+		return "", fmt.Errorf("写入压缩包失败: %w", err)
+	}
+	return out, nil
+}
