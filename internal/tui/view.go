@@ -75,6 +75,9 @@ func (m *model) renderBody(lh, tw int) string {
 	if m.mode == modeRunning || m.mode == modeDone {
 		return m.renderProgressBody(lh, tw)
 	}
+	if m.mode == modeConfirm {
+		return m.renderConfirmBody(lh, tw)
+	}
 
 	m.ensureVisible()
 	lines := make([]string, 0, lh)
@@ -213,6 +216,45 @@ func (m *model) renderFooter() string {
 		return left
 	}
 	return left + strings.Repeat(" ", gap) + right
+}
+
+// renderConfirmBody shows what the batch will do before it does it. The same
+// three numbers the CLI prints: how many change, how many are skipped and why.
+func (m *model) renderConfirmBody(lh, tw int) string {
+	action := m.pendingAction
+	verb := "安装"
+	if action == "uninstall" {
+		verb = "卸载"
+	}
+	todo, skipped := m.confirmCounts(action)
+
+	lines := []string{
+		m.styles.lblValue.Render("确认" + verb),
+		"",
+		m.styles.lbl.Render("将"+verb+" ") + m.styles.lblValue.Render(fmt.Sprintf("%d", todo)) + m.styles.lbl.Render(" 项") +
+			m.styles.faint.Render("  ·  ") +
+			m.styles.lbl.Render("共 ") + m.styles.lblValue.Render(fmt.Sprintf("%d", todo+skipped)) + m.styles.lbl.Render(" 项"),
+	}
+	if skipped > 0 {
+		if action == "uninstall" {
+			lines = append(lines, m.styles.faint.Render(fmt.Sprintf("其中 %d 项未安装，将跳过", skipped)))
+		} else {
+			lines = append(lines, m.styles.faint.Render(fmt.Sprintf("其中 %d 项已安装，将重新安装", skipped)))
+		}
+	}
+	lines = append(lines, "")
+	if action == "uninstall" {
+		lines = append(lines, m.styles.skipMark.Render("卸载不能撤销；个人文件与配置默认保留"))
+	}
+	lines = append(lines, m.styles.faint.Render("enter 执行  ·  esc 返回"))
+
+	for len(lines) < lh {
+		lines = append(lines, "")
+	}
+	if len(lines) > lh {
+		lines = lines[:lh]
+	}
+	return strings.Join(lines, "\n")
 }
 
 // renderProgressBody renders the batch log and, when finished, the summary.

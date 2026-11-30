@@ -122,6 +122,25 @@ func (m *model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
+	case modeConfirm:
+		switch key {
+		case "enter":
+			action := m.pendingAction
+			m.pendingAction = ""
+			if cmd := m.startRun(action); cmd != nil {
+				return m, cmd
+			}
+			return m, nil
+		case "esc", "b", "n":
+			m.pendingAction = ""
+			m.mode = modeBrowse
+			m.notice = "已取消，没有改动任何软件"
+			return m, nil
+		case "q":
+			return m, tea.Quit
+		}
+		return m, nil
+
 	case modeDone:
 		switch key {
 		case "q":
@@ -160,11 +179,11 @@ func (m *model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "a":
 		m.toggleAll()
 	case "i":
-		if cmd := m.startRun("install"); cmd != nil {
+		if cmd := m.requestRun("install"); cmd != nil {
 			return m, cmd
 		}
 	case "u":
-		if cmd := m.startRun("uninstall"); cmd != nil {
+		if cmd := m.requestRun("uninstall"); cmd != nil {
 			return m, cmd
 		}
 	case "r":

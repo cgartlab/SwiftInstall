@@ -20,6 +20,10 @@ const (
 	modeRunning
 	// modeDone shows the final summary of a batch.
 	modeDone
+	// modeConfirm asks before a batch runs: a batch touches dozens of packages,
+	// so it gets the same "show the plan first" treatment as the CLI and the
+	// window, even though a keypress is what started it.
+	modeConfirm
 )
 
 // pkgRow is the mutable per-package view state layered on top of the
@@ -70,7 +74,8 @@ type model struct {
 	probeCh    chan probeMsg
 
 	// batch execution
-	action     string // "install" or "uninstall"
+	action        string // "install" or "uninstall"
+	pendingAction string // action awaiting confirmation in modeConfirm
 	runResults []engine.Result
 	runTotal   int
 	runDone    int
