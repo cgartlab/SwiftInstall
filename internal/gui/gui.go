@@ -1032,3 +1032,17 @@ func firstLine(s string) string {
 	}
 	return s
 }
+
+// humanDuration renders a duration the way the rest of the interface talks:
+// Chinese units, no Go shorthand like "1m2.5s".
+func humanDuration(d time.Duration) string {
+	secs := d.Seconds()
+	switch {
+	case secs < 1:
+		return "不到 1 秒"
+	case secs < 60:
+		return fmt.Sprintf("%.1f 秒", secs)
+	default:
+		return fmt.Sprintf("%d 分 %d 秒", int(secs)/60, int(secs)%60)
+	}
+}

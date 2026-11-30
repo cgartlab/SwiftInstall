@@ -608,8 +608,14 @@ function run(action, ids) {
       barFill.style.width = "100%";
       const parts = [`<b>${d.succeeded}</b> 成功`];
       if (d.skipped) parts.push(`<b>${d.skipped}</b> 跳过`);
+      if (d.needsReboot) parts.push(`<b>${d.needsReboot}</b> 需重启`);
       if (d.failed) parts.push(`<b>${d.failed}</b> 失败`);
       summary.innerHTML = parts.join("　") + `　用时 ${d.duration}`;
+      if (d.needsReboot) {
+        // A restart is a success that is not finished yet; saying so stops
+        // "it failed" from being the takeaway.
+        badge.textContent = "重启后生效";
+      }
     }
     closeBtn.hidden = false;
     loadStatus();
