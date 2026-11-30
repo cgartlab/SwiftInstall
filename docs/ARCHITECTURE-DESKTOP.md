@@ -25,6 +25,29 @@
 
 ---
 
+## 0.1 实施进度（2026-11-30 更新）
+
+**P0 与 P1（Windows）已实现并跑通。**
+
+| 项 | 状态 |
+|---|---|
+| `internal/gui/handler.go` — `NewHandler()` 单一 handler | ✅ 窗口与浏览器共用同一份 |
+| 资产拆分（`assets_embed.go` / `assets_packed.go`）+ `build/assetpack` | ✅ 两种模式测试均绿 |
+| 打包后 zip 体积 | 160.9 KB → **65 KB** |
+| `internal/desktop`（`gui` 标签门控；无该标签时清晰降级） | ✅ |
+| `sis app` / `sis web` / `sis gui`（有窗口则开窗口，否则开浏览器） | ✅ |
+| 双击时隐藏多余控制台（从终端启动则不动） | ✅ |
+| Windows 原生窗口渲染完整 UI | ✅ 见 [`screenshots/desktop-window.png`](screenshots/desktop-window.png) |
+| 体积 | CLI 版 **9.02 MB** / 桌面版 **14.52 MB** |
+| 运行时内存 | **44 MB**（含 WebView2 宿主） |
+| CI 守护 | windows job 编译 `-tags gui`、校验 `packedassets`、体积预算 25 MB |
+
+**尚未做（P2/P3）**：托盘、单实例、`sis://` 导入、WebView2 缺失回退、macOS/Linux 桌面构建、代码签名与自动更新。
+
+> 实施中修掉一个只有打包形态才有的真实 bug：zip 条目的 `Stat().Name()` 为空，`http.FileServer` 因此拿不到扩展名，`styles.css` 以 `text/plain` 下发，浏览器拒绝应用样式——窗口里是裸 HTML，而所有测试仍然通过。已修复并有专门回归测试（`internal/gui/assets_packed_test.go`）。
+
+---
+
 ## 1. magpie 调研结论（有据可查）
 
 | 维度 | magpie 的做法 | 证据 |
