@@ -8,7 +8,6 @@ package gui
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,9 +33,6 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/preset"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
 )
-
-//go:embed assets
-var assetsFS embed.FS
 
 // Options configures a GUI session.
 type Options struct {
@@ -143,14 +139,10 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 // Run starts the GUI server on the configured address (loopback by default),
 // optionally opens the browser, and blocks until ctx is cancelled.
 func Run(ctx context.Context, opts Options) error {
-	srv := &server{opts: opts, extra: backend.ExtraBackends()}
-
-	sub, err := fs.Sub(assetsFS, "assets")
+	mux, err := NewHandler(opts)
 	if err != nil {
 		return err
 	}
-
-	mux := srv.routes(sub)
 
 	addr := opts.Addr
 	if addr == "" {

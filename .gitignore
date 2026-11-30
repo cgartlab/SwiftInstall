@@ -5,6 +5,12 @@ __pycache__/
 *.so
 .Python
 build/
+# The asset packer is source, not build output: keep it tracked while the rest
+# of build/ stays ignored.
+!/build/
+/build/*
+!/build/assetpack/
+!/build/assetpack/**
 develop-eggs/
 dist/
 downloads/
