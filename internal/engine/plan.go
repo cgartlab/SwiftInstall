@@ -53,6 +53,17 @@ type PlanItem struct {
 	Installed bool
 }
 
+// Label is the phrase shown for this item. It distinguishes a fresh install from
+// one over an existing copy: saying "安装" for something already present hides
+// that the run will replace it, which is exactly the kind of detail a person
+// wants before agreeing.
+func (it PlanItem) Label() string {
+	if it.Action == ActionInstall && it.Installed {
+		return "重新安装"
+	}
+	return it.Action.Label()
+}
+
 // Plan is the whole operation, decided but not yet performed.
 type Plan struct {
 	// Op is "install" or "uninstall".

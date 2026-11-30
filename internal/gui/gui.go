@@ -116,6 +116,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/llm", s.handleLLM)
 	mux.HandleFunc("/api/presets", s.handlePresets)
 	mux.HandleFunc("/api/preset", s.handlePreset)
+	mux.HandleFunc("/api/plan", s.handlePlan)
 	mux.HandleFunc("/api/run", s.handleRun)
 	serve := func(name string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {

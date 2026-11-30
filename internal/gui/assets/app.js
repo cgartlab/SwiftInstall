@@ -463,36 +463,75 @@ document.addEventListener(
   true
 );
 
+// 先问服务端"这一批到底会做什么"，再把结果摆给用户看，而不是只报个数字。
+async function fetchPlan(action, ids) {
+  try {
+    const r = await fetch(`/api/plan?action=${action}&ids=${encodeURIComponent(ids.join(","))}`);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+// 计划里前 N 项直接列出，其余折叠成一句，避免弹层被长清单撑破。
+const CF_MAX_ITEMS = 8;
+
+function planItems(plan, action, extraTail) {
+  const rows = plan.items.filter((i) => i.action === action).map((i) => i.id);
+  const shown = rows.slice(0, CF_MAX_ITEMS);
+  if (rows.length > CF_MAX_ITEMS) shown.push(`…其余 ${rows.length - CF_MAX_ITEMS} 个`);
+  if (extraTail) shown.push(extraTail);
+  return shown;
+}
+
 $("install").addEventListener("click", async () => {
   const ids = [...state.selected];
   if (ids.length === 0) {
     toast("先勾选要安装的软件");
     return;
   }
-  const installedCount = state.statusLoaded ? ids.filter((id) => state.installed[id]).length : 0;
+  const plan = await fetchPlan("install", ids);
+  if (!plan) {
+    toast("生成安装计划失败，详见 sis logs");
+    return;
+  }
+  if (plan.toDo === 0) {
+    toast(`所选的 ${plan.total} 个都已安装，无需重复安装`);
+    return;
+  }
   const ok = await askConfirm({
-    title: `安装 ${ids.length} 个软件`,
-    sub: installedCount ? `其中 ${installedCount} 个已安装，将按清单设置跳过` : "",
-    body: "安装逐个进行，单个失败不会中断其他软件；完成后会汇总结果。",
+    title: `安装 ${plan.toDo} 个软件`,
+    sub: plan.skipped ? `另有 ${plan.skipped} 个已安装，将跳过` : "",
+    body: "安装逐个进行，单个失败不会中断其他软件；完成后会汇总结果，并复查是否真的装上了。",
     ok: "开始安装",
+    items: planItems(plan, "install"),
   });
   if (ok) run("install");
 });
 
 $("uninstall").addEventListener("click", async () => {
-  let ids = [...state.selected];
-  if (state.statusLoaded) ids = ids.filter((id) => state.installed[id]);
+  const ids = [...state.selected];
   if (ids.length === 0) {
-    toast("所选软件里没有已安装项可卸载");
+    toast("先勾选要卸载的软件");
+    return;
+  }
+  const plan = await fetchPlan("uninstall", ids);
+  if (!plan) {
+    toast("生成卸载计划失败，详见 sis logs");
+    return;
+  }
+  if (plan.toDo === 0) {
+    toast("所选软件都没有安装，没有可卸载的项");
     return;
   }
   const ok = await askConfirm({
-    title: `卸载 ${ids.length} 个软件`,
-    sub: "卸载不能撤销",
+    title: `卸载 ${plan.toDo} 个软件`,
+    sub: plan.skipped ? `另有 ${plan.skipped} 个未安装，将跳过` : "卸载不能撤销",
     body: "会调用系统卸载程序；个人文件与配置默认保留。确认要卸载这些软件：",
     ok: "确认卸载",
     danger: true,
-    items: ids.slice(0, 8).concat(ids.length > 8 ? [`…其余 ${ids.length - 8} 个`] : []),
+    items: planItems(plan, "uninstall"),
   });
   if (ok) run("uninstall", ids);
 });
