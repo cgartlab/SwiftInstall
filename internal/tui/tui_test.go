@@ -380,14 +380,24 @@ func TestViewRunningAndDone(t *testing.T) {
 	m.action = "install"
 	m.runTotal = 2
 	m.runResults = []engine.Result{{Package: manifest.Package{ID: "git"}, Status: engine.StatusSuccess}}
-	if out := m.View(); !strings.Contains(out, "Installing") {
+	if out := m.View(); !strings.Contains(out, "正在安装") {
 		t.Errorf("running view missing title: %q", out)
 	}
 
 	m.mode = modeDone
 	m.summary = &engine.Summary{Total: 2, Succeeded: 1, Skipped: 1, Duration: time.Second}
-	if out := m.View(); !strings.Contains(out, "Done") {
-		t.Errorf("done view missing summary: %q", out)
+	out := m.View()
+	for _, want := range []string{"完成", "成功", "跳过"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("done view missing %q: %q", want, out)
+		}
+	}
+	// The interface is Chinese throughout; an English leftover here means a
+	// surface was missed.
+	for _, bad := range []string{"Installing", "Uninstalling", "Done", " succeeded", " failed"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("done view still contains English %q", bad)
+		}
 	}
 }
 
