@@ -141,7 +141,7 @@ func (h *HomebrewBackend) installedInChannel(ctx context.Context, channel, id st
 		if errors.As(err, &exitErr) {
 			return false, nil
 		}
-		return false, fmt.Errorf("check %s %q installed: %w", channel, id, err)
+		return false, fmt.Errorf("检查 %s %q 是否已安装失败: %w", channel, id, err)
 	}
 	_ = out
 	return true, nil
@@ -165,7 +165,7 @@ func (h *HomebrewBackend) InstalledSet(ctx context.Context) (map[string]bool, er
 			if errors.As(err, &exitErr) {
 				continue // nothing installed in this channel
 			}
-			return nil, fmt.Errorf("list installed %s packages: %w", channel, err)
+			return nil, fmt.Errorf("获取已安装的 %s 包失败: %w", channel, err)
 		}
 		for _, line := range strings.Split(out.Stdout, "\n") {
 			if name := strings.TrimSpace(line); name != "" {
@@ -185,7 +185,7 @@ func (h *HomebrewBackend) Outdated(ctx context.Context) ([]string, error) {
 	}
 	out, err := h.runBrew(ctx, h.env(""), "outdated", "--quiet")
 	if err != nil {
-		return nil, fmt.Errorf("brew outdated: %w", err)
+		return nil, fmt.Errorf("检查可更新版本失败: %w", err)
 	}
 	var names []string
 	for _, line := range strings.Split(out.Stdout, "\n") {
@@ -216,7 +216,7 @@ func (h *HomebrewBackend) Search(ctx context.Context, query string) ([]SearchHit
 		if errors.As(err, &exitErr) {
 			return nil, nil // no matches
 		}
-		return nil, fmt.Errorf("search homebrew: %w", err)
+		return nil, fmt.Errorf("搜索 Homebrew 失败: %w", err)
 	}
 
 	var hits []SearchHit
@@ -267,7 +267,7 @@ func (h *HomebrewBackend) Info(ctx context.Context, name string) (*PackageInfo, 
 
 	out, err := h.runBrew(ctx, h.env(""), "info", "--json=v2", name)
 	if err != nil {
-		return nil, fmt.Errorf("brew info %s: %w", name, err)
+		return nil, fmt.Errorf("获取 %s 的包信息失败: %w", name, err)
 	}
 
 	var raw struct {
@@ -520,5 +520,5 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 		return out, &brewExitError{ExitCode: out.ExitCode, Stderr: stderr.String()}
 	}
 
-	return out, fmt.Errorf("execute brew: %w", err)
+	return out, fmt.Errorf("执行 brew 失败: %w", err)
 }

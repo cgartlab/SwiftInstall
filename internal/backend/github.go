@@ -214,11 +214,11 @@ func (g *GithubBackend) Search(ctx context.Context, query string) ([]SearchHit, 
 	client := &http.Client{Timeout: 12 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("github search: %w", err)
+		return nil, fmt.Errorf("GitHub 搜索失败: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("github search: HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("GitHub 搜索失败：HTTP %d", resp.StatusCode)
 	}
 	var res struct {
 		Items []struct {
@@ -227,7 +227,7 @@ func (g *GithubBackend) Search(ctx context.Context, query string) ([]SearchHit, 
 		} `json:"items"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
-		return nil, fmt.Errorf("parse github search: %w", err)
+		return nil, fmt.Errorf("解析 GitHub 搜索结果失败: %w", err)
 	}
 	hits := make([]SearchHit, 0, len(res.Items))
 	for _, it := range res.Items {
