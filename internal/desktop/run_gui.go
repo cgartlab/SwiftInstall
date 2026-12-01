@@ -14,6 +14,12 @@ import (
 func Available() bool { return true }
 
 func run(ctx context.Context, opts gui.Options) error {
+	// 已经在跑就把现有窗口叫到前台，不再开第二个。
+	// 没有这一步，用户在开始菜单连点两次会静默多开一个窗口，看起来像"点了没反应"。
+	if !claimSingleInstance("SwiftInstall") {
+		return nil
+	}
+
 	// The window and the browser show the very same handler, so a route or a
 	// payload can never exist in one and be missing from the other.
 	h, err := gui.NewHandler(opts)

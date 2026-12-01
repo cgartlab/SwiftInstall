@@ -82,6 +82,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 
 常用命令:
   sis app              桌面窗口：原生窗口内浏览、勾选、一键安装/卸载
+  sis shortcut         创建开始菜单与桌面快捷方式（装完找不到入口时用）
   sis web              浏览器界面（同一套页面，适合 WSL / 服务器 / 局域网预览）
   sis tui              交互式终端界面：浏览清单、勾选、批量安装/卸载
   sis audit            体检本机已装软件，给出免费/开源平替建议
@@ -123,6 +124,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 
 	// Register subcommands
 	cmd.AddCommand(newAppCmd())
+	cmd.AddCommand(newShortcutCmd())
 	cmd.AddCommand(newGUICmd())
 	cmd.AddCommand(newWebCmd())
 	cmd.AddCommand(newTUICmd())

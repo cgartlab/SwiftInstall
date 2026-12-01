@@ -136,5 +136,9 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 - **`/api/info` 永远返回 200 + 有内容** — 以前只有 Homebrew 实现了 `InfoProvider`，Windows 上每行都是"无法获取详情"。现在 winget 也实现了（`winget show`），并且任何失败都会回退到内置中文资料，`live:false` 表明没拿到实时数据。
 - **测试必须隔离配置目录** — Windows 上 `os.UserConfigDir()` 读 `%APPDATA%`，只设 `HOME` 无效。`internal/preset` 用 `withTempHome`、`internal/gui` 用 `isolateConfig`，两者都会断言隔离真的生效；漏了这一步，`go test` 会往用户真实配置里写预设和 `llm.json`。
 - **预设名允许中间空格** — 内置清单标题本来就是中文短语（"Windows 新手上手软件清单"），校验禁止空格会让"把清单存为预设"直接失败。
+- **装完必须有入口** — 没有可点的东西，对不熟悉命令行的人等于没装。`sis shortcut` 创建开始菜单 + 桌面快捷方式（指向带窗口的二进制，不是 CLI），`install.ps1` 装完自动调用。桌面用**当前用户的桌面**而不是公共桌面：写公共桌面要管理员权限，一个目录写失败不该让另一个也失败。
+- **发布包必须同时带 `sis-desktop.exe` 与 `SwiftInstall.ico`** — release.yml 的 Windows leg 现在额外编 `-tags "gui,packedassets"` 的 GUI 子系统版本。只发 CLI 的话，装完 `sis shortcut` 会回"找不到带窗口的程序"。
+- **单实例与前台激活** — 不做单实例，用户在开始菜单连点两次会静默多开窗口，新窗口被挡在旧窗口后面，看起来就是"点了没反应"。用命名互斥体识别已有实例，再依次尝试 `AttachThreadInput + SetForegroundWindow`、最小化-还原、`FlashWindowEx`（前台锁会拒绝跨进程抢焦点，最后这条一定生效）。
+- **GUI 程序的错误必须弹框** — 桌面版是 GUI 子系统程序，stdout/stderr 没有去处；窗口启动失败时只写日志 = 用户看到"点了没反应"。`desktop.ReportFatal` 用 MessageBoxW 弹出来。
 - **Manifest keys warn, never fail** — unknown or wrongly-typed settings keys are collected into `Manifest.Warnings` and printed by `cli.loadManifest`. Refusing to run over an extra field would be worse than saying it was ignored; ignoring it silently is worse still.
 - **`test/browser/` needs a real browser, so it is not in CI** — `ui-check.mjs` drives Edge over CDP to verify what static checks cannot: where focus lands, whether Tab escapes the dialog, whether clicking install actually reaches `/api/plan`. Run it before a release (`test/browser/README.md`); CI keeps the structural guard in `internal/gui/assets_wiring_test.go`.

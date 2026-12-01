@@ -1,0 +1,130 @@
+package cli
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/spf13/cobra"
+
+	"github.com/cgartlab/SwiftInstall/internal/desktop"
+	"github.com/cgartlab/SwiftInstall/internal/shortcut"
+)
+
+// newShortcutCmd 创建或删除开始菜单与桌面快捷方式。
+//
+// 为什么这个命令必须存在：装完之后没有入口的软件，对不熟悉命令行的人来说等于没装。
+// 他会去开始菜单找，找不到就认为装失败了。安装脚本会在装完后自动调它，
+// 用户也可以随时自己重建（比如误删了桌面图标）。
+func newShortcutCmd() *cobra.Command {
+	var (
+		exePath  string
+		iconPath string
+	)
+	cmd := &cobra.Command{
+		Use:   "shortcut",
+		Short: "创建开始菜单与桌面快捷方式",
+		Long: `为 SwiftInstall 创建开始菜单与桌面快捷方式，点击即可打开窗口。
+
+使用 "sis shortcut remove" 可删除这两个快捷方式。`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			exe, err := resolveShortcutTarget(exePath)
+			if err != nil {
+				return err
+			}
+			icon := iconPath
+			if icon == "" {
+				icon = findShortcutIcon(exe)
+			}
+			res, err := shortcut.Create(exe, icon)
+			if err != nil {
+				return err
+			}
+			if len(res.Created) == 0 {
+				fmt.Println("没有创建任何快捷方式。")
+				return nil
+			}
+			fmt.Println("已创建快捷方式：")
+			for _, p := range res.Created {
+				fmt.Println("  " + p)
+			}
+			fmt.Println("\n现在可以从开始菜单或桌面打开 SwiftInstall。")
+			return nil
+		},
+	}
+
+	removeCmd := &cobra.Command{
+		Use:   "remove",
+		Short: "删除开始菜单与桌面快捷方式",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			res, err := shortcut.Remove()
+			if err != nil {
+				return err
+			}
+			if len(res.Removed) == 0 {
+				fmt.Println("没有找到需要删除的快捷方式。")
+				return nil
+			}
+			fmt.Println("已删除：")
+			for _, p := range res.Removed {
+				fmt.Println("  " + p)
+			}
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVar(&exePath, "exe", "", "指定要打开的窗口版程序（默认自动查找同目录的 sis-desktop.exe）")
+	cmd.Flags().StringVar(&iconPath, "icon", "", "快捷方式图标（默认使用同目录的 SwiftInstall.ico）")
+	cmd.AddCommand(removeCmd)
+	return cmd
+}
+
+// resolveShortcutTarget 决定快捷方式指向哪个程序。
+//
+// 优先用同目录的窗口版（sis-desktop.exe）：控制台版打开后没有窗口，快捷方式指它
+// 等于点了没反应。当前构建自带窗口时退而用自己。
+func resolveShortcutTarget(explicit string) (string, error) {
+	if explicit != "" {
+		abs, err := filepath.Abs(explicit)
+		if err != nil {
+			return "", err
+		}
+		if _, err := os.Stat(abs); err != nil {
+			return "", fmt.Errorf("找不到指定的程序: %s", abs)
+		}
+		return abs, nil
+	}
+
+	self, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("无法确定当前程序位置: %w", err)
+	}
+	self, _ = filepath.Abs(self)
+	dir := filepath.Dir(self)
+
+	for _, name := range []string{"sis-desktop.exe", "SwiftInstall.exe"} {
+		cand := filepath.Join(dir, name)
+		if _, err := os.Stat(cand); err == nil {
+			return cand, nil
+		}
+	}
+	if desktop.Available() {
+		return self, nil
+	}
+	return "", fmt.Errorf("找不到带窗口的程序（sis-desktop.exe）。\n" +
+		"请先安装桌面版，或改用 `sis web` 在浏览器中打开")
+}
+
+// findShortcutIcon 找同目录的图标文件；没有就返回空，由系统用程序自带图标。
+func findShortcutIcon(exePath string) string {
+	dir := filepath.Dir(exePath)
+	for _, name := range []string{"SwiftInstall.ico", "app.ico"} {
+		cand := filepath.Join(dir, name)
+		if _, err := os.Stat(cand); err == nil {
+			return cand
+		}
+	}
+	return ""
+}

@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	logger "github.com/cgartlab/SwiftInstall/internal/log"
 	"os"
 	"os/signal"
 	"syscall"
@@ -146,7 +147,13 @@ func runApp(cmd *cobra.Command, args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return desktop.Run(ctx, opts)
+	if err := desktop.Run(ctx, opts); err != nil {
+		// 桌面版是 GUI 子系统程序：stdout/stderr 没有去处，用户只会觉得"点了没反应"。
+		logger.Error("桌面窗口启动失败", "err", err)
+		desktop.ReportFatal(err.Error())
+		return err
+	}
+	return nil
 }
 
 // newWebCmd serves the same pages to a browser on a loopback port. It is the
