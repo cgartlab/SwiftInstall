@@ -200,7 +200,7 @@ html, body {
   width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
   overflow: hidden; background: var(--tile); border: 1px solid var(--line); flex: none;
 }
-.pkg-icon img { width: 15px; height: 15px; display: block; }
+.pkg-icon img { width: 18px; height: 18px; display: block; object-fit: contain; }
 .pkg-icon.mono { border-color: transparent; color: var(--on-accent); font-size: 11px; font-weight: 700; }
 
 .pkg-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -252,7 +252,7 @@ html, body {
 
 /* ---------- overlays ---------- */
 .overlay {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
   background: color-mix(in srgb, var(--scrim) 45%, transparent); backdrop-filter: blur(5px);
   animation: fade .16s ease both;
 }
@@ -494,3 +494,43 @@ html, body {
   .scrolling::-webkit-scrollbar-thumb { background-color: rgba(236, 231, 220, 0.26); }
   .scrolling::-webkit-scrollbar-thumb:hover { background-color: rgba(236, 231, 220, 0.4); }
 }
+
+/* 检查更新面板：要能一眼看出「从什么版本到什么版本」 */
+.panel.upd { width: min(620px, 94vw); }
+/* 弹层要盖住导航条（nav 是 60）：否则弹层出现时顶部导航仍是亮的。 */
+.appnav { z-index: 60; }
+.upd-body { padding: 4px 0 2px; }
+.upd-list { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.upd-row {
+  display: flex; align-items: center; gap: 10px; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+.upd-row:hover { background: var(--tile); }
+.upd-row .pkg-icon { width: 20px; height: 20px; border-radius: 5px; }
+.upd-row .pkg-icon img { width: 15px; height: 15px; }
+.upd-name { flex: 1; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upd-ver { font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.upd-tag {
+  font-size: 10.5px; padding: 0 6px; border-radius: 5px; white-space: nowrap;
+  color: var(--moss); border: 1px solid color-mix(in srgb, var(--moss) 30%, transparent);
+}
+.upd-tag.out { color: var(--faint); border-color: var(--line); }
+.upd-empty { padding: 30px 8px; text-align: center; color: var(--faint); font-size: 13px; }
+.upd-progress { margin-top: 10px; max-height: 26vh; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.upd-prow { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 3px 2px; }
+.upd-pmark { width: 14px; text-align: center; color: var(--faint); }
+.upd-prow.success .upd-pmark { color: var(--moss); }
+.upd-prow.failed .upd-pmark { color: var(--red); }
+.upd-pname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upd-pmsg { color: var(--faint); font-size: 11.5px; }
+.upd-note { font-size: 11.5px; color: var(--red); padding: 4px 2px; }
+
+/* 子页面的工具条：只放本页动作，导航已经在顶部统一了 */
+.pagebar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 0 0 14px; margin: 0 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.pagebar a { font-size: 12.5px; color: var(--faint); text-decoration: none; }
+.pagebar a:hover { color: var(--ink); }
+.rail-intro { font-size: 11.5px; color: var(--faint); line-height: 1.5; padding: 2px 0 6px; }

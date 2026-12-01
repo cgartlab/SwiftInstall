@@ -72,6 +72,32 @@ type SearchHit struct {
 	Desc string `json:"desc,omitempty"`
 }
 
+// OutdatedEntry 是一条可升级记录。
+//
+// 只给用户看「当前版本 → 可用版本」这件事本身：没有版本的「有更新」在界面上
+// 等于没说，用户无法判断值不值得升。
+type OutdatedEntry struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Version   string `json:"version"`
+	Available string `json:"available"`
+	// InManifest 表示这个包在用户的清单里（清单外的更新不归我们管，折叠显示）。
+	InManifest bool `json:"inManifest"`
+}
+
+// OutdatedDetailProvider 是 OutdatedProvider 的增强版：带版本号。
+type OutdatedDetailProvider interface {
+	OutdatedDetailed(ctx context.Context) ([]OutdatedEntry, error)
+}
+
+// Upgrader 是可选能力：把一个已装软件升到最新版。
+//
+// 安装与升级在包管理器里是两条不同的命令（winget install vs winget upgrade），
+// 不能相互替代：对已装软件再跑 install，多数后端会直接跳过。
+type Upgrader interface {
+	Upgrade(ctx context.Context, id string) (*Output, error)
+}
+
 // Searcher is an optional capability a Backend may implement to search the
 // full package repository (not just installed packages). Homebrew implements
 // it via `brew search`; winget does not.

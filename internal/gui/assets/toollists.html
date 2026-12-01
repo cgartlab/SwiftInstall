@@ -63,7 +63,7 @@
   .aiout{display:none;margin-top:12px;max-width:70ch;white-space:pre-wrap;font-size:13.5px;color:var(--ink);border-left:3px solid var(--green);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;line-height:1.6}
   .aiout.on{display:block}
   .aiout .note{color:var(--faint);font-size:12px}
-  .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);
+  .btn{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid var(--line);background:var(--card);
     color:var(--ink);font-size:13px;font-weight:550;padding:8px 15px;border-radius:9px;cursor:pointer;
     text-decoration:none;font-family:inherit;transition:border-color .14s,background .14s}
   @media (hover:hover) and (pointer:fine){.btn:hover{border-color:var(--green);color:var(--green)}}
@@ -134,16 +134,11 @@
 <body>
 <div class="app">
   <aside class="rail">
-    <div>
-      <div class="wordmark">SwiftInstall</div>
-      <div class="sub">动态软件清单 · 只收免费 / 开源</div>
-    </div>
+    <div class="rail-intro">动态软件清单 · 只收免费 / 开源</div>
     <div class="rail-label">软件清单</div>
     <ul id="rail" class="rail-list"></ul>
     <div class="rail-foot">
       <label class="raillink" style="cursor:pointer">导入软件清单…<input id="importFile" type="file" accept=".yaml,.yml,text/yaml" hidden></label>
-      <a class="raillink" href="/audit">看我的机器体检</a>
-      <a class="raillink" href="/">返回清单</a>
     </div>
   </aside>
   <main class="pane">
@@ -157,6 +152,30 @@ const $ = s => document.querySelector(s);
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
 const TILE = ["#7A4E7E","#3B5C8A","#C77D2E","#2F6D73","#6B7B5A","#5A6B7A","#8A5A3B","#4C6B8A"];
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+// 给条目补真实图标：/api/icon 找不到时回 1×1 占位图（不会 404），
+// 此时保留字母色块。以前所有条目都是字母块，认不出是什么软件。
+function hydrateIcons(root){
+  root.querySelectorAll("[data-icon]").forEach((el) => {
+    const row = el.closest("[data-pkg]");
+    const id = row ? row.getAttribute("data-pkg") : "";
+    if (!id) return;
+    const name = el.textContent || "";
+    const img = document.createElement("img");
+    img.alt = "";
+    // 不要设 loading=lazy：图片此时还没进 DOM，lazy 会让它一直不加载。
+    img.style.cssText = "width:22px;height:22px;object-fit:contain;display:block";
+    const keepLetter = () => { img.remove(); };
+    img.addEventListener("error", keepLetter);
+    img.addEventListener("load", () => {
+      if (img.naturalWidth <= 1 || img.naturalHeight <= 1) { keepLetter(); return; }
+      el.style.background = "transparent";
+      el.textContent = "";
+      el.appendChild(img);
+    });
+    img.src = "/api/icon?id=" + encodeURIComponent(id) + "&name=" + encodeURIComponent(name);
+  });
+}
+
 function tileColor(name){let h=0;for(const ch of (name||"")){h=(h*31+ch.charCodeAt(0))>>>0;}return TILE[h%TILE.length];}
 function freshState(v){if(!v)return "unknown";const iso=v.length===7?v+"-01":v;const d=new Date(iso+"T00:00:00");if(isNaN(d.getTime()))return "unknown";const days=Math.floor((Date.now()-d.getTime())/86400000);if(days<=180)return "fresh";if(days<=365)return "aging";return "stale";}
 function qparam(k){return new URLSearchParams(location.search).get(k);}
@@ -232,8 +251,10 @@ function render(c){
     h += `<h2 class="cat">${esc(cat)} <span class="n">${byCat[cat].length}</span></h2>`;
     byCat[cat].forEach(it=>{
       const src = (it.sources||[])[0];
-      h += `<div class="item">
-        <div class="tile" style="background:${tileColor(it.name)}">${esc(it.name[0])}</div>
+      // data-pkg 给图标用：清单条目要能取到真实图标（brew / winget 的安装 ID）
+      const pkgID = it.winget || it.brew || it.name;
+      h += `<div class="item" data-pkg="${esc(pkgID)}">
+        <div class="tile" style="background:${tileColor(it.name)}" data-icon>${esc(it.name[0])}</div>
         <div>
           <div class="item-top"><span class="name">${esc(it.name)}</span>
             <span class="chip ${esc(it.license)}">${LIC[it.license]||it.license}</span>
@@ -275,6 +296,7 @@ function render(c){
   }
   h += `<div class="nomatch" id="noMatch">没有匹配的条目</div>`;
   $("#body").innerHTML = h;
+  hydrateIcons($("#body"));
   bindAI();
   bindFilter();
 }
@@ -358,5 +380,6 @@ init();
 </script>
   <script src="cmdk.js"></script>
   <script src="/scroll.js" defer></script>
+  <script src="/nav.js"></script>
 </body>
 </html>

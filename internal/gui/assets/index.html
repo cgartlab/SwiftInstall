@@ -32,11 +32,9 @@
       </section>
 
       <section class="block">
-        <h2 class="block-h">入门</h2>
-        <a href="/toollists" class="linkbtn" style="display:inline-flex;align-items:center;gap:6px">◍ 软件清单 · 精选免费/开源</a>
-        <a href="/audit" class="linkbtn" style="display:inline-flex;align-items:center;gap:6px">◎ 环境体检 · 看看该装什么</a>
-        <a href="/health" class="linkbtn" style="display:inline-flex;align-items:center;gap:6px">✚ 系统自检 · 环境是否健康</a>
-        <p style="font-size:11.5px;color:var(--faint);line-height:1.5;margin-top:2px">第一次用？从「软件清单」挑工具，或先做「环境体检」看看该装什么。</p>
+        <h2 class="block-h">找软件</h2>
+        <a href="/store" class="linkbtn" style="display:inline-flex;align-items:center;gap:6px">＋ 软件库 · 搜索并安装新软件</a>
+        <p style="font-size:11.5px;color:var(--faint);line-height:1.5;margin-top:2px">不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。</p>
       </section>
 
       <div class="side-actions">
@@ -83,6 +81,25 @@
     </footer>
   </div>
 
+  <div id="updOverlay" class="overlay" hidden>
+    <div class="panel upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+      <div class="panel-head">
+        <div class="panel-title" id="updTitle">检查更新</div>
+        <div class="panel-sub" id="updSub"></div>
+      </div>
+      <div class="upd-body">
+        <div id="updList" class="upd-list"></div>
+        <div id="updProgress" class="upd-progress" hidden></div>
+      </div>
+      <div class="panel-foot">
+        <span id="updSum" class="summary"></span>
+        <div class="actions">
+          <button id="updClose" class="btn">关闭</button>
+          <button id="updRun" class="btn primary">更新所选</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="confirm" class="overlay" hidden>
     <div class="panel confirm" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
       <div class="panel-head">
@@ -224,5 +241,7 @@
   })();
   </script>
   <script src="/scroll.js" defer></script>
+  <script src="/updates.js"></script>
+  <script src="/nav.js"></script>
 </body>
 </html>

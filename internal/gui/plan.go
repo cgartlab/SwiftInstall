@@ -7,7 +7,6 @@ import (
 
 	"github.com/cgartlab/SwiftInstall/internal/engine"
 	"github.com/cgartlab/SwiftInstall/internal/log"
-	"github.com/cgartlab/SwiftInstall/internal/manifest"
 )
 
 // handlePlan answers "what would this run actually do?" before the window starts
@@ -35,13 +34,18 @@ func (s *server) handlePlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cur := s.currentManifest()
-	filtered := &manifest.Manifest{Settings: cur.Settings}
-	for _, p := range cur.Packages {
-		if ids[p.ID] {
-			filtered.Packages = append(filtered.Packages, p)
+	// 与 /api/run 用同一份选包逻辑：软件库里不在清单的软件也要有真实的安装计划。
+	var idList []string
+	for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			idList = append(idList, id)
 		}
 	}
+	var sources []string
+	if raw := r.URL.Query().Get("sources"); raw != "" {
+		sources = strings.Split(raw, ",")
+	}
+	filtered := s.selectPackages(idList, sources)
 
 	// Same options as handleRun.
 	eng := engine.New(s.opts.Backend, engine.Options{

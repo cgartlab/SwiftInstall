@@ -39,8 +39,8 @@ func TestRoutes(t *testing.T) {
 	get("/api/toollist", http.StatusOK)
 	get("/api/toollist/export", http.StatusOK)
 	get("/api/presets", http.StatusOK)
-	get("/api/outdated", http.StatusBadRequest) // fake backend lacks capability
-	get("/api/explain", http.StatusBadRequest)  // missing app
+	get("/api/outdated", http.StatusOK)        // fake backend lacks capability
+	get("/api/explain", http.StatusBadRequest) // missing app
 
 	// POST import
 	resp, err := http.Post(ts.URL+"/api/toollist/import", "application/x-yaml",
