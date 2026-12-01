@@ -25,11 +25,14 @@ func newSearchCmd() *cobra.Command {
 		Args: cobra.MinimumNArgs(1),
 		RunE: runSearch,
 	}
+	// 一个常见关键词能返回几百条，全打出来没法看。
+	cmd.Flags().Int("limit", 50, "最多显示多少条结果（0 = 全部）")
 	return cmd
 }
 
 func runSearch(cmd *cobra.Command, args []string) error {
 	query := strings.TrimSpace(strings.Join(args, " "))
+	limit, _ := cmd.Flags().GetInt("limit")
 	if query == "" {
 		return fmt.Errorf("请提供搜索关键词")
 	}
@@ -88,7 +91,16 @@ func runSearch(cmd *cobra.Command, args []string) error {
 	if !noColor {
 		dim, green, reset = "\033[2m", "\033[32m", "\033[0m"
 	}
-	fmt.Fprintf(os.Stderr, "\n搜索 “%s” — %d 个结果\n\n", query, len(hits))
+	total := len(hits)
+	shown := hits
+	if limit > 0 && len(hits) > limit {
+		shown = hits[:limit]
+	}
+	if total > len(shown) {
+		fmt.Fprintf(os.Stderr, "\n搜索 “%s” — %d 个结果（显示前 %d 条，--limit 0 看全部）\n\n", query, total, len(shown))
+	} else {
+		fmt.Fprintf(os.Stderr, "\n搜索 “%s” — %d 个结果\n\n", query, total)
+	}
 	if len(hits) == 0 {
 		fmt.Fprintf(os.Stderr, "  (无匹配)\n\n")
 		return nil
@@ -101,7 +113,7 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		}
 		return hits[i].Name < hits[j].Name
 	})
-	for _, h := range hits {
+	for _, h := range shown {
 		mark := "  "
 		if installed[h.Name] {
 			mark = green + "✓ " + reset

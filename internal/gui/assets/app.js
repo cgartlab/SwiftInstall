@@ -2,6 +2,16 @@
 
 const $ = (id) => document.getElementById(id);
 
+// Windows 键盘上没有 ⌘ 键，把命令面板的标注改成 Ctrl+K；macOS 保持 ⌘K。
+// 写死在 HTML 里对一半用户是错的标注——按钮上写着「⌘K」，他按 Ctrl+K 才是对的。
+function applyModifierLabel() {
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  if (isMac) return;
+  const btn = document.getElementById("cmdkBtn");
+  if (btn) btn.textContent = "Ctrl K";
+  const kbd = document.getElementById("kbdCmd");
+  if (kbd) kbd.textContent = "Ctrl+K";
+}
 const state = {
   packages: [],
   installed: {},
@@ -1130,3 +1140,4 @@ function errText(e) {
   console.error(e);
   return "请求失败，详情见 `sis logs`";
 }
+applyModifierLabel();

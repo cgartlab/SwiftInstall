@@ -177,7 +177,8 @@ func purgeResidue(entries []residue.Entry) error {
 	default:
 		fmt.Fprintln(os.Stderr, "  没有收到确认输入，已停止。")
 		fmt.Fprintln(os.Stderr, "  非交互环境不支持 --purge；请先在终端里运行，或手动删除上面列出的目录。")
-		return nil
+		// 与 install/uninstall 保持一致：没执行的事不能以退出码 0 结束。
+		return fmt.Errorf("非交互环境下 --purge 需要人工确认")
 	}
 }
 

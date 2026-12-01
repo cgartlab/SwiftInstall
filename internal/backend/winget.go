@@ -271,6 +271,42 @@ func (w *WingetBackend) Search(ctx context.Context, query string) ([]SearchHit, 
 }
 
 // parseWingetSearch 解析 `winget search` 的表格：名称 / ID / 版本 / 源。
+// plausibleWingetID 判断一个单元格是否可能是包 ID。
+//
+// 除了 isWingetID 的基本过滤，还要求它是**单个词**：winget 的「匹配」列长这样——
+// `Tag: 7zip`、`Moniker: git`，带空格和冒号。行宽不够时名称列会把 ID 与版本挤进
+// 前一格，此时按列取到的正是这一列，直接当 ID 输出就会得到装不了的假包。
+func plausibleWingetID(s string) bool {
+	if s == "" || strings.ContainsAny(s, " \t:") {
+		return false
+	}
+	return isWingetID(s)
+}
+
+// recoverWingetID 从被压扁的单元格里把 ID 捞出来：从右往左找第一个像 ID 的词，
+// 跳过版本号（`Elcomsoft.ArchivePassword 4.66.266.6965` → 前者）。
+func recoverWingetID(cell string) string {
+	fields := strings.Fields(cell)
+	for i := len(fields) - 1; i >= 0; i-- {
+		f := fields[i]
+		if wingetVersionLike.MatchString(f) {
+			continue
+		}
+		if likelyID(f) {
+			return f
+		}
+	}
+	return ""
+}
+
+// likelyID 是 recoverWingetID 的内层判断：带点或反斜杠的（Git.Git、ARP\Machine\…）
+// 或足够长的纯字母数字（商店 ID 9NBLGGH4R32NV）。
+func likelyID(s string) bool {
+	if !plausibleWingetID(s) {
+		return false
+	}
+	return strings.ContainsAny(s, ".\\") || len(s) >= 8
+}
 func parseWingetSearch(stdout string) []SearchHit {
 	lines := strings.Split(stdout, "\n")
 	idIdx, headerLine := wingetIDColumn(lines)
@@ -286,12 +322,13 @@ func parseWingetSearch(stdout string) []SearchHit {
 			continue
 		}
 		id := strings.TrimSpace(cells[idIdx])
-		if wingetVersionLike.MatchString(id) && idIdx > 0 {
-			if merged := wingetOverflowedID(cells[idIdx-1]); merged != "" {
-				id = merged
+		if !plausibleWingetID(id) {
+			// 名称过长时 ID 与版本被挤进前一格；也可能取到的是「匹配」列。
+			if idIdx > 0 {
+				id = recoverWingetID(cells[idIdx-1])
 			}
 		}
-		if !isWingetID(id) || seen[strings.ToLower(id)] {
+		if !plausibleWingetID(id) || seen[strings.ToLower(id)] {
 			continue
 		}
 		seen[strings.ToLower(id)] = true
