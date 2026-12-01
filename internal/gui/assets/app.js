@@ -838,6 +838,7 @@ if ($("kbdHelp")) $("kbdHelp").addEventListener("click", (e) => { if (e.target =
 $("openLLM").addEventListener("click", openLLM);
 $("llmCancel").addEventListener("click", () => ($("llmOverlay").hidden = true));
 $("llmSave").addEventListener("click", saveLLM);
+$("llmClear").addEventListener("click", clearLLM);
 
 async function openLLM() {
   $("llmError").textContent = "";
@@ -857,6 +858,27 @@ async function openLLM() {
   } catch (e) {}
   $("llmOverlay").hidden = false;
   setTimeout(() => $("llmBase").focus(), 30);
+}
+
+// 清除本机保存的 LLM 配置：配过 API Key 之后必须有撤销入口，
+// 否则凭据一直留在磁盘上、界面上却没有任何办法去掉。
+async function clearLLM() {
+  const ok = await askConfirm({
+    title: "清除 LLM 配置",
+    sub: "删除本机保存的 Base URL / Model / API Key",
+    body: "清除后 AI 相关功能将不可用，可以随时重新填写。",
+    ok: "清除",
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    const r = await fetch("/api/llm", { method: "DELETE" }).then((r) => r.json());
+    if (r.error) { $("llmError").textContent = r.error; return; }
+    $("llmOverlay").hidden = true;
+    toast("已清除 LLM 配置");
+  } catch (e) {
+    $("llmError").textContent = "清除失败：" + errText(e);
+  }
 }
 
 async function saveLLM() {
@@ -1007,7 +1029,9 @@ $("saveConfirm").addEventListener("click", async () => {
 // Homebrew / npm / GitHub repositories. Manifest matches show in the list;
 // repository hits show in a section below, each with an "添加" button.
 
-const repoState = { timer: null, req: 0 };
+// abort 让用户在慢查询里能按「取消」：四路后端一起查要 6 秒左右，
+// 没有取消按钮的话，用户只能干等，还会重复输入。
+const repoState = { timer: null, req: 0, abort: null };
 
 $("search").addEventListener("input", (e) => {
   state.query = e.target.value;
@@ -1015,6 +1039,7 @@ $("search").addEventListener("input", (e) => {
   clearTimeout(repoState.timer);
   const q = state.query.trim();
   if (!q) {
+    if (repoState.abort) repoState.abort.abort();
     $("repoResults").hidden = true;
     $("repoResults").innerHTML = "";
     return;
@@ -1024,11 +1049,27 @@ $("search").addEventListener("input", (e) => {
 
 async function runRepoSearch(q) {
   const my = ++repoState.req;
+  if (repoState.abort) repoState.abort.abort();
+  const ctl = new AbortController();
+  repoState.abort = ctl;
   const el = $("repoResults");
   el.hidden = false;
-  el.innerHTML = `<div class="repo-head">搜索仓库中…</div>`;
+  const started = Date.now();
+  el.innerHTML = `<div class="repo-head">搜索仓库中…<button class="btn ghost" id="repoCancel" style="margin-left:10px">取消</button></div>`;
+  const cancelBtn = el.querySelector("#repoCancel");
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", () => {
+      ctl.abort();
+      el.innerHTML = `<div class="repo-head">已取消搜索（清空搜索框可退出）</div>`;
+    });
+  }
+  const tick = setInterval(() => {
+    const t = ((Date.now() - started) / 1000).toFixed(1);
+    const head = el.querySelector(".repo-head");
+    if (head && head.contains(cancelBtn)) head.firstChild.textContent = `搜索仓库中… ${t} 秒`;
+  }, 200);
   try {
-    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then((r) => r.json());
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then((r) => r.json());
     if (my !== repoState.req) return;
     if (r.error) { el.innerHTML = `<div class="repo-head">搜索失败：${r.error}</div>`; return; }
     const hits = r.hits || [];
@@ -1110,7 +1151,11 @@ async function runRepoSearch(q) {
       el.appendChild(row);
     }
   } catch (e) {
+    // 用户主动取消不是错误：AbortError 不该被渲染成「搜索出错」。
+    if (e && (e.name === "AbortError" || ctl.signal.aborted)) return;
     if (my === repoState.req) el.innerHTML = `<div class="repo-head">搜索出错：${errText(e)}</div>`;
+  } finally {
+    clearInterval(tick);
   }
 }
 

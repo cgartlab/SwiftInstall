@@ -340,7 +340,10 @@ func (s *server) handleExplain(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !cfg.Configured() {
-		writeJSON(w, http.StatusBadRequest, map[string]any{
+		// 200 + ok:false：这是「功能还没配好」的产品状态，不是请求错误。
+		// 用 4xx 会让浏览器控制台留一条红色 error，验收口径里控制台应当干净。
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":    false,
 			"error": "LLM 未配置",
 			"hint":  "先运行 sis llm set --base-url ... --api-key ... --model ...（或在主界面左下『AI / LLM 设置』里填写）。",
 		})
@@ -348,11 +351,18 @@ func (s *server) handleExplain(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := advice.Explain(r.Context(), llm.NewClient(cfg), app)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeJSON(w, http.StatusOK, map[string]any{
+			"ok":    false,
+			"error": "AI 查询失败：" + err.Error(),
+			"hint":  "检查网络与 API 配置；也可以用 sis explain 在终端里看详细错误。",
+		})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"app": app, "answer": out, "notice": "AI 生成，仅供参考，请以官方信息为准。",
+		"ok":     true,
+		"app":    app,
+		"answer": out,
+		"notice": "AI 生成，仅供参考，请以官方信息为准。",
 	})
 }
 
@@ -640,6 +650,14 @@ func (s *server) handleLLM(w http.ResponseWriter, r *http.Request) {
 			"model":      cfg.Model,
 			"configured": cfg.Configured(),
 		})
+		return
+	}
+	if r.Method == http.MethodDelete {
+		if err := llm.Clear(); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 		return
 	}
 	if r.Method == http.MethodPost {
