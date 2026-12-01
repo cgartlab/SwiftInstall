@@ -102,7 +102,7 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		// 如实提示扫描可能不可用或受限。
 		fmt.Printf("  已装扫描        ! 未识别到任何已装应用（扫描可能不可用或受限，结果不可信）\n")
 	} else {
-		fmt.Printf("  已装扫描        ✓ 识别到 %d 个应用/包\n", instCount)
+		fmt.Printf("  已装扫描        ✓ 识别到 %d 条已装记录（同一软件可能同时有包 ID 与显示名）\n", instCount)
 	}
 	if listErr != nil {
 		fmt.Printf("  软件清单        ✗ %v\n", listErr)
