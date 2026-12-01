@@ -128,7 +128,17 @@ WKWebView），不额外打包浏览器，因此体积和内存都很轻。
 
 func runApp(cmd *cobra.Command, args []string) error {
 	if !desktop.Available() {
-		return fmt.Errorf("%w\n改用 `sis web` 在浏览器中打开", desktop.ErrUnavailable)
+		// A normal installation ships both binaries side by side. When the desktop
+		// one is there, use it: `sis app` should open a window, not explain why
+		// this particular executable cannot.
+		if launched, err := desktop.LaunchSibling(os.Args[1:]); launched {
+			if err != nil {
+				return fmt.Errorf("启动桌面版失败: %w", err)
+			}
+			fmt.Fprintln(os.Stderr, "已用桌面版打开窗口。")
+			return nil
+		}
+		return fmt.Errorf("%w\n改用 `sis web` 在浏览器中打开；或安装带桌面窗口的版本（sis-desktop.exe）", desktop.ErrUnavailable)
 	}
 	opts, err := guiOptionsFrom(cmd)
 	if err != nil {
