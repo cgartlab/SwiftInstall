@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwiftInstall · 逐条决策</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico">
 <style>
   :root{
     --paper:#F4EFE6; --card:#FBF8F1; --ink:#1C1B17; --muted:#6E6B60; --faint:#9A9384;
@@ -17,7 +19,8 @@
       --line:#2E2A20;--green:#8FB89B;--green-soft:#1E2A22;--amber:#D6A45E;--amber-soft:#3A2C18;}
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{min-height:100%}
+  /* styles.css 的 html,body{height:100%} 会把 body 压成一屏高，本页按内容增长。 */
+  html,body{height:auto}
   body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;padding:22px;-webkit-font-smoothing:antialiased}
   .top{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:13px}
   .top a{color:var(--muted);text-decoration:none}
@@ -163,7 +166,9 @@ function render(){
   if(!deck.length){ $("#doneP").textContent = swapN>0 ? "可把已换的这批存成安装清单，去主界面一键装。" : "这一轮没有选择要换的。"; }
   const vis=deck.slice(0,3);
   for(let k=vis.length-1;k>=0;k--){
-    const depth=vis.length-1-k; const c=vis[k];
+    // k 从深到浅倒序遍历，depth=k：k=0 是当前这张（c0，最后 append 所以在最上层），
+    // 越往后越深。以前写成 vis.length-1-k，结果半透明的 c2 压在顶上，三张卡糊成一片。
+    const depth=k; const c=vis[k];
     const el=document.createElement("div");
     el.className="card"+(depth===1?" c1":depth===2?" c2":" c0");
     el.innerHTML=`<div class="inner">${front(c)}${back(c)}</div>`;
@@ -200,15 +205,20 @@ $("#undoBtn").onclick=undo;
 $("#flipBtn").onclick=()=>{ const c=$(".card.c0"); if(c) c.classList.toggle("flipped"); };
 $("#resetBtn").onclick=()=>{ deck=[...CARDS];swapN=keepN=0;hist=[];swaps=[];$("#out").classList.remove("on");render(); };
 $("#saveBtn").onclick=async()=>{
+  // 没有 brew / winget 的条目以前被静默丢掉：用户以为存了 5 个，实际只有 3 个。
+  // 这里数出被跳过的条目，明确告诉用户。
   const pkgs=swaps.filter(c=>c.brew).map(c=>({id:c.brew,category:c.role||""}));
+  const skipped=swaps.length-pkgs.length;
   const out=$("#out"); out.classList.add("on");
-  if(!pkgs.length){ out.textContent="没有可安装的条目。"; return; }
-  const name="swap-"+id;
+  if(!pkgs.length){ out.textContent = skipped
+    ? "没有可安装的条目：另有 "+skipped+" 项因缺少安装 ID 未加入。"
+    : "没有可安装的条目。"; return; }
+  const name=(title && title.trim()) ? title.trim() : ("平替-"+id);
   try{
     const r=await fetch("/api/preset?action=save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,packages:pkgs})});
     const j=await r.json();
     if(!r.ok){ out.textContent="保存失败："+(j.error||""); return; }
-    out.innerHTML=`已保存安装清单 <b>${esc(name)}</b>（${j.total} 个）。<a href="/" style="color:var(--green)">去主界面安装 →</a>`;
+    out.innerHTML=`已保存安装清单 <b>${esc(name)}</b>（${j.total} 个）${skipped?`，另有 ${skipped} 项因缺少安装 ID 未加入`:""}。<a href="/" style="color:var(--green)">去主界面安装 →</a>`;
   }catch(e){ out.textContent="保存失败："+e.message; }
 };
 document.addEventListener("keydown",e=>{

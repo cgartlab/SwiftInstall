@@ -103,6 +103,11 @@ func DeriveName(id string) string {
 	for len(segs) > 1 && trailingSegments[strings.ToLower(segs[len(segs)-1])] {
 		segs = segs[:len(segs)-1]
 	}
+	// 末段是纯数字时，它多半是版本号或构建号（No.Such.Pkg.999 里的 999 不是名字），
+	// 取上一段才像软件名。
+	for len(segs) > 1 && isAllDigits(segs[len(segs)-1]) {
+		segs = segs[:len(segs)-1]
+	}
 	name := segs[len(segs)-1]
 	name = strings.ReplaceAll(name, "-", " ")
 	name = strings.ReplaceAll(name, "_", " ")
@@ -112,6 +117,19 @@ func DeriveName(id string) string {
 		return id
 	}
 	return name
+}
+
+// isAllDigits 判断一段是否全是数字。
+func isAllDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // splitCamel 在小写/数字后面跟大写字母的位置插入空格：VisualStudioCode → Visual Studio Code。

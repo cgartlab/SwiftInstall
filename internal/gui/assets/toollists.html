@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwiftInstall — 软件清单</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico">
 <style>
   :root{
     --paper:#F4EFE6; --card:#FBF8F1; --ink:#1C1B17; --muted:#6E6B60;
@@ -23,7 +25,10 @@
   a{color:inherit}
   :focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
 
-  .app{display:grid;grid-template-columns:246px 1fr;min-height:100vh}
+  .app{display:grid;grid-template-columns:246px 1fr;min-height:100vh;
+    /* styles.css 也给 .app 定了 height:100vh + 两行轨道（那是主界面三栏布局）。
+       本页是整页滚动的清单，高度交回内容，滚动仍然在 .pane 里。 */
+    height:auto;grid-template-rows:1fr}
   /* rail — the single remembered thing: a ledger index */
   .rail{border-right:1px solid var(--line);background:var(--card);padding:30px 22px 24px;
     display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh;overflow-y:auto}
@@ -46,7 +51,9 @@
   .head{padding-bottom:22px;border-bottom:1px solid var(--line)}
   .head .kicker{font-size:12px;color:var(--green);letter-spacing:.04em;margin-bottom:12px}
   .head h1{font-family:var(--serif);font-size:38px;line-height:1.14;font-weight:600;letter-spacing:-.5px}
-  .meta{display:flex;gap:44px;margin-top:20px;flex-wrap:wrap}
+  /* styles.css 的 .meta 是主界面右上角那块竖排状态文字（flex-direction:column）。
+     这里是横排的元信息行，显式写回 row，否则「面向 / 更新 / 收录」会竖着叠。 */
+  .meta{display:flex;flex-direction:row;gap:44px;margin-top:20px;flex-wrap:wrap}
   .meta dt{font-size:11px;color:var(--faint)}
   .meta dd{font-size:13.5px;margin-top:2px}
   .head-actions{display:flex;gap:10px;margin-top:22px}
@@ -103,6 +110,7 @@
   .no-pb{font-size:12.5px;color:var(--faint)}
   .loading,.error{color:var(--muted);font-size:14px;padding:40px 0}
   .error{color:var(--err)}
+  .nomatch{display:none;color:var(--muted);font-size:14px;padding:36px 2px;text-align:center}
 
   @media (max-width:820px){
     .app{grid-template-columns:1fr}
@@ -265,18 +273,42 @@ function render(c){
       h += `</div></details>`;
     });
   }
+  h += `<div class="nomatch" id="noMatch">没有匹配的条目</div>`;
   $("#body").innerHTML = h;
   bindAI();
-  const fi=document.getElementById("filter");
-  if(fi){ fi.oninput=()=>{ const q=fi.value.trim().toLowerCase();
-    document.querySelectorAll(".grid").forEach(g=>{ let vis=0;
-      g.querySelectorAll(".item").forEach(it=>{ const m=!q||it.textContent.toLowerCase().includes(q); it.style.display=m?"":"none"; if(m)vis++; });
-      const catH=g.previousElementSibling;
-      if(catH&&catH.classList&&catH.classList.contains("cat")) catH.style.display=vis?"":"none";
-      g.style.display=vis?"":"none";
-    });
-    document.querySelectorAll(".eq").forEach(eq=>{ const m=!q||eq.textContent.toLowerCase().includes(q); eq.style.display=m?"":"none"; });
-  }; }
+  bindFilter();
+}
+// 过滤这份清单。
+// 注意：本页条目直接挂在 #body 下（没有 .grid 容器），所以旧写法
+// document.querySelectorAll(".grid") 永远遍历 0 个元素，过滤完全无效。
+// 这里按条目元素过滤，并按「分类标题 → 其后的条目」分组决定标题显不显示。
+function bindFilter(){
+  const fi = document.getElementById("filter");
+  const body = document.getElementById("body");
+  if(!fi || !body) return;
+  const noMatch = document.getElementById("noMatch");
+  fi.oninput = ()=>{
+    const q = fi.value.trim().toLowerCase();
+    let total = 0;
+    let catEl = null;      // 当前分类标题
+    let catHits = 0;       // 该标题下可见条目数
+    const closeCat = ()=>{
+      if(!catEl) return;
+      const n = catEl.querySelector(".n");
+      if(n){ if(n.dataset.orig===undefined) n.dataset.orig=n.textContent; n.textContent = q ? String(catHits) : n.dataset.orig; }
+      catEl.style.display = catHits ? "" : "none";
+      catEl = null;
+    };
+    for(const el of body.children){
+      if(el.id === "noMatch") continue;
+      if(el.classList.contains("cat")){ closeCat(); catEl = el; catHits = 0; continue; }
+      const hit = !q || (el.textContent||"").toLowerCase().includes(q);
+      el.style.display = hit ? "" : "none";
+      if(hit){ catHits++; total++; }
+    }
+    closeCat();
+    if(noMatch) noMatch.style.display = (q && total === 0) ? "block" : "none";
+  };
 }
 $("#importFile").onchange = async (e)=>{
   const f = e.target.files && e.target.files[0];

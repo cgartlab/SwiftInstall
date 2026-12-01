@@ -17,7 +17,12 @@ import (
 // handler to the webview, so the two can never drift apart in routes, payloads
 // or behaviour. Testing takes it directly (see routes_test.go).
 func NewHandler(opts Options) (http.Handler, error) {
-	srv := &server{opts: opts, extra: backend.ExtraBackends()}
+	srv := &server{
+		opts:         opts,
+		extra:        backend.ExtraBackends(),
+		baseManifest: opts.Manifest,
+		baseSource:   opts.Source,
+	}
 	sub, err := fs.Sub(assetsFS, "assets")
 	if err != nil {
 		return nil, fmt.Errorf("挂载界面资源失败: %w", err)

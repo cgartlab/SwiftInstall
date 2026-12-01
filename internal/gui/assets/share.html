@@ -4,14 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwiftInstall · 分享卡片</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico">
 <style>
   :root{--paper:#F4EFE6;--card:#FBF8F1;--ink:#1C1B17;--muted:#6E6B60;--faint:#9A9384;--line:#DDD6C7;
     --green:#2F5D46;--green-soft:#E7EEE8;--amber:#A9762A;--amber-soft:#F4EAD8;
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
     --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;
+  /* styles.css 的 html,body{height:100%} 会把 body 压成一屏高，本页按内容增长。 */
+  html{height:auto}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;height:auto;
     display:flex;flex-direction:column;align-items:center;padding:26px;gap:16px}
+  /* 和其它子页一致的返回导航条 */
+  .top{width:min(680px,100%);display:flex;align-items:center;justify-content:space-between;font-size:13px}
+  .top a{color:var(--muted);text-decoration:none}
+  .top a:hover{color:var(--ink)}
   .poster{width:min(680px,100%);background:var(--card);border:1px solid var(--line);border-radius:20px;
     padding:40px 44px 30px;box-shadow:0 1px 2px rgba(30,26,18,.05),0 20px 50px rgba(30,26,18,.12)}
   .kicker{font-size:12px;letter-spacing:.12em;color:var(--green);margin-bottom:14px}
@@ -45,6 +53,7 @@
 </style>
 </head>
 <body>
+  <div class="top"><a href="/">← 返回</a><a href="/toollists" id="listsLink">软件清单</a></div>
   <div class="poster" id="poster">
     <div class="kicker">免费 / 开源 · 软件清单</div>
     <h1 id="title">正在生成…</h1>
@@ -65,6 +74,8 @@
   const LIC={oss:"开源",free:"免费",freemium:"免费版够用"};
   const id=new URLSearchParams(location.search).get("toollist")||"";
   let RAW=null;
+  // 导航条里的「软件清单」带上当前清单 id，点回去仍在同一份清单上。
+  { const a=document.getElementById("listsLink"); if(a) a.href="/toollists"+(id?"?toollist="+encodeURIComponent(id):""); }
   function cv(name,fb){try{const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return v||fb;}catch(e){return fb;}}
   function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
   async function load(){
@@ -85,8 +96,10 @@ $("#dlBtn").onclick=()=>{
   if(!RAW) return;
   const items=(RAW.items||[]).slice(0,14), rows=Math.ceil(items.length/2);
   const W=1080, pad=72, head=170, rowH=52, foot=140, H=pad+head+rows*rowH+30+foot+pad, S=2;
-  const cv=document.createElement("canvas"); cv.width=W*S; cv.height=H*S;
-  const g=cv.getContext("2d"); g.scale(S,S);
+  // 名字不能叫 cv：同名的 cv(name,fb) 是取颜色的函数，遮蔽后会抛 TDZ 错误，
+  // 表现就是点「下载图片」毫无反应。
+  const canvas=document.createElement("canvas"); canvas.width=W*S; canvas.height=H*S;
+  const g=canvas.getContext("2d"); g.scale(S,S);
   g.fillStyle=cv("--paper","#F4EFE6"); g.fillRect(0,0,W,H);
   g.fillStyle=cv("--card","#FBF8F1"); rr(g,28,28,W-56,H-56,30); g.fill(); g.strokeStyle=cv("--line","#DDD6C7"); g.lineWidth=1; g.stroke();
   const cx=pad+8, cw=W-2*(pad+8);
@@ -112,7 +125,9 @@ $("#dlBtn").onclick=()=>{
   g.strokeStyle=cv("--line","#DDD6C7"); g.beginPath(); g.moveTo(cx,fy-30); g.lineTo(cx+cw,fy-30); g.stroke();
   g.fillStyle=cv("--ink","#1C1B17"); g.font='700 30px "Songti SC",serif'; g.fillText("SwiftInstall", cx, fy+10);
   g.fillStyle=cv("--muted","#6E6B60"); g.font='400 20px -apple-system,"PingFang SC",sans-serif'; g.fillText("只收免费/开源 · 免费版就够用", cx, fy+42);
-  cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="toollist-"+id+".png";a.click();URL.revokeObjectURL(a.href);},"image/png");
+  // 这里必须是 canvas（画布元素）调用 toBlob；写成 cv 会抛
+  // "cv.toBlob is not a function"，表现就是点「下载图片」毫无反应。
+  canvas.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="toollist-"+id+".png";a.click();URL.revokeObjectURL(a.href);},"image/png");
 };
 $("#copyBtn").onclick=()=>{
     if(!RAW) return;

@@ -17,26 +17,31 @@ import (
 func newResidueCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "residue",
-		Short: "查找已卸载软件留下的目录（只报告，不删除）",
+		Short: "查找已卸载软件留下的目录（默认只报告，--purge 可删）",
 		Long: `按清单找出已被卸载、但数据目录还在的软件，列出可能残留的路径与占用大小。
 
-这是报告，不是清理：匹配只看目录名，同名目录可能属于别的软件，
-所以 SwiftInstall 不会删除任何文件，确认后请自行删除。
+默认只报告、不删除：匹配只看目录名，同名目录可能属于别的软件。
+
+加 --purge 才会删除，而且要输入「删除残留」四个字确认；删除范围被限制在
+本次扫描的目录内部，受保护的系统/用户目录一律拒绝。删除不可撤销。
 
 先用 sis status 看哪些已卸载，再用这里看它们的痕迹落到了哪里。`,
 		Example: `  sis residue                检查清单里已卸载软件的残留
   sis residue --all          检查清单里所有软件的目录占用
-  sis residue --format json  输出机器可读的路径与大小`,
+  sis residue --format json  输出机器可读的路径与大小
+  sis residue --purge        确认后删除这些残留目录（需输入「删除残留」）`,
 		Args: cobra.NoArgs,
 		RunE: runResidue,
 	}
 	cmd.Flags().Bool("all", false, "检查清单里所有软件（不只已卸载的）")
+	cmd.Flags().Bool("purge", false, "删除找到的残留目录（会要求输入「删除残留」确认）")
 	return cmd
 }
 
 func runResidue(cmd *cobra.Command, args []string) error {
 	all, _ := cmd.Flags().GetBool("all")
 	format, _ := cmd.Flags().GetString("format")
+	purge, _ := cmd.Flags().GetBool("purge")
 
 	manifestPath, err := manifestPathFrom(cmd)
 	if err != nil {
@@ -112,7 +117,68 @@ func runResidue(cmd *cobra.Command, args []string) error {
 	}
 
 	printResidue(manifestPath, len(ids), all, entries)
+
+	if purge {
+		return purgeResidue(entries)
+	}
 	return nil
+}
+
+// purgeResidue 删除扫描出的残留目录。
+//
+// 这是整套产品里唯一真正删用户数据的动作，所以要求：列出将要删什么、说明不可撤销、
+// 必须输对「删除残留」四个字。非交互环境（没有能回答的人）一律不动手。
+func purgeResidue(entries []residue.Entry) error {
+	if len(entries) == 0 {
+		fmt.Fprintln(os.Stderr, "  没有找到可删除的残留。")
+		return nil
+	}
+
+	var total int64
+	for _, e := range entries {
+		total += e.Size
+	}
+	fmt.Fprintf(os.Stderr, "\n  将要删除 %d 个目录，合计 %s。\n", len(entries), residue.HumanSize(total))
+	fmt.Fprintln(os.Stderr, "  删除不可撤销：里面的数据、配置、缓存都会消失。")
+	fmt.Fprintln(os.Stderr, "  只删上面列出的路径；受保护的系统/用户目录会被拒绝。")
+
+	switch askWord("  输入「删除残留」确认：", "删除残留") {
+	case consentYes:
+		res := residue.Remove(entries, residue.DefaultRoots())
+		if len(res.Paths) > 0 {
+			fmt.Fprintf(os.Stderr, "\n  已删除 %d 个目录，释放约 %s。\n", len(res.Paths), residue.HumanSize(res.Freed))
+			for _, p := range res.Paths {
+				fmt.Fprintln(os.Stderr, "    · "+p)
+				logger.Info("删除残留", "path", p)
+			}
+		}
+		if len(res.Refused) > 0 {
+			fmt.Fprintf(os.Stderr, "\n  出于安全考虑跳过了 %d 项：\n", len(res.Refused))
+			for _, r := range res.Refused {
+				fmt.Fprintln(os.Stderr, "    · "+r)
+				logger.Warn("跳过残留删除", "reason", r)
+			}
+		}
+		if len(res.Failed) > 0 {
+			fmt.Fprintf(os.Stderr, "\n  %d 项删除失败：\n", len(res.Failed))
+			for _, f := range res.Failed {
+				fmt.Fprintln(os.Stderr, "    · "+f)
+			}
+		}
+		if len(res.Paths) == 0 && len(res.Failed) == 0 {
+			return fmt.Errorf("没有任何目录被删除")
+		}
+		return nil
+
+	case consentNo:
+		fmt.Fprintln(os.Stderr, "  已取消，没有删除任何文件。")
+		return nil
+
+	default:
+		fmt.Fprintln(os.Stderr, "  没有收到确认输入，已停止。")
+		fmt.Fprintln(os.Stderr, "  非交互环境不支持 --purge；请先在终端里运行，或手动删除上面列出的目录。")
+		return nil
+	}
 }
 
 func printResidue(source string, scanned int, all bool, entries []residue.Entry) {

@@ -13,6 +13,18 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// logPath 返回当前日志文件路径。
+//
+// 「sis logs」刻意不初始化日志器（读日志的命令不该往日志里写东西），所以
+// logger.Path() 在这条命令里是空串。直接打印它会得到空行、--format json 里是
+// 空字符串、反馈包里的 logPath 也是空——反馈包最关键的两个字段全空，等于白打包。
+func logPath() string {
+	if p := logger.Path(); p != "" {
+		return p
+	}
+	return logger.DefaultPath()
+}
+
 func newLogsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "logs",
@@ -52,7 +64,7 @@ func runLogs(cmd *cobra.Command, args []string) error {
 	}
 
 	if pathOnly {
-		fmt.Println(logger.Path())
+		fmt.Println(logPath())
 		return nil
 	}
 
@@ -65,14 +77,14 @@ func runLogs(cmd *cobra.Command, args []string) error {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		return enc.Encode(map[string]any{
-			"path":   logger.Path(),
+			"path":   logPath(),
 			"lines":  lines,
 			"errors": errs,
 			"warns":  warns,
 		})
 	}
 
-	fmt.Printf("日志文件：%s\n", logger.Path())
+	fmt.Printf("日志文件：%s\n", logPath())
 	lines, err := logger.Tail(tail)
 	if err != nil {
 		return fmt.Errorf("读取日志失败: %w", err)
@@ -143,7 +155,7 @@ func writeLogBundle() (string, error) {
 		"arch":      runtime.GOARCH,
 		"go":        runtime.Version(),
 		"runId":     logger.RunID(),
-		"logPath":   logger.Path(),
+		"logPath":   logPath(),
 		"errors":    errs,
 		"warnings":  warns,
 		"generated": time.Now().Format(time.RFC3339),

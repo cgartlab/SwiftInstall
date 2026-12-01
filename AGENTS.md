@@ -140,5 +140,11 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 - **发布包必须同时带 `sis-desktop.exe` 与 `SwiftInstall.ico`** — release.yml 的 Windows leg 现在额外编 `-tags "gui,packedassets"` 的 GUI 子系统版本。只发 CLI 的话，装完 `sis shortcut` 会回"找不到带窗口的程序"。
 - **单实例与前台激活** — 不做单实例，用户在开始菜单连点两次会静默多开窗口，新窗口被挡在旧窗口后面，看起来就是"点了没反应"。用命名互斥体识别已有实例，再依次尝试 `AttachThreadInput + SetForegroundWindow`、最小化-还原、`FlashWindowEx`（前台锁会拒绝跨进程抢焦点，最后这条一定生效）。
 - **GUI 程序的错误必须弹框** — 桌面版是 GUI 子系统程序，stdout/stderr 没有去处；窗口启动失败时只写日志 = 用户看到"点了没反应"。`desktop.ReportFatal` 用 MessageBoxW 弹出来。
+- **`scrollbar-width` / `scrollbar-color` 会让 `::-webkit-scrollbar` 整组失效** — 这两个标准属性一旦出现在 CSS 里，Chromium 就改用标准滚动条、忽略 `::-webkit-scrollbar-thumb`。我加过一行 `scrollbar-width: thin` 当回退，结果自绘滚动条与「滚动时才出现」全部没生效，类名加得对、样式一点不响应，很难查。回退要包在 `@supports not selector(::-webkit-scrollbar)` 里。
+- **GUI 子进程不能用 `execx` 启动** — `execx` 为不弹控制台设了 `HideWindow` + `CREATE_NO_WINDOW`，而这个标志对 **GUI 子系统程序**的作用是让它的主窗口以 `SW_HIDE` 创建：进程起来了、窗口也有了，但永远不显示（实测 `sis app` 拉起的窗口 `IsWindowVisible=False`，直接启动同一程序是 True）。这就是用户说的「点了没反应」。拉起 GUI 程序一律用 `ShellExecuteW`。
+- **Windows 退出码要按十六进制显示** — winget 用 HRESULT，直接打印是 `-1978335212`，用户拿去搜什么都搜不到；`0x8A150014` 才能对上 winget 的文档与 `winget error`。`backend.codeText` 统一处理，高位为 1 的 32 位值走十六进制。
+- **非交互执行必须显式 `--yes`** — 安装与卸载保持一致：没有能回答的人（管道、CI、快捷方式）时一律拒绝并退出码 1，而不是「安装可撤销所以直接跑」。一次装 18 个软件不是无感的操作。
+- **界面不渲染裸包 ID** — 这条以前只写在行内展示上，实际在确认弹层、进度条目、「检查更新」的提示里又犯了一遍（商店 ID `9NBLGGH4R32NV` 尤其不可读）。统一走 `app.js` 的 `displayNameOf()`，清单外的包至少去掉发布者前缀、拆开驼峰。
+- **危险操作的默认焦点放在「取消」上** — 弹层刚出现就按到 Enter 不该卸载任何东西。`askConfirm({danger:true})` 会把焦点给 `#cfCancel`；破坏性提示（如「卸载不能撤销」）也不能因为「有跳过项」被顶掉。
 - **Manifest keys warn, never fail** — unknown or wrongly-typed settings keys are collected into `Manifest.Warnings` and printed by `cli.loadManifest`. Refusing to run over an extra field would be worse than saying it was ignored; ignoring it silently is worse still.
 - **`test/browser/` needs a real browser, so it is not in CI** — `ui-check.mjs` drives Edge over CDP to verify what static checks cannot: where focus lands, whether Tab escapes the dialog, whether clicking install actually reaches `/api/plan`. Run it before a release (`test/browser/README.md`); CI keeps the structural guard in `internal/gui/assets_wiring_test.go`.

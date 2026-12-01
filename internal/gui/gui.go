@@ -68,6 +68,11 @@ type server struct {
 	// catMu guards imported, the toollists the user imported this session.
 	catMu    sync.RWMutex
 	imported map[string]*toollist.Catalog
+
+	// baseManifest / baseSource 是启动时的那份清单。用户加载预设后数据源会变，
+	// 一旦那个预设被删掉，就要能退回这里——否则界面会停在「来源: preset: 已删除的名字」。
+	baseManifest *manifest.Manifest
+	baseSource   string
 }
 
 // currentManifest returns the manifest currently loaded in the session.
@@ -671,6 +676,16 @@ func isMasked(s string) bool { return strings.Contains(s, "•") }
 
 // handleInfo returns detailed metadata for one package (description, version,
 // homepage, update history) for the row-expand UI.
+// purposeOrFallback 给没有内置资料的包一句占位用途。
+//
+// 界面行内只有「名字 + 一句话用途」，留空会让那一行看起来像渲染坏了；
+// 明确写「未收录」既是真的，也告诉用户去哪里补充。
+func purposeOrFallback(purpose string) string {
+	if p := strings.TrimSpace(purpose); p != "" {
+		return p
+	}
+	return "未收录这款软件的资料"
+}
 func (s *server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
@@ -722,13 +737,21 @@ func (s *server) handleInfo(w http.ResponseWriter, r *http.Request) {
 			info.AIDesc = true
 		}
 	}
+	// 还是空：说明这是个我们不认识的包。给一句诚实的话，而不是让面板空着——
+	// 空面板读起来像"页面坏了"，"暂无资料"才说明白发生了什么。
+	if strings.TrimSpace(info.Desc) == "" {
+		info.Desc = "暂无这款软件的介绍。"
+	}
+	if strings.TrimSpace(info.Name) == "" {
+		info.Name = name
+	}
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"name":        info.Name,
 		"id":          name,
 		"kind":        info.Kind,
 		"desc":        info.Desc,
-		"purpose":     meta.Purpose,
+		"purpose":     purposeOrFallback(meta.Purpose),
 		"version":     info.Version,
 		"homepage":    info.Homepage,
 		"source_url":  info.SourceURL,
@@ -897,6 +920,16 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 			if err := preset.Delete(body.Name); err != nil {
 				writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
 				return
+			}
+			// 如果当前正在用这个预设当数据源，退回启动时的那份清单。
+			// 否则界面会停在「尚无预设」但来源仍写着 preset: 已删除的名字，刷新也不恢复。
+			if s.opts.Source == "preset: "+body.Name {
+				s.manMu.Lock()
+				if s.baseManifest != nil {
+					s.opts.Manifest = s.baseManifest
+					s.opts.Source = s.baseSource
+				}
+				s.manMu.Unlock()
 			}
 			writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 
