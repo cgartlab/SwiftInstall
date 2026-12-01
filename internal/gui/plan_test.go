@@ -103,14 +103,19 @@ func TestPlanRejectsBadInput(t *testing.T) {
 	}
 }
 
-// TestPlanIgnoresPackagesOutsideTheManifest keeps the plan from being a way to
-// ask the window to run something the manifest never contained.
-func TestPlanIgnoresPackagesOutsideTheManifest(t *testing.T) {
+// 清单外的 ID 必须能出计划。
+//
+// 软件库里直接安装的软件本来就不在清单里。计划里把它丢掉、而 /api/run 又照样
+// 执行，弹层就是在承诺一件与实际要做的事不一样的事情——AGENTS.md 里那条
+// 「/api/plan 与 /api/run 必须构建同一份 manifest」说的正是这个。
+// 这个测试以前断言的是相反的契约（清单外的 ID 被丢弃），那是软件库还不存在时
+// 的取舍：当时唯一的入口是清单，清单外的 ID 只可能来自手改 URL。
+func TestPlanIncludesPackagesOutsideTheManifest(t *testing.T) {
 	ts := newTestServer(t)
 	defer ts.Close()
 
 	p := getPlan(t, ts.URL+"/api/plan?action=install&ids=git,not-in-manifest")
-	if p.Total != 1 {
-		t.Errorf("total = %d, want 1 (unknown ids are dropped)", p.Total)
+	if p.Total != 2 {
+		t.Errorf("total = %d, want 2（清单内 1 项 + 清单外 1 项都要有计划）", p.Total)
 	}
 }

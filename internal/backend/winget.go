@@ -566,3 +566,87 @@ func execWinget(ctx context.Context, inv wingetInvocation) (*Output, error) {
 
 	return out, fmt.Errorf("execute winget: %w", err)
 }
+
+// OutdatedDetailed 返回可升级项，带上「当前版本 → 可用版本」。
+//
+// 界面上只写「36 个软件有更新」对用户没有用：他要知道是哪一个、从什么版本到
+// 什么版本，才可能决定升不升。
+func (w *WingetBackend) OutdatedDetailed(ctx context.Context) ([]OutdatedEntry, error) {
+	out, err := w.runWinget(ctx, "upgrade", "--include-unknown",
+		"--accept-source-agreements", "--disable-interactivity")
+	if err != nil {
+		if out != nil && (strings.Contains(out.Stdout, "没有可用的升级") ||
+			strings.Contains(strings.ToLower(out.Stdout), "no applicable upgrade")) {
+			return nil, nil
+		}
+		if isWingetEmptyResult(err, out) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if out == nil {
+		return nil, nil
+	}
+	return parseWingetUpgradeDetailed(out.Stdout), nil
+}
+
+// parseWingetUpgradeDetailed 解析 `winget upgrade`：名称 / ID / 版本 / 可用 / 源。
+func parseWingetUpgradeDetailed(stdout string) []OutdatedEntry {
+	lines := strings.Split(stdout, "\n")
+	idIdx, headerLine := wingetIDColumn(lines)
+	seen := map[string]bool{}
+	var out []OutdatedEntry
+	for i, raw := range lines {
+		line := strings.TrimRight(raw, "\r")
+		if i == headerLine || strings.TrimSpace(line) == "" || isWingetRule(line) {
+			continue
+		}
+		cells := wingetColumnGap.Split(line, -1)
+		if len(cells) <= idIdx {
+			continue
+		}
+		id := strings.TrimSpace(cells[idIdx])
+		version, available := "", ""
+		if plausibleWingetID(id) {
+			version = cellAt(cells, idIdx+1)
+			available = cellAt(cells, idIdx+2)
+		} else {
+			// 名称列溢出：ID 与版本被挤进前一格。
+			id = recoverWingetID(cellAt(cells, idIdx-1))
+			available = cellAt(cells, idIdx)
+		}
+		if !plausibleWingetID(id) || seen[strings.ToLower(id)] {
+			continue
+		}
+		seen[strings.ToLower(id)] = true
+		name := cellAt(cells, idIdx-1)
+		if strings.HasSuffix(strings.ToLower(name), strings.ToLower(id)) {
+			name = strings.TrimSpace(name[:len(name)-len(id)])
+		}
+		out = append(out, OutdatedEntry{ID: id, Name: name, Version: version, Available: available})
+	}
+	return out
+}
+
+// cellAt 安全取一列，越界返回空串。
+func cellAt(cells []string, i int) string {
+	if i < 0 || i >= len(cells) {
+		return ""
+	}
+	return strings.TrimSpace(cells[i])
+}
+
+// Upgrade 把一个已装软件升到最新版。
+//
+// 与安装是两条不同的命令：对已装软件再跑 install，winget 会直接判为「已安装」
+// 然后跳过，看起来什么都没发生。
+func (w *WingetBackend) Upgrade(ctx context.Context, id string) (*Output, error) {
+	if !w.ready {
+		return nil, fmt.Errorf("winget backend not initialized: call Detect() first")
+	}
+	return w.runWinget(ctx, "upgrade", "--id", id, "--exact", "--silent",
+		"--accept-package-agreements", "--accept-source-agreements")
+}
+
+var _ OutdatedDetailProvider = (*WingetBackend)(nil)
+var _ Upgrader = (*WingetBackend)(nil)

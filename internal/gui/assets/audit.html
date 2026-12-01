@@ -166,16 +166,11 @@
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="brand"><span class="mark">S</span> SwiftInstall</div>
-    <div class="nav">
-      <span class="here">环境体检</span>
-      <a href="/toollists">软件清单</a>
-      <a href="/">← 返回清单</a>
-      <select id="toollistSel" class="blsel" title="选择软件清单"></select>
-      <a href="/api/toollist/export" id="exportLink" download>导出软件清单</a>
-      <span class="lock"><i></i> 本地扫描 · 数据不外传</span>
-    </div>
+  <!-- 顶部导航由 nav.js 统一提供：这一行只放本页自己的工具，不再重复品牌与页面链接。 -->
+  <header class="pagebar">
+    <select id="toollistSel" class="blsel" title="选择软件清单"></select>
+    <a href="/api/toollist/export" id="exportLink" download>导出软件清单</a>
+    <span class="lock"><i></i> 本地扫描 · 数据不外传</span>
   </header>
 
   <!-- hero -->
@@ -427,5 +422,6 @@ initToollists();
 </script>
   <script src="cmdk.js"></script>
   <script src="/scroll.js" defer></script>
+  <script src="/nav.js"></script>
 </body>
 </html>

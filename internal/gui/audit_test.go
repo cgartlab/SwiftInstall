@@ -190,11 +190,25 @@ func TestHandlePreset_NoName(t *testing.T) {
 	}
 }
 
+// 后端不支持检查更新时返回 200 + 空列表 + supported:false。
+//
+// 以前回 400：这不是请求错误，是「这个平台没有这个能力」，用 4xx 表达会
+// 让浏览器控制台留一条红字，而界面本来就是正常展示"没有可更新的软件"。
 func TestHandleOutdated_NoCapability(t *testing.T) {
 	rec := httptest.NewRecorder()
 	testServer().handleOutdated(rec, httptest.NewRequest(http.MethodGet, "/api/outdated", nil))
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("fake backend lacks OutdatedProvider; status = %d, want 400", rec.Code)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("fake backend lacks OutdatedProvider; status = %d, want 200", rec.Code)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if got["supported"] != false {
+		t.Errorf("supported = %v, want false", got["supported"])
+	}
+	if entries, ok := got["entries"].([]any); !ok || len(entries) != 0 {
+		t.Errorf("entries = %v, want 空数组", got["entries"])
 	}
 }
 

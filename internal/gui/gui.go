@@ -113,6 +113,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/search", s.handleSearch)
 	mux.HandleFunc("/api/info", s.handleInfo)
 	mux.HandleFunc("/api/outdated", s.handleOutdated)
+	mux.HandleFunc("/api/icon", s.handleIcon)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/health", s.handleHealth)
 	mux.HandleFunc("/api/explain", s.handleExplain)
@@ -136,6 +137,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 			_, _ = w.Write(b)
 		}
 	}
+	mux.HandleFunc("/store", serve("store.html"))
 	mux.HandleFunc("/audit", serve("audit.html"))
 	mux.HandleFunc("/toollists", serve("toollists.html"))
 	mux.HandleFunc("/swap", serve("swap.html"))
@@ -616,13 +618,37 @@ func writeAICache(name, desc string) error {
 }
 
 // handleOutdated lists installed packages with updates available.
+// handleOutdated 返回可升级项。
+//
+// 优先用带版本的详细接口：界面上要显示「当前版本 → 可用版本」，只回一串 ID
+// 的话用户既不知道升什么、也不知道值不值得升。
 func (s *server) handleOutdated(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
 	}
+	if detail, ok := s.opts.Backend.(backend.OutdatedDetailProvider); ok {
+		entries, err := detail.OutdatedDetailed(r.Context())
+		if err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+			return
+		}
+		if entries == nil {
+			entries = []backend.OutdatedEntry{}
+		}
+		// 标记哪些在清单里：清单内的更新才是这个产品该管的范围。
+		inManifest := map[string]bool{}
+		for _, p := range s.currentManifest().Packages {
+			inManifest[strings.ToLower(p.ID)] = true
+		}
+		for i := range entries {
+			entries[i].InManifest = inManifest[strings.ToLower(entries[i].ID)]
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"entries": entries, "outdated": idsOf(entries)})
+		return
+	}
 	provider, ok := s.opts.Backend.(backend.OutdatedProvider)
 	if !ok {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "当前后端不支持检查更新"})
+		writeJSON(w, http.StatusOK, map[string]any{"entries": []any{}, "outdated": []string{}, "supported": false})
 		return
 	}
 	names, err := provider.Outdated(r.Context())
@@ -630,7 +656,16 @@ func (s *server) handleOutdated(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"outdated": names})
+	writeJSON(w, http.StatusOK, map[string]any{"outdated": names, "entries": idsOf(nil)})
+}
+
+// idsOf 取出 ID 列表（老接口字段用）。
+func idsOf(entries []backend.OutdatedEntry) []string {
+	ids := make([]string, 0, len(entries))
+	for _, e := range entries {
+		ids = append(ids, e.ID)
+	}
+	return ids
 }
 
 // handleLLM gets or sets the LLM configuration.
@@ -834,8 +869,11 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 	// Homebrew installed set covers brew hits; npm/github IsInstalled per hit.
 	if provider, ok := s.opts.Backend.(backend.InstalledSetProvider); ok {
 		if set, err := provider.InstalledSet(r.Context()); err == nil {
+			// 主后端不一定是 brew：Windows 上是 winget。写死 brew 的话
+			// winget 命中永远拿不到已装状态，搜索结果里同一款软件看不出装没装。
+			mainSource := s.opts.Backend.Name()
 			for _, h := range allHits {
-				if h.Source == "brew" {
+				if h.Source == "brew" || h.Source == mainSource {
 					installed[h.Name] = set[h.Name]
 				}
 			}
@@ -1010,32 +1048,131 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 //	GET /api/run?action=install&ids=git,gh,figma
 //
 // Events: start, progress (one per package), done.
+// runUpgrade 逐个升级，走与安装/卸载相同的 SSE 事件格式，
+// 所以窗口里复用同一套进度面板（进度条、条目状态、失败重试）。
+// selectPackages 按 ids 从当前清单里挑出软件，并按 sources 合成清单外的条目。
+//
+// 软件库里直接安装的软件不在清单里；只按清单过滤的话，这类请求会静默变成
+// 「0 项」。/api/plan 与 /api/run 必须共用这一份（否则弹层承诺的与真正执行的
+// 不是一回事），所以逻辑放在这里而不是各自实现。
+func (s *server) selectPackages(idList []string, sources []string) *manifest.Manifest {
+	cur := s.currentManifest()
+	byID := make(map[string]manifest.Package, len(cur.Packages))
+	for _, p := range cur.Packages {
+		byID[p.ID] = p
+	}
+	filtered := &manifest.Manifest{Settings: cur.Settings}
+	for i, id := range idList {
+		if p, ok := byID[id]; ok {
+			filtered.Packages = append(filtered.Packages, p)
+			continue
+		}
+		src := ""
+		if i < len(sources) {
+			src = strings.TrimSpace(sources[i])
+		}
+		filtered.Packages = append(filtered.Packages, manifest.Package{ID: id, Source: src})
+	}
+	return filtered
+}
+func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string) {
+	up, ok := s.opts.Backend.(backend.Upgrader)
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "当前后端不支持升级"})
+		return
+	}
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "streaming unsupported"})
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	sse(w, flusher, "start", map[string]any{"action": "upgrade", "total": len(ids)})
+
+	var succeeded, failed, needsReboot int
+	var failedIDs []string
+	start := time.Now()
+	for i, id := range ids {
+		t0 := time.Now()
+		_, err := up.Upgrade(r.Context(), id)
+		status := "success"
+		errText := ""
+		if err != nil {
+			if backend.IsRebootRequired(err) {
+				status = "needs_reboot"
+				needsReboot++
+			} else {
+				status = "failed"
+				errText = firstLine(err.Error())
+				failed++
+				failedIDs = append(failedIDs, id)
+			}
+		} else {
+			succeeded++
+		}
+		sse(w, flusher, "progress", map[string]any{
+			"index":       i + 1,
+			"total":       len(ids),
+			"id":          id,
+			"name":        pkgmeta.Display(id),
+			"status":      status,
+			"error":       errText,
+			"duration_ms": time.Since(t0).Milliseconds(),
+		})
+	}
+	sse(w, flusher, "done", map[string]any{
+		"total":       len(ids),
+		"succeeded":   succeeded,
+		"skipped":     0,
+		"failed":      failed,
+		"needsReboot": needsReboot,
+		"failedIds":   failedIDs,
+		"duration_ms": time.Since(start).Milliseconds(),
+	})
+}
 func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	action := r.URL.Query().Get("action")
-	if action != "install" && action != "uninstall" {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "action must be install or uninstall"})
+	switch action {
+	case "install", "uninstall", "upgrade":
+	default:
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "action 只能是 install / uninstall / upgrade"})
 		return
 	}
 
 	ids := map[string]bool{}
+	var idList []string
 	for _, id := range strings.Split(r.URL.Query().Get("ids"), ",") {
-		if id = strings.TrimSpace(id); id != "" {
+		if id = strings.TrimSpace(id); id != "" && !ids[id] {
 			ids[id] = true
+			idList = append(idList, id)
 		}
 	}
 	if len(ids) == 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "no packages selected"})
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "没有选择任何软件"})
 		return
 	}
 
-	// Build a filtered manifest preserving only the selected packages.
-	cur := s.currentManifest()
-	filtered := &manifest.Manifest{Settings: cur.Settings}
-	for _, p := range cur.Packages {
-		if ids[p.ID] {
-			filtered.Packages = append(filtered.Packages, p)
-		}
+	// sources 与 ids 一一对应（逗号分隔，缺省用主后端）。软件库里的软件不在清单里，
+	// 需要靠它决定走 winget / npm / GitHub 哪个后端。
+	var sources []string
+	if raw := r.URL.Query().Get("sources"); raw != "" {
+		sources = strings.Split(raw, ",")
 	}
+
+	if action == "upgrade" {
+		s.runUpgrade(w, r, idList)
+		return
+	}
+
+	filtered := s.selectPackages(idList, sources)
 
 	flusher, ok := w.(http.Flusher)
 	if !ok {

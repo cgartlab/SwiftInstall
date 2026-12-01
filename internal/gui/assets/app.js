@@ -66,27 +66,38 @@ function monoText(id) {
   return (c[0] || "?").toUpperCase();
 }
 
+// makeIcon 取软件的真实图标。
+//
+// 三级：内置的少量本地图标（最快、离线可用）→ /api/icon（服务端下载并缓存到
+// 磁盘，来自开源图标库）→ 字母色块（最后的兜底）。
+// 以前一律用字母色块：一屏几十个彩色首字母，既认不出是什么软件，也不好看。
 function makeIcon(p) {
   const icon = document.createElement("span");
   icon.className = "pkg-icon";
-  const slug = ICONS[p.id];
-  if (slug) {
-    const img = document.createElement("img");
-    img.src = `/icons/${slug}.svg`;
-    img.alt = "";
-    img.loading = "lazy";
-    img.addEventListener("error", () => {
-      icon.removeChild(img);
-      icon.classList.add("mono");
-      icon.textContent = monoText(p.id);
-      icon.style.background = monoColor(p.id);
-    });
-    icon.appendChild(img);
-  } else {
+  const fallback = () => {
     icon.classList.add("mono");
     icon.textContent = monoText(p.id);
     icon.style.background = monoColor(p.id);
-  }
+  };
+  const slug = ICONS[p.id];
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.addEventListener("error", () => {
+    img.remove();
+    fallback();
+  });
+  // 服务端未命中时回 1×1 占位图（而不是 404，避免控制台噪音）。
+  img.addEventListener("load", () => {
+    if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+      img.remove();
+      fallback();
+    }
+  });
+  img.src = slug
+    ? `/icons/${slug}.svg`
+    : `/api/icon?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || "")}`;
+  icon.appendChild(img);
   return icon;
 }
 
@@ -463,29 +474,8 @@ $("search").addEventListener("input", (e) => {
 
 $("refresh").addEventListener("click", () => loadStatus());
 
-$("checkUpdates").addEventListener("click", async () => {
-  const btn = $("checkUpdates");
-  btn.disabled = true;
-  const orig = btn.innerHTML;
-  btn.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg> 检查中…`;
-  try {
-    const r = await fetch("/api/outdated").then((r) => r.json());
-    if (r.error) { toast("检查更新失败：" + r.error); return; }
-    const list = r.outdated || [];
-    if (list.length === 0) {
-      toast("所有已装软件均为最新");
-    } else {
-      // 列软件名而不是包 ID：winget 的 ID（7zip.7zip、DenoLand.Deno）用户读不懂。
-      const names = list.slice(0, 6).map(displayNameOf);
-      toast(`${list.length} 个软件有更新：${names.join("、")}${list.length > 6 ? "…" : ""}`);
-    }
-  } catch (e) {
-    toast("检查更新出错：" + errText(e));
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = orig;
-  }
-});
+// 检查更新已移到 updates.js：要显示版本号、要能真的更新，靠一句 toast 不够。
+// 这里保留入口元素，处理逻辑在那边，避免两个监听器抢同一次点击。
 
 /* ---------------- 动手之前的确认 ---------------- */
 

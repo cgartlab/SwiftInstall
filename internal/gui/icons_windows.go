@@ -1,0 +1,425 @@
+//go:build windows
+
+package gui
+
+import (
+	"bytes"
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+
+	"github.com/cgartlab/SwiftInstall/internal/pkgmeta"
+)
+
+// 从**已安装的程序本身**提取图标。
+//
+// 图标库（dashboard-icons / simple-icons）主要收自托管的开源服务，Windows 桌面
+// 软件、尤其是国产软件基本没有条目——清单里 53 个软件一度有 24 个只能显示字母块。
+// 但这些软件就装在这台机器上，图标本来就在它的 exe / ico 里。
+//
+// 做法：扫卸载表拿 DisplayIcon，用 SHGetFileInfo 取系统认定的图标，转成 PNG
+// 交给前端。取不到仍然回退字母块——图标是装饰，任何一步失败都不该影响功能。
+
+// iconMapOnce / iconMap 把「规范化显示名」映射到图标文件路径，只建一次。
+var (
+	iconMapOnce sync.Once
+	iconMap     map[string]string
+)
+
+// installedIconFile 是本机提取图标的缓存文件名（与 icons.go 共用缓存目录）。
+func installedIconFile(dir, id string) string {
+	if dir == "" || id == "" {
+		return ""
+	}
+	return filepath.Join(dir, "inst-"+sanitizeFileName(id)+".png")
+}
+
+func sanitizeFileName(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('_')
+		}
+		if b.Len() >= 64 {
+			break
+		}
+	}
+	return b.String()
+}
+
+// normalizeIconName 只保留字母、数字与中日韩字符。
+//
+// 早先只保留 ASCII：于是「微信」「网易云音乐」这类中文显示名全被规范化成空串，
+// 永远匹配不上——而这恰好是图标库最缺、最需要从本机取的那一批。
+func normalizeIconName(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case r >= 0x4e00 && r <= 0x9fff: // 汉字
+			b.WriteRune(r)
+		case r >= 0x3040 && r <= 0x30ff: // 日文假名
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// displayIconPath 把 DisplayIcon 的值（可能是 `"C:\a\b.exe",0`）变成真实文件路径。
+func displayIconPath(v string) string {
+	v = strings.TrimSpace(v)
+	v = strings.Trim(v, `"`)
+	if v == "" {
+		return ""
+	}
+	if i := strings.LastIndex(v, ","); i > 0 {
+		digits := true
+		for _, r := range v[i+1:] {
+			if r < '0' || r > '9' {
+				digits = false
+				break
+			}
+		}
+		if digits {
+			v = v[:i]
+		}
+	}
+	v = strings.Trim(v, `"`)
+	if fi, err := os.Stat(v); err != nil || fi.IsDir() {
+		return ""
+	}
+	return v
+}
+
+// buildIconMap 扫卸载表，建立「规范化显示名 → 图标文件」。
+func buildIconMap() {
+	iconMap = map[string]string{}
+	roots := []struct {
+		key  registry.Key
+		path string
+	}{
+		{registry.LOCAL_MACHINE, `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`},
+		{registry.LOCAL_MACHINE, `SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall`},
+		{registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Uninstall`},
+	}
+	for _, root := range roots {
+		k, err := registry.OpenKey(root.key, root.path, registry.ENUMERATE_SUB_KEYS|registry.QUERY_VALUE)
+		if err != nil {
+			continue
+		}
+		names, err := k.ReadSubKeyNames(-1)
+		_ = k.Close()
+		if err != nil {
+			continue
+		}
+		for _, name := range names {
+			sub, err := registry.OpenKey(root.key, root.path+`\`+name, registry.QUERY_VALUE)
+			if err != nil {
+				continue
+			}
+			display, _, _ := sub.GetStringValue("DisplayName")
+			icon, _, _ := sub.GetStringValue("DisplayIcon")
+			_ = sub.Close()
+			if display == "" || icon == "" {
+				continue
+			}
+			path := displayIconPath(icon)
+			key := normalizeIconName(display)
+			if path == "" || key == "" {
+				continue
+			}
+			if _, exists := iconMap[key]; !exists {
+				iconMap[key] = path
+			}
+		}
+	}
+}
+
+// iconCandidates 生成用于匹配卸载表的名字，中文名优先。
+func iconCandidates(id string) []string {
+	var out []string
+	add := func(s string) {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	if d := pkgmeta.Display(id); d != "" {
+		add(d)
+	}
+	segs := strings.FieldsFunc(id, func(r rune) bool { return r == '.' || r == '/' })
+	if len(segs) > 0 {
+		add(segs[len(segs)-1])
+	}
+	if len(segs) > 1 {
+		add(strings.Join(segs, " "))
+	}
+	return out
+}
+
+// installedIconPaths 给出这个软件在本机可能的图标文件，按可信度排序。
+//
+// 返回多个而不是一个：某个 DisplayIcon 存在但取不出图标时，还要能试下一个，
+// 否则一次失败就白白回退到字母块。
+func installedIconPaths(id string) []string {
+	iconMapOnce.Do(buildIconMap)
+	if len(iconMap) == 0 {
+		return nil
+	}
+	seen := map[string]bool{}
+	var out []string
+	push := func(p string) {
+		if p == "" || seen[p] {
+			return
+		}
+		seen[p] = true
+		out = append(out, p)
+	}
+	cands := iconCandidates(id)
+	for _, c := range cands {
+		if n := normalizeIconName(c); n != "" {
+			if p, ok := iconMap[n]; ok {
+				push(p)
+			}
+		}
+	}
+	for _, c := range cands {
+		n := normalizeIconName(c)
+		if len(n) < 3 {
+			continue
+		}
+		for name, p := range iconMap {
+			if len(name) >= 3 && (strings.Contains(name, n) || strings.Contains(n, name)) {
+				push(p)
+			}
+		}
+	}
+	// 卸载表里没有的，再去开始菜单找同名快捷方式。
+	for _, p := range startMenuIconPaths(id) {
+		push(p)
+	}
+	return out
+}
+
+// ----- 系统 API -----
+
+// shell32GetFileInfo：SHGetFileInfoW 属于 shell32，不在 user32。
+var (
+	shell32GetFileInfo  = loadProc("shell32.dll", "SHGetFileInfoW")
+	user32GetIconInfo   = loadProc("user32.dll", "GetIconInfo")
+	user32DestroyIcon   = loadProc("user32.dll", "DestroyIcon")
+	gdi32GetObject      = loadProc("gdi32.dll", "GetObjectW")
+	gdi32GetDIBits      = loadProc("gdi32.dll", "GetDIBits")
+	gdi32CreateCompatDC = loadProc("gdi32.dll", "CreateCompatibleDC")
+	gdi32DeleteDC       = loadProc("gdi32.dll", "DeleteDC")
+	gdi32DeleteObject   = loadProc("gdi32.dll", "DeleteObject")
+)
+
+// loadProc 取系统 DLL 的导出函数，取不到返回 nil，调用方跳过。
+//
+// 刻意不 panic：图标是装饰，不是功能。为了一个图标让整个程序在 init 阶段崩掉，
+// 是拿核心功能去赌一个可选细节（我第一版就这么干的，启动直接 panic）。
+func loadProc(dll, name string) *windows.LazyProc {
+	p := windows.NewLazySystemDLL(dll).NewProc(name)
+	if err := p.Find(); err != nil {
+		return nil
+	}
+	return p
+}
+
+type shFileInfo struct {
+	hIcon         uintptr
+	iIcon         int32
+	dwAttributes  uint32
+	szDisplayName [260]uint16
+	szTypeName    [80]uint16
+}
+
+type iconInfo struct {
+	fIcon    int32
+	hbmMask  uintptr
+	hbmColor uintptr
+}
+
+type bitmapInfoHeader struct {
+	biSize          uint32
+	biWidth         int32
+	biHeight        int32
+	biPlanes        uint16
+	biBitCount      uint16
+	biCompression   uint32
+	biSizeImage     uint32
+	biXPelsPerMeter int32
+	biYPelsPerMeter int32
+	biClrUsed       uint32
+	biClrImportant  uint32
+}
+
+type gdiBitmap struct {
+	bmType       int32
+	bmWidth      int32
+	bmHeight     int32
+	bmWidthBytes int32
+	bmPlanes     uint16
+	bmBitsPixel  uint16
+	bmBits       uintptr
+}
+
+const (
+	shgfiIcon      = 0x00000100
+	shgfiLargeIcon = 0x00000000
+	dibRGBColors   = 0
+)
+
+// extractIconPNG 取文件在资源管理器里显示的图标，转成 PNG。
+func extractIconPNG(path string) ([]byte, error) {
+	if shell32GetFileInfo == nil || user32GetIconInfo == nil || gdi32GetDIBits == nil {
+		return nil, os.ErrNotExist
+	}
+	if fi, err := os.Stat(path); err != nil || fi.IsDir() {
+		return nil, os.ErrNotExist
+	}
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var info shFileInfo
+	r, _, _ := shell32GetFileInfo.Call(uintptr(unsafe.Pointer(name)), 0,
+		uintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info), shgfiIcon|shgfiLargeIcon)
+	if r == 0 || info.hIcon == 0 {
+		return nil, os.ErrNotExist
+	}
+	defer user32DestroyIcon.Call(info.hIcon)
+
+	var ii iconInfo
+	if ok, _, _ := user32GetIconInfo.Call(info.hIcon, uintptr(unsafe.Pointer(&ii))); ok == 0 {
+		return nil, os.ErrNotExist
+	}
+	if ii.hbmColor != 0 {
+		defer gdi32DeleteObject.Call(ii.hbmColor)
+	}
+	if ii.hbmMask != 0 {
+		defer gdi32DeleteObject.Call(ii.hbmMask)
+	}
+	if ii.hbmColor == 0 {
+		return nil, os.ErrNotExist
+	}
+
+	var bm gdiBitmap
+	if r, _, _ := gdi32GetObject.Call(ii.hbmColor, unsafe.Sizeof(bm), uintptr(unsafe.Pointer(&bm))); r == 0 {
+		return nil, os.ErrNotExist
+	}
+	w, h := int(bm.bmWidth), int(bm.bmHeight)
+	if w <= 0 || h <= 0 || w > 512 || h > 512 {
+		return nil, os.ErrNotExist
+	}
+
+	bmi := bitmapInfoHeader{
+		biSize:        uint32(unsafe.Sizeof(bitmapInfoHeader{})),
+		biWidth:       int32(w),
+		biHeight:      int32(-h), // 负数 = 自上而下
+		biPlanes:      1,
+		biBitCount:    32,
+		biCompression: dibRGBColors,
+	}
+	buf := make([]byte, w*h*4)
+	dc, _, _ := gdi32CreateCompatDC.Call(0)
+	if dc == 0 {
+		return nil, os.ErrNotExist
+	}
+	defer gdi32DeleteDC.Call(dc)
+	if r, _, _ := gdi32GetDIBits.Call(dc, ii.hbmColor, 0, uintptr(h),
+		uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&bmi)), dibRGBColors); r == 0 {
+		return nil, os.ErrNotExist
+	}
+
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	anyAlpha := false
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			i := (y*w + x) * 4
+			b, g, r, a := buf[i], buf[i+1], buf[i+2], buf[i+3]
+			if a != 0 {
+				anyAlpha = true
+			}
+			o := img.PixOffset(x, y)
+			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = r, g, b, a
+		}
+	}
+	// 32 位图标偶尔不带 alpha：全透明就当全不透明，否则整个图标会看不见。
+	if !anyAlpha {
+		for i := 3; i < len(img.Pix); i += 4 {
+			img.Pix[i] = 255
+		}
+	}
+	var out bytes.Buffer
+	if err := png.Encode(&out, img); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// startMenuIconPaths 在开始菜单里找同名快捷方式。
+//
+// 很多桌面软件（Everything、欧路词典、TrafficMonitor…）的卸载表里没有
+// DisplayIcon，或者名字对不上，但它们在开始菜单里都有一个 .lnk。
+// SHGetFileInfo 对 .lnk 返回的就是它指向程序的图标——直接拿 .lnk 当图标源，
+// 不用解析快捷方式结构。
+func startMenuIconPaths(id string) []string {
+	cands := iconCandidates(id)
+	want := map[string]bool{}
+	for _, c := range cands {
+		if n := normalizeIconName(c); len(n) >= 3 {
+			want[n] = true
+		}
+	}
+	if len(want) == 0 {
+		return nil
+	}
+	var roots []string
+	if v := os.Getenv("ProgramData"); v != "" {
+		roots = append(roots, filepath.Join(v, `Microsoft\Windows\Start Menu\Programs`))
+	}
+	if v := os.Getenv("APPDATA"); v != "" {
+		roots = append(roots, filepath.Join(v, `Microsoft\Windows\Start Menu\Programs`))
+	}
+
+	var out []string
+	seen := map[string]bool{}
+	for _, root := range roots {
+		_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return nil
+			}
+			if !strings.EqualFold(filepath.Ext(path), ".lnk") {
+				return nil
+			}
+			base := normalizeIconName(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
+			if base == "" {
+				return nil
+			}
+			for n := range want {
+				if base == n || strings.HasPrefix(base, n) || strings.Contains(base, n) {
+					if !seen[path] {
+						seen[path] = true
+						out = append(out, path)
+					}
+					break
+				}
+			}
+			return nil
+		})
+	}
+	return out
+}
