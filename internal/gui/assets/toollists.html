@@ -348,7 +348,8 @@ function bindAI(){
     try{
       const r = await fetch("/api/explain?app=" + encodeURIComponent(app));
       const j = await r.json();
-      if(!r.ok){ out.innerHTML = "<b>" + esc(j.error||"查询失败") + "</b>" + (j.hint ? ("\n" + esc(j.hint)) : ""); return; }
+      // 后端用 200 + ok:false 表达「没配好 / 没查到」，不是 HTTP 错误。
+      if(j.ok === false || !j.answer){ out.innerHTML = "<b>" + esc(j.error||"查询失败") + "</b>" + (j.hint ? ("\n" + esc(j.hint)) : ""); return; }
       out.innerHTML = esc(j.answer) + "\n\n<span class=\"note\">" + esc(j.notice||"AI 生成，仅供参考。") + "</span>";
     }catch(e){ out.textContent = "查询失败：" + e.message; }
   };

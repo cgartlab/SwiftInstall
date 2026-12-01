@@ -70,6 +70,22 @@ func Save(c *Config) error {
 	return os.WriteFile(p, data, 0o600)
 }
 
+// Clear 删除本机保存的 LLM 配置。
+//
+// 之前只有 set / show / test，配过的 API Key 在命令行里删不掉——想清除只能自己
+// 去 %APPDATA%\sis 里找文件。凭据留在磁盘上却没有撤销入口，是实打实的问题。
+// 文件本来就不存在时返回 nil（幂等）。
+func Clear() error {
+	p, err := ConfigPath()
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
 // Configured reports whether the config has enough to call a model.
 func (c *Config) Configured() bool {
 	return c != nil && c.BaseURL != "" && c.APIKey != "" && c.Model != ""

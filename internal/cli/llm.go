@@ -99,7 +99,23 @@ func newLLMCmd() *cobra.Command {
 		},
 	}
 
-	cmd.AddCommand(set, show, test)
+	clear := &cobra.Command{
+		Use:   "clear",
+		Short: "删除本机保存的 LLM 配置（API Key 不再留在磁盘上）",
+		Long: `删除本机保存的 LLM 配置。
+
+配置过 API Key 之后必须有一个撤销入口：凭据留在磁盘上却删不掉，只能自己去
+配置目录里找文件，是实打实的问题。没有配置时执行也不报错（幂等）。`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := llm.Clear(); err != nil {
+				return fmt.Errorf("清除 LLM 配置失败: %w", err)
+			}
+			fmt.Println("✓ 已清除本机保存的 LLM 配置。AI 相关功能（explain / 自动简介）将不可用。")
+			return nil
+		},
+	}
+	cmd.AddCommand(set, show, test, clear)
 	return cmd
 }
 
