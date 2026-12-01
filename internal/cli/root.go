@@ -87,6 +87,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
   sis audit            体检本机已装软件，给出免费/开源平替建议
   sis install          从清单批量安装软件
   sis uninstall        从清单批量卸载软件
+  sis residue          查看已卸载软件留下的目录（只报告，不删除）
   sis list             查看清单中的软件列表
   sis status           检查各软件的安装状态
   sis doctor           环境自检（含日志位置与本次运行的错误数）
