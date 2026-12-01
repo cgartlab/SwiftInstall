@@ -15,6 +15,8 @@ func Execute(version, commit, date string) error {
 	rootCmd := newRootCmd(version, commit, date)
 	err := rootCmd.Execute()
 	if err != nil {
+		// cobra 的报错是英文，还可能带 Go 内部细节；翻译成中文再往上抛。
+		err = humanizeError(err)
 		// The one line that makes a failed run findable in the log after the
 		// terminal has scrolled away.
 		logger.Error("命令失败", "error", err)

@@ -135,13 +135,11 @@ func runInstall(cmd *cobra.Command, args []string) error {
 			logger.Info("用户取消安装", "todo", plan.ToDo())
 			return nil
 		case consentUnavailable:
-			// Nothing to ask: a pipe, a CI job, a launcher. Installing is
-			// additive and repeatable, so proceeding is safe — but say so, so
-			// the transcript explains why nothing was asked.
-			if !quiet {
-				fmt.Fprintln(os.Stderr, "  非交互环境，直接按计划执行（脚本里建议显式加 --yes）。")
-			}
-			logger.Info("非交互环境，未询问直接执行", "todo", plan.ToDo())
+			// 没有能回答的人：管道、CI、快捷方式。以前这里直接开装，理由是"安装
+			// 可重复、可撤销"——但一次装 18 个软件不是无感的操作，而 uninstall 在
+			// 同样情况下是拒绝执行。两条命令行为相反会让脚本难以预测，所以统一成
+			// "非交互必须显式 --yes"。
+			return fmt.Errorf("非交互环境下安装需要 --yes\n\n先用 --dry-run 查看计划，确认无误后加 --yes 执行")
 		}
 	}
 

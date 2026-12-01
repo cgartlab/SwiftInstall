@@ -291,6 +291,49 @@ type Report struct {
 	UnmatchedSample []string         `json:"unmatched_sample,omitempty"`
 }
 
+// variants 返回一个名字的若干等价归一化形式。
+//
+// 已装软件的名字常带版本号或发行版后缀（"Adobe Photoshop 2023"、
+// "Microsoft 365 企业应用版 - zh-cn"），而清单里写的是干净的名字。
+// 只做全等比较会让它们永远匹配不上——实测 audit 的「可替换」恒为 0，
+// 明明装了 Photoshop 却报不出可以换成 GIMP。
+func variants(name string) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(s string) {
+		k := Normalize(s)
+		if k == "" || seen[k] {
+			return
+		}
+		seen[k] = true
+		out = append(out, k)
+	}
+	t := strings.TrimSpace(name)
+	add(t)
+	// 去掉 " - zh-cn" / " (x64)" 这类发行版尾巴
+	for _, sep := range []string{" - ", " – ", " ("} {
+		if i := strings.Index(t, sep); i > 0 {
+			add(t[:i])
+		}
+	}
+	// 去掉结尾年份："Adobe Photoshop 2023" → "Adobe Photoshop"
+	trimmed := t
+	for {
+		fields := strings.Fields(trimmed)
+		if len(fields) < 2 {
+			break
+		}
+		last := fields[len(fields)-1]
+		if len(last) == 4 && (strings.HasPrefix(last, "19") || strings.HasPrefix(last, "20")) {
+			trimmed = strings.Join(fields[:len(fields)-1], " ")
+			add(trimmed)
+			continue
+		}
+		break
+	}
+	return out
+}
+
 // Normalize lowercases and strips everything but letters/digits/CJK so that
 // "Visual Studio Code.app", "visual-studio-code" and "Visual Studio Code"
 // all collapse to the same key.
@@ -316,7 +359,11 @@ func Run(ctx context.Context, l Lister, cat *toollist.Catalog) (*Report, error) 
 	}
 	norm := make(map[string]bool, len(installed))
 	for _, n := range installed {
-		norm[Normalize(n)] = true
+		// 每个已装名字的多个等价形式都进集合：带版本号的"Adobe Photoshop 2023"
+		// 也要能以"Adobe Photoshop"被匹配到。
+		for _, k := range variants(n) {
+			norm[k] = true
+		}
 	}
 
 	rep := &Report{
@@ -440,14 +487,32 @@ func Run(ctx context.Context, l Lister, cat *toollist.Catalog) (*Report, error) 
 // FindEquivalence returns the equivalence whose From list matches name
 // (case/punctuation-insensitive), or nil if none matches.
 func FindEquivalence(cat *toollist.Catalog, name string) *toollist.Equivalence {
-	n := Normalize(name)
-	if n == "" {
+	keys := variants(name)
+	if len(keys) == 0 {
 		return nil
+	}
+	set := make(map[string]bool, len(keys))
+	for _, k := range keys {
+		set[k] = true
 	}
 	for i := range cat.Equivalences {
 		for _, f := range cat.Equivalences[i].From {
-			if Normalize(f) == n {
-				return &cat.Equivalences[i]
+			for _, k := range variants(f) {
+				if set[k] {
+					return &cat.Equivalences[i]
+				}
+			}
+		}
+	}
+	// 兜底：查询词出现在某个 From 里。用户记的是常见叫法（"Photoshop"），
+	// 清单里写的是完整名字（"Adobe Photoshop"）——它在后面，不是前缀，所以要 Contains。
+	for i := range cat.Equivalences {
+		for _, f := range cat.Equivalences[i].From {
+			nf := Normalize(f)
+			for _, k := range keys {
+				if len([]rune(k)) >= 4 && strings.Contains(nf, k) {
+					return &cat.Equivalences[i]
+				}
 			}
 		}
 	}

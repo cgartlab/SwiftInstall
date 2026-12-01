@@ -25,7 +25,7 @@ func TestSummaryShowsFourCategories(t *testing.T) {
 			{Package: manifest.Package{ID: "Valve.Steam"}, Status: engine.StatusNeedsReboot,
 				Error: "安装已完成，需要重启才能生效（退出码 3010）"},
 			{Package: manifest.Package{ID: "OBS.OBSStudio"}, Status: engine.StatusFailed,
-				Error: "程序正在运行，请先退出该程序再重试（退出码 -1978334975）"},
+				Error: "程序正在运行，请先退出该程序再重试（退出码 0x8A150101）"},
 		},
 	})
 	out := buf.String()

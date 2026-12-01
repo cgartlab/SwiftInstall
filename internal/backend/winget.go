@@ -191,6 +191,56 @@ func isWingetEmptyResult(err error, out *Output) bool {
 //   - Both the original and the lower-case identifier are inserted: winget
 //     matches ids case-insensitively, so a caller may look up either the manifest
 //     spelling or its lower-case form.
+//
+// Outdated 用 `winget upgrade` 列出这台机器上可升级的包。
+//
+// Windows 以前没有实现这个能力，界面上的「检查更新」永远返回 400
+// 「当前后端不支持检查更新」——按钮点了只弹一句失败，等于摆设。
+// --include-unknown 让版本号认不出来的包也列出来（它们同样能升级）。
+func (w *WingetBackend) Outdated(ctx context.Context) ([]string, error) {
+	out, err := w.runWinget(ctx, "upgrade", "--include-unknown",
+		"--accept-source-agreements", "--disable-interactivity")
+	if err != nil {
+		return nil, err
+	}
+	return parseWingetUpgrade(out.Stdout), nil
+}
+
+// parseWingetUpgrade 从 `winget upgrade` 的表格里取出一列包 ID。
+//
+// 表格列与 `winget list` 相同（名称 / ID / 版本 / 可用 / 源），所以复用同一套
+// 列定位与溢出处理；尾部的中文统计行（"N 个升级可用"）没有 ID 单元格，自然被跳过。
+func parseWingetUpgrade(stdout string) []string {
+	lines := strings.Split(stdout, "\n")
+	idIdx, headerLine := wingetIDColumn(lines)
+	seen := map[string]bool{}
+	var ids []string
+	for i, raw := range lines {
+		line := strings.TrimRight(raw, "\r")
+		if i == headerLine || strings.TrimSpace(line) == "" || isWingetRule(line) {
+			continue
+		}
+		cells := wingetColumnGap.Split(line, -1)
+		if len(cells) <= idIdx {
+			continue
+		}
+		id := strings.TrimSpace(cells[idIdx])
+		if wingetVersionLike.MatchString(id) && idIdx > 0 {
+			if merged := wingetOverflowedID(cells[idIdx-1]); merged != "" {
+				id = merged
+			}
+		}
+		if !isWingetID(id) || seen[strings.ToLower(id)] {
+			continue
+		}
+		seen[strings.ToLower(id)] = true
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+var _ OutdatedProvider = (*WingetBackend)(nil)
+
 func parseWingetList(stdout string) map[string]bool {
 	set := make(map[string]bool)
 	lines := strings.Split(stdout, "\n")

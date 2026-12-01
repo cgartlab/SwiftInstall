@@ -6,6 +6,18 @@ import (
 	"strings"
 )
 
+// codeText 把退出码写成人看得懂的形式。
+//
+// Windows HRESULT（winget 用它）是一串负数：直接打印得到 -1978335212，
+// 用户拿这个数去搜什么都搜不到。winget 自己的文档与 `winget error` 都用
+// 0x8A150014 这种十六进制写法，所以高位为 1 的 32 位值按十六进制显示。
+func codeText(code int) string {
+	if u := uint32(code); u >= 0x80000000 {
+		return fmt.Sprintf("0x%08X", u)
+	}
+	return fmt.Sprintf("%d", code)
+}
+
 // RebootRequiredError says the package manager finished, and the machine has to
 // restart before the work counts as done.
 //
@@ -22,7 +34,7 @@ func (e *RebootRequiredError) Error() string {
 	if detail == "" {
 		detail = "安装已完成，但需要重启才能生效"
 	}
-	return fmt.Sprintf("%s（退出码 %d）", detail, e.Code)
+	return fmt.Sprintf("%s（退出码 %s）", detail, codeText(e.Code))
 }
 
 // IsRebootRequired reports whether err means "restart, then it is done".
@@ -119,7 +131,7 @@ func wrapExit(code int, output string) error {
 	if reboot, ok := rebootCodes[code]; ok && reboot {
 		return &RebootRequiredError{Code: code, Detail: explainCode(code, output)}
 	}
-	return fmt.Errorf("%s（退出码 %d）", explainCode(code, output), code)
+	return fmt.Errorf("%s（退出码 %s）", explainCode(code, output), codeText(code))
 }
 
 // normalizeCode folds a 32-bit Windows exit status into the signed form the
