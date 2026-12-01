@@ -5,6 +5,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"os"
+	"path/filepath"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
@@ -25,6 +26,18 @@ func resolveManifest() string {
 	for _, name := range candidates {
 		if _, err := os.Stat(name); err == nil {
 			return name
+		}
+	}
+	// 当前目录没有时，再看程序自己所在的目录。
+	// 从开始菜单、任务栏或快捷方式启动时，工作目录不一定是安装目录，
+	// 只按 cwd 找会让用户看到一个空清单，以为软件坏了。
+	if self, err := os.Executable(); err == nil {
+		dir := filepath.Dir(self)
+		for _, name := range candidates {
+			cand := filepath.Join(dir, name)
+			if _, err := os.Stat(cand); err == nil {
+				return cand
+			}
 		}
 	}
 	return ""

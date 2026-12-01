@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/log"
@@ -24,6 +26,35 @@ func logPath() string {
 	}
 	return logger.DefaultPath()
 }
+
+// logRunID 返回「最近一次运行」的 run id。
+//
+// `sis logs` 刻意不初始化日志器，所以 logger.RunID() 在这条命令里是空串——
+// 反馈包里最关键的 runId 于是一直是空的，拿到包的人没法定位到具体哪次运行。
+// 这里回退到日志尾部最后一条记录的 id。
+func logRunID(bundleLogPath string) string {
+	if id := logger.RunID(); id != "" {
+		return id
+	}
+	path := bundleLogPath
+	if path == "" {
+		path = logPath()
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	lines := strings.Split(string(data), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if m := runIDPattern.FindStringSubmatch(lines[i]); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+// runIDPattern 匹配日志行里的 run id：`... INFO  [2bpp] ...`。
+var runIDPattern = regexp.MustCompile(`\[([0-9a-z]{4})\]`)
 
 func newLogsCmd() *cobra.Command {
 	cmd := &cobra.Command{
@@ -154,7 +185,7 @@ func writeLogBundle() (string, error) {
 		"os":        runtime.GOOS,
 		"arch":      runtime.GOARCH,
 		"go":        runtime.Version(),
-		"runId":     logger.RunID(),
+		"runId":     logRunID(""),
 		"logPath":   logPath(),
 		"errors":    errs,
 		"warnings":  warns,
