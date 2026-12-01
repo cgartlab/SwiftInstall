@@ -304,7 +304,9 @@ async function loadDetail(wrap, detail, p) {
     meta.innerHTML =
       (knownVersion(r.version) ? dm("版本", r.version) : "") +
       (knownVersion(r.updated) ? dm("最近更新", r.updated) : "") +
-      dm("类型", kindLabel(r.kind)) +
+      // 类型只在它真的是信息时才显示：Windows 上后端一律回 "app"，
+      // 每条详情都写着「类型 应用」等于没写。
+      (kindLabel(r.kind) ? dm("类型", kindLabel(r.kind)) : "") +
       dm("包 ID", r.id || p.id, true);
 
     // 用途一句话独立一行：它是给小白看的，和长篇官方说明分开。
@@ -377,7 +379,6 @@ function kindLabel(kind) {
   switch ((kind || "").toLowerCase()) {
     case "formula": return "命令行";
     case "cask": return "图形应用";
-    case "app": return "应用";
     // 未知就什么都不显示：每一行都写"自动"，用户学不到任何东西。
     default: return "";
   }
@@ -836,6 +837,13 @@ async function openLLM() {
     $("llmModel").value = r.model || "";
     $("llmKey").value = r.api_key || "";
     $("llmKey").placeholder = r.configured ? "（已配置，留空保持不变）" : "sk-…";
+    // 明确写出当前状态：以前只有 API Key 的 placeholder 变化，用户根本看不出
+    // 到底配没配过。
+    const st = $("llmState");
+    if (st) {
+      st.textContent = r.configured ? "当前状态：已配置" : "当前状态：未配置（可选，不配也能正常装软件）";
+      st.style.color = r.configured ? "var(--moss)" : "var(--faint)";
+    }
   } catch (e) {}
   $("llmOverlay").hidden = false;
   setTimeout(() => $("llmBase").focus(), 30);

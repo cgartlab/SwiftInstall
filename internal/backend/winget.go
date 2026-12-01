@@ -134,7 +134,11 @@ func (w *WingetBackend) InstalledSet(ctx context.Context) (map[string]bool, erro
 	if out == nil {
 		return map[string]bool{}, nil
 	}
-	return parseWingetList(out.Stdout), nil
+	set := parseWingetList(out.Stdout)
+	// 有些包在 winget list 里的条目标识与清单 ID 完全不同（如 Office 的 ARP 记录），
+	// 按 ID 匹配永远看不到，这里用别名补上。
+	applyInstalledAliases(set)
+	return set, nil
 }
 
 // wingetColumnGap splits a `winget list` table row into cells. winget separates

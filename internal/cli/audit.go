@@ -97,7 +97,7 @@ func printAudit(rep *audit.Report, color bool) {
 	}
 
 	fmt.Printf("\n%s\n", green("SwiftInstall 体检报告 — "+rep.CatalogTitle))
-	fmt.Printf("扫描到 %d 个已安装应用\n\n", rep.InstalledCount)
+	fmt.Printf("扫描到 %d 条已装记录（同一软件可能同时有包 ID 与显示名）\n\n", rep.InstalledCount)
 
 	fmt.Println(green(fmt.Sprintf("可替换 · %d（有更好的免费/开源平替）", len(rep.Replaces))))
 	if len(rep.Replaces) == 0 {
@@ -135,7 +135,7 @@ func printAudit(rep *audit.Report, color bool) {
 	}
 	if rep.UnmatchedCount > 0 {
 		fmt.Println()
-		fmt.Printf("另有 %d 个已安装应用未收录在软件清单中；可用 `sis explain <名字>` 用 AI 了解并找免费平替。\n", rep.UnmatchedCount)
+		fmt.Printf("另有 %d 个已安装软件未收录在软件清单中；可用 `sis explain <名字>` 用 AI 了解并找免费平替。\n", rep.UnmatchedCount)
 	}
 
 	fmt.Println()
