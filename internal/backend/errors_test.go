@@ -90,3 +90,30 @@ func TestRebootErrorMessageMentionsRestart(t *testing.T) {
 		t.Errorf("unexpected unwrap")
 	}
 }
+
+// TestIsInstalledInMatchesRegardlessOfCase pins the rule every surface shares:
+// `Calibre.Calibre` and `calibre.calibre` are the same package. When each surface
+// compared on its own, the terminal reported 35 installed and the window 25 for
+// the same manifest.
+func TestIsInstalledIn(t *testing.T) {
+	set := map[string]bool{"git.git": true, "Valve.Steam": true}
+	cases := []struct {
+		id   string
+		want bool
+	}{
+		{"git.git", true},      // exact
+		{"Git.Git", true},      // case-only difference
+		{"Valve.Steam", true},  // exact, already correct case
+		{"valve.steam", true},  // lower-case form of a mixed-case set entry
+		{"Missing.App", false}, // absent
+		{"", false},            // empty id
+	}
+	for _, c := range cases {
+		if got := IsInstalledIn(set, c.id); got != c.want {
+			t.Errorf("IsInstalledIn(%q) = %v, want %v", c.id, got, c.want)
+		}
+	}
+	if IsInstalledIn(nil, "anything") {
+		t.Errorf("nil set must report not installed")
+	}
+}

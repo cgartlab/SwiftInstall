@@ -295,7 +295,7 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		for _, p := range m.Packages {
-			installed[p.ID] = set[p.ID]
+			installed[p.ID] = backend.IsInstalledIn(set, p.ID)
 		}
 	} else {
 		for _, p := range m.Packages {
