@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/log"
@@ -171,7 +170,7 @@ func (e *Engine) installedLookup(ctx context.Context, pkgs []manifest.Package) m
 		}
 
 		if set, ok := bulk[name]; ok {
-			out[pkgKey(pkg)] = set[pkg.ID] || set[strings.ToLower(pkg.ID)]
+			out[pkgKey(pkg)] = backend.IsInstalledIn(set, pkg.ID)
 			continue
 		}
 

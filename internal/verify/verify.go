@@ -7,7 +7,6 @@ package verify
 
 import (
 	"context"
-	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
@@ -66,7 +65,7 @@ func Installed(ctx context.Context, be backend.Backend, summary *engine.Summary)
 	rep := &Report{}
 	for _, id := range succeeded {
 		rep.Checked++
-		if set[id] || set[strings.ToLower(id)] {
+		if backend.IsInstalledIn(set, id) {
 			rep.Confirmed++
 			continue
 		}

@@ -2,6 +2,7 @@ package backend
 
 import (
 	"context"
+	"strings"
 )
 
 // Backend defines the interface for a package manager backend.
@@ -109,4 +110,32 @@ type InfoProvider interface {
 // installed packages that have updates available.
 type OutdatedProvider interface {
 	Outdated(ctx context.Context) ([]string, error)
+}
+
+// IsInstalledIn reports whether id appears in a bulk installed set.
+//
+// Package managers treat identifiers case-insensitively — winget reports
+// `Calibre.Calibre` for a manifest's `Calibre.Calibre` — so a plain map lookup
+// calls an installed package missing. Every surface that answers "is this
+// installed?" must go through here: when they each rolled their own comparison,
+// the terminal said 35 installed and the window said 25 for the same manifest.
+//
+// Producers differ in which form they store (some insert only the identifier as
+// reported, some also insert a lower-case copy), so the comparison must not
+// depend on that: exact, then lower-case, then a case-insensitive scan. The sets
+// hold hundreds of entries at most, so the scan costs nothing next to the
+// backend call that produced it.
+func IsInstalledIn(set map[string]bool, id string) bool {
+	if len(set) == 0 || id == "" {
+		return false
+	}
+	if set[id] || set[strings.ToLower(id)] {
+		return true
+	}
+	for k := range set {
+		if strings.EqualFold(k, id) {
+			return true
+		}
+	}
+	return false
 }
