@@ -118,6 +118,14 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// 图标库没有的（Windows 桌面软件、国产软件居多），从已安装的程序本身取：
+	// 图标就在它的 exe / ico 里，比任何图标库都准，也不需要联网。
+	if png, ok := installedIcon(id); ok {
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "public, max-age=604800")
+		_, _ = w.Write(png)
+		return
+	}
 	if dir != "" {
 		for _, slug := range slugs {
 			markIconMiss(dir, slug)
@@ -262,6 +270,38 @@ func serveIconMiss(w http.ResponseWriter) {
 	w.Header().Set("X-Icon-Miss", "1")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	_, _ = io.WriteString(w, iconMissSVG)
+}
+
+// installedIcon 从已安装程序提取图标，结果按包 ID 缓存到磁盘。
+//
+// 抽成独立函数是为了让缓存逻辑与「提取」解耦：提取走平台相关代码
+// （icons_windows.go），缓存与平台无关。
+func installedIcon(id string) ([]byte, bool) {
+	dir := iconCacheDir()
+	if dir == "" {
+		return nil, false
+	}
+	file := installedIconFile(dir, id)
+	if file == "" {
+		return nil, false
+	}
+	if fi, err := os.Stat(file); err == nil && fi.Size() > 0 {
+		if data, err := os.ReadFile(file); err == nil {
+			return data, true
+		}
+	}
+	// 逐个候选尝试：某个 DisplayIcon 取不出图标时还能试下一个。
+	for _, path := range installedIconPaths(id) {
+		data, err := extractIconPNG(path)
+		if err != nil || len(data) == 0 {
+			continue
+		}
+		if err := os.MkdirAll(dir, 0o755); err == nil {
+			_ = os.WriteFile(file, data, 0o644)
+		}
+		return data, true
+	}
+	return nil, false
 }
 func serveIconFile(w http.ResponseWriter, path, mime string) {
 	f, err := os.Open(path)

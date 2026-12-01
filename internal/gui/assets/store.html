@@ -26,6 +26,9 @@
   .st-search input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--ink);
     font-family: inherit; font-size: 16px; padding: 12px 0; outline: 0; }
   .st-search input::placeholder { color: var(--faint); font-style: italic; }
+  /* type=search 自带一个清除按钮，会和页面自己的 × 挤在一起 */
+  .st-search input::-webkit-search-cancel-button,
+  .st-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
   .st-search .spin { margin-right: 8px; }
   .st-clear { flex: none; width: 30px; height: 30px; border-radius: 8px; border: 0; cursor: pointer;
     background: transparent; color: var(--faint); font-size: 17px; line-height: 1; font-family: inherit; }
@@ -55,6 +58,7 @@
   .st-sec-sub { font-size: 12.5px; color: var(--faint); }
 
   .st-state { font-size: 13.5px; color: var(--muted); padding: 30px 2px; text-align: center; line-height: 1.75; }
+  .st-state:empty { display: none; }   /* 有结果时这块是空的，别留一段空白 */
   .st-state.err { color: var(--red); }
   .st-state .row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
   .st-state .hint { font-size: 12px; color: var(--faint); margin-top: 6px; }
@@ -422,9 +426,34 @@
   }
 
   // ---------------------------------------------------------------- 一条搜索命中
+  // winget 的 desc 常常是「名称 + 包 ID + 版本」拼在一起
+  // （Advanced Archive Password Recovery Elcomsoft.ArchivePassword 4.66.266.6965）。
+  // 机械的那半截对用户没有意义，去掉；实在清不出东西就用原文。
+  function cleanTitle(desc, id) {
+    const raw = String(desc || "").trim();
+    if (!raw) return "";
+    let s = raw;
+    // desc 里出现的是「发布者.包名」整条 ID，所以只清理整条和发布者前缀；
+    // 不能按 ID 末段删——M2Team.NanaZip.Preview 的末段是 Preview，
+    // 删掉会把「NanaZip Preview」变成另一款软件的名字。
+    const full = String(id || "");
+    const prefix = full.split(".")[0];
+    const parts = [full, prefix].filter((p) => p && p.length > 2 && p !== full.split(".").pop());
+    for (const p of parts) {
+      if (s.length <= p.length + 2) continue;
+      const re = new RegExp("\\s*" + p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*", "gi");
+      s = s.replace(re, " ");
+    }
+    s = s.replace(/\s+v?\d+(?:\.\d+){1,}[a-z0-9.-]*$/i, "");      // 结尾的版本号
+    s = s.replace(/[\s.,·|/\\-]+$/, "");                          // 结尾残留的分隔符
+    s = s.replace(/\s{2,}/g, " ").trim();
+    // 清完之后只剩标点或太短，说明原文本来就没有可读的名字
+    return s.replace(/[^\p{L}\p{N}]+/gu, "").length >= 2 ? s : raw;
+  }
+
   function hitTitle(h) {
     // winget 的 name 是包 ID，desc 才是给人看的软件名。
-    if (h.source === "winget") return (h.desc || "").trim() || prettyName(h.name);
+    if (h.source === "winget") return cleanTitle(h.desc, h.name) || prettyName(h.name);
     if (h.source === "brew") return prettyName(h.name);
     return h.name;
   }
@@ -739,7 +768,7 @@
     S.pending = { item, plan: null };
     $("#cfTitle").textContent = "确认安装";
     $("#cfSub").textContent = "正在获取安装计划…";
-    $("#cfBody").innerHTML = '<div class="st-state left"><span class="st-spin"></span> 正在向 /api/plan 要计划…</div>';
+    $("#cfBody").innerHTML = '<div class="st-state left"><span class="st-spin"></span> 正在获取安装计划…</div>';
     $("#cfInfo").textContent = "";
     const ok = $("#cfOk");
     ok.disabled = true;
@@ -760,7 +789,7 @@
       $("#cfBody").innerHTML =
         '<div class="st-state left err">' + esc(errText(e)) +
         '<div class="hint">没有计划就不会开始安装。可以关掉重试，或者换一个来源再试。</div></div>';
-      $("#cfInfo").textContent = "安装计划接口：/api/plan";
+      $("#cfInfo").textContent = "没有拿到计划，所以一个软件都不会动。";
     }
   }
 
@@ -805,8 +834,7 @@
       h += '<div class="st-note">这些条目都已经装过了，没有需要新装的东西。</div>';
     }
     $("#cfBody").innerHTML = h;
-    $("#cfInfo").innerHTML = "计划来自 /api/plan · 来源 " + esc(srcLabel) +
-      "<br>确认后开始执行，进度会显示在下一个弹层里。";
+    $("#cfInfo").innerHTML = "来源 " + esc(srcLabel) + " · 确认后开始执行，进度会显示在下一步。";
 
     const ok = $("#cfOk");
     ok.disabled = toDo === 0;
@@ -902,6 +930,7 @@
   }
 
   // SSE：服务端一次写 "event: x\ndata: {...}\n\n"，所以按空行切事件、取 data 行 JSON。
+  // 顺手把 CRLF 归一成 LF：服务端只写 LF，但中间被改写过的流也不该让整页解析失败。
   async function readSSE(stream, handlers) {
     const reader = stream.getReader();
     const dec = new TextDecoder();
@@ -909,7 +938,7 @@
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      buf += dec.decode(value, { stream: true });
+      buf = (buf + dec.decode(value, { stream: true })).replace(/\r\n/g, "\n");
       let cut;
       while ((cut = buf.indexOf("\n\n")) !== -1) {
         const chunk = buf.slice(0, cut);
@@ -917,7 +946,7 @@
         dispatchSSE(chunk, handlers);
       }
     }
-    buf += dec.decode();
+    buf = (buf + dec.decode()).replace(/\r\n/g, "\n");
     if (buf.trim()) dispatchSSE(buf, handlers);
   }
 
