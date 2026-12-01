@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="书格">
+      <rect x="10" y="10" width="44" height="44" rx="4" fill="none" stroke="#ECE7DC" stroke-width="4"/>
+      <path d="M10 25 H54" stroke="#ECE7DC" stroke-width="4"/>
+      <path d="M10 40 H54" stroke="#ECE7DC" stroke-width="4"/>
+      <rect x="12" y="41.5" width="40" height="10.5" fill="#8FB89B"/>
+    </svg>

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>SwiftInstall · Logo 方案</title>
+<style>
+  :root { --paper:#F4EFE6; --ink:#1C1B17; --moss:#2F5D46; --copper:#A9762A; --line:#DDD6C7; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:56px 64px 64px; background:var(--paper); color:var(--ink);
+         font-family:"Iowan Old Style","New York",Palatino,"Songti SC",Georgia,serif; }
+  header { display:flex; align-items:baseline; justify-content:space-between;
+           border-bottom:1px solid var(--ink); padding-bottom:14px; margin-bottom:36px; }
+  h1 { font-size:30px; margin:0; font-weight:600; }
+  header .meta { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:11.5px;
+                 color:#6E6B60; letter-spacing:.06em; text-transform:uppercase; }
+  .grid { display:grid; grid-template-columns:repeat(5, 1fr); gap:44px 34px; }
+  .tile { margin:0; }
+  .art { height:168px; display:grid; place-items:center; border:1px solid var(--line); border-radius:3px; }
+  figcaption { display:flex; align-items:baseline; gap:9px; margin-top:11px; }
+  .num { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:11px; color:var(--copper); }
+  .nm { font-size:15px; font-weight:600; }
+  .note { margin:6px 0 0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+          font-size:11.5px; line-height:1.62; color:#6E6B60; }
+  h2 { font-size:12.5px; font-family:ui-monospace,"SF Mono",Menlo,monospace; font-weight:500;
+       letter-spacing:.14em; text-transform:uppercase; color:#6E6B60;
+       margin:56px 0 18px; border-top:1px solid var(--line); padding-top:22px; }
+  .minis { display:flex; gap:22px; flex-wrap:wrap; }
+  .mini { display:flex; flex-direction:column; align-items:center; gap:7px; padding:12px 14px;
+          border-radius:3px; border:1px solid var(--line); }
+  .mini span { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:10px; color:#9A9384; }
+  .grid.dark .art { border-color:#2E2A20; }
+  .grid.dark .note, .grid.dark .nm { color:#A39B89; }
+  .grid.dark figcaption .num { color:#D6A45E; }
+  .minis.dark .mini { border-color:#2E2A20; }
+  .minis.dark .mini span { color:#6F6858; }
+  footer { margin-top:48px; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+           font-size:11.5px; color:#9A9384; line-height:1.8; }
+  code { font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:11px; }
+</style></head>
+<body>
+  <header>
+    <h1>SwiftInstall · 标志方案</h1>
+    <div class="meta">10 concepts · 64×64 grid · light / dark</div>
+  </header>
+
+  <div class="grid">
+    
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/01-drawer.svg" width="120" height="120" alt="抽屉">
+    </div>
+    <figcaption><span class="num">01</span><span class="nm">抽屉</span></figcaption>
+    <p class="note">标本柜的一层抽屉被填满：安装=归位。半实心在 16px 仍然清楚。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/02-shelf.svg" width="120" height="120" alt="书格">
+    </div>
+    <figcaption><span class="num">02</span><span class="nm">书格</span></figcaption>
+    <p class="note">三层格架，最底一层落位。结构即信息，最接近「标本图鉴」的气口。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/03-spines.svg" width="120" height="120" alt="书脊">
+    </div>
+    <figcaption><span class="num">03</span><span class="nm">书脊</span></figcaption>
+    <p class="note">四本书脊并排，一本已入库。最像出版社/书店标记，横向收缩时也稳。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/04-tray.svg" width="120" height="120" alt="托盘">
+    </div>
+    <figcaption><span class="num">04</span><span class="nm">托盘</span></figcaption>
+    <p class="note">一个方块正落进敞口托盘。动作感最强，暗示「正在装入」。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/05-tag.svg" width="120" height="120" alt="标签">
+    </div>
+    <figcaption><span class="num">05</span><span class="nm">标签</span></figcaption>
+    <p class="note">标本标签：一端穿孔、一端盖章。最「档案感」，适合做应用图标。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/06-monogram.svg" width="120" height="120" alt="连字 si">
+    </div>
+    <figcaption><span class="num">06</span><span class="nm">连字 si</span></figcaption>
+    <p class="note">s 与 i 的连字，i 的点用氧化绿。最保守、最适合当成正式字标。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/07-feather.svg" width="120" height="120" alt="羽毛">
+    </div>
+    <figcaption><span class="num">07</span><span class="nm">羽毛</span></figcaption>
+    <p class="note">燕子与羽：快（swift）+ 标本。曲线最讲究，缩到 24px 以下会先失去细节。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/08-slot.svg" width="120" height="120" alt="插槽">
+    </div>
+    <figcaption><span class="num">08</span><span class="nm">插槽</span></figcaption>
+    <p class="note">卡入槽口。最直白地表达「装进去」，横条在任何尺寸都稳。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/09-seal.svg" width="120" height="120" alt="印章">
+    </div>
+    <figcaption><span class="num">09</span><span class="nm">印章</span></figcaption>
+    <p class="note">开环加方芯，像藏书印。最「机构感」，适合做发行版/官方标记。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#FBF8F1">
+      <img src="concepts/10-openring.svg" width="120" height="120" alt="开环">
+    </div>
+    <figcaption><span class="num">10</span><span class="nm">开环</span></figcaption>
+    <p class="note">开口环 + 落点：一个缺口代表入口。最抽象、最轻，像索引符号。</p>
+  </figure>
+  </div>
+
+  <h2>小尺寸（32px / 16px）</h2>
+  <div class="minis">
+    
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/01-drawer.svg" width="32" height="32" alt="">
+    <span>01</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/02-shelf.svg" width="32" height="32" alt="">
+    <span>02</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/03-spines.svg" width="32" height="32" alt="">
+    <span>03</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/04-tray.svg" width="32" height="32" alt="">
+    <span>04</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/05-tag.svg" width="32" height="32" alt="">
+    <span>05</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/06-monogram.svg" width="32" height="32" alt="">
+    <span>06</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/07-feather.svg" width="32" height="32" alt="">
+    <span>07</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/08-slot.svg" width="32" height="32" alt="">
+    <span>08</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/09-seal.svg" width="32" height="32" alt="">
+    <span>09</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/10-openring.svg" width="32" height="32" alt="">
+    <span>10</span>
+  </div>
+  </div>
+  <div class="minis" style="margin-top:14px">
+    
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/01-drawer.svg" width="16" height="16" alt="">
+    <span>01</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/02-shelf.svg" width="16" height="16" alt="">
+    <span>02</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/03-spines.svg" width="16" height="16" alt="">
+    <span>03</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/04-tray.svg" width="16" height="16" alt="">
+    <span>04</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/05-tag.svg" width="16" height="16" alt="">
+    <span>05</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/06-monogram.svg" width="16" height="16" alt="">
+    <span>06</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/07-feather.svg" width="16" height="16" alt="">
+    <span>07</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/08-slot.svg" width="16" height="16" alt="">
+    <span>08</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/09-seal.svg" width="16" height="16" alt="">
+    <span>09</span>
+  </div>
+  <div class="mini" style="background:#FBF8F1">
+    <img src="concepts/10-openring.svg" width="16" height="16" alt="">
+    <span>10</span>
+  </div>
+  </div>
+
+  <h2>暗色底（同一枚标记的反白版本）</h2>
+  <div class="grid dark">
+    
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/01-drawer-dark.svg" width="120" height="120" alt="抽屉">
+    </div>
+    <figcaption><span class="num">01</span><span class="nm">抽屉</span></figcaption>
+    <p class="note">标本柜的一层抽屉被填满：安装=归位。半实心在 16px 仍然清楚。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/02-shelf-dark.svg" width="120" height="120" alt="书格">
+    </div>
+    <figcaption><span class="num">02</span><span class="nm">书格</span></figcaption>
+    <p class="note">三层格架，最底一层落位。结构即信息，最接近「标本图鉴」的气口。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/03-spines-dark.svg" width="120" height="120" alt="书脊">
+    </div>
+    <figcaption><span class="num">03</span><span class="nm">书脊</span></figcaption>
+    <p class="note">四本书脊并排，一本已入库。最像出版社/书店标记，横向收缩时也稳。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/04-tray-dark.svg" width="120" height="120" alt="托盘">
+    </div>
+    <figcaption><span class="num">04</span><span class="nm">托盘</span></figcaption>
+    <p class="note">一个方块正落进敞口托盘。动作感最强，暗示「正在装入」。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/05-tag-dark.svg" width="120" height="120" alt="标签">
+    </div>
+    <figcaption><span class="num">05</span><span class="nm">标签</span></figcaption>
+    <p class="note">标本标签：一端穿孔、一端盖章。最「档案感」，适合做应用图标。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/06-monogram-dark.svg" width="120" height="120" alt="连字 si">
+    </div>
+    <figcaption><span class="num">06</span><span class="nm">连字 si</span></figcaption>
+    <p class="note">s 与 i 的连字，i 的点用氧化绿。最保守、最适合当成正式字标。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/07-feather-dark.svg" width="120" height="120" alt="羽毛">
+    </div>
+    <figcaption><span class="num">07</span><span class="nm">羽毛</span></figcaption>
+    <p class="note">燕子与羽：快（swift）+ 标本。曲线最讲究，缩到 24px 以下会先失去细节。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/08-slot-dark.svg" width="120" height="120" alt="插槽">
+    </div>
+    <figcaption><span class="num">08</span><span class="nm">插槽</span></figcaption>
+    <p class="note">卡入槽口。最直白地表达「装进去」，横条在任何尺寸都稳。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/09-seal-dark.svg" width="120" height="120" alt="印章">
+    </div>
+    <figcaption><span class="num">09</span><span class="nm">印章</span></figcaption>
+    <p class="note">开环加方芯，像藏书印。最「机构感」，适合做发行版/官方标记。</p>
+  </figure>
+  <figure class="tile">
+    <div class="art" style="background:#16140F">
+      <img src="concepts/10-openring-dark.svg" width="120" height="120" alt="开环">
+    </div>
+    <figcaption><span class="num">10</span><span class="nm">开环</span></figcaption>
+    <p class="note">开口环 + 落点：一个缺口代表入口。最抽象、最轻，像索引符号。</p>
+  </figure>
+  </div>
+
+  <footer>
+    亮色 骨纸 #F4EFE6 · 铁墨 #1C1B17 · 氧化绿 #2F5D46 · 焦琥珀 #A9762A<br>
+    暗色 底 #16140F · 铁墨 #ECE7DC · 氧化绿 #8FB89B · 焦琥珀 #D6A45E<br>
+    几何基于 64×64 网格、10px 安全边距、4px 主描边、圆头端点。矢量源文件在 <code>docs/logo/concepts/</code>。
+  </footer>
+</body></html>

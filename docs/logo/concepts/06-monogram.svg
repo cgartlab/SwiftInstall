@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="连字 si">
+      <path d="M33 21 C33 14.5 15 14 15 23.5 C15 32 33 32 33 40.5 C33 50 15 49.5 15 43"
+            fill="none" stroke="#1C1B17" stroke-width="5" stroke-linecap="round"/>
+      <path d="M44 22 V49" stroke="#1C1B17" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="44" cy="13.5" r="3.6" fill="#2F5D46"/>
+    </svg>
