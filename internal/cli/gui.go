@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/bootlog"
 	logger "github.com/cgartlab/SwiftInstall/internal/log"
 	"os"
 	"os/signal"
@@ -128,6 +129,7 @@ WKWebView），不额外打包浏览器，因此体积和内存都很轻。
 }
 
 func runApp(cmd *cobra.Command, args []string) error {
+	bootlog.Mark("runApp: begin available=%v", desktop.Available())
 	if !desktop.Available() {
 		// A normal installation ships both binaries side by side. When the desktop
 		// one is there, use it: `sis app` should open a window, not explain why
@@ -141,12 +143,14 @@ func runApp(cmd *cobra.Command, args []string) error {
 		}
 		return fmt.Errorf("%w\n改用 `sis web` 在浏览器中打开；或安装带桌面窗口的版本（sis-desktop.exe）", desktop.ErrUnavailable)
 	}
+	bootlog.Mark("runApp: desktop available, resolving options")
 	opts, err := guiOptionsFrom(cmd)
 	if err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	bootlog.Mark("runApp: calling desktop.Run")
 	if err := desktop.Run(ctx, opts); err != nil {
 		// 桌面版是 GUI 子系统程序：stdout/stderr 没有去处，用户只会觉得"点了没反应"。
 		logger.Error("桌面窗口启动失败", "err", err)
