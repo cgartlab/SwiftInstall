@@ -3,6 +3,7 @@ package preset
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -21,6 +22,16 @@ func withTempHome(t *testing.T) {
 	// and pick up presets left behind by earlier runs.
 	t.Setenv("APPDATA", filepath.Join(dir, "AppData", "Roaming"))
 	// macOS UserConfigDir uses ~/Library/Application Support via HOME.
+
+	// 隔离必须真的生效：否则测试会读写用户真实的预设目录，留下一堆
+	// 叫 bad / toollist-x 的垃圾预设（已经发生过一次）。
+	base, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatalf("UserConfigDir: %v", err)
+	}
+	if !strings.HasPrefix(base, dir) {
+		t.Fatalf("测试隔离失败：UserConfigDir() = %q，不在临时目录 %q 下", base, dir)
+	}
 }
 
 func TestSaveLoadListDelete(t *testing.T) {
@@ -68,9 +79,21 @@ func TestLoadMissing(t *testing.T) {
 
 func TestInvalidName(t *testing.T) {
 	withTempHome(t)
-	for _, bad := range []string{"", "a/b", "..", " leading", "weird name"} {
+	// 空格：中间允许（内置清单标题就是中文短语），首尾与连续空格不行。
+	for _, bad := range []string{"", "a/b", "..", " leading", "trailing ", "double  space", "名前\t"} {
 		if _, err := Path(bad); err == nil {
 			t.Errorf("expected error for name %q", bad)
+		}
+	}
+}
+
+// 内置清单的标题带空格，改成用它当预设名之后，这类名字必须能通过校验——
+// 否则"把清单存为预设"会在界面上直接报错。
+func TestNameAllowsInnerSpaces(t *testing.T) {
+	withTempHome(t)
+	for _, ok := range []string{"Windows 新手上手软件清单", "我的 常用软件", "work 2026"} {
+		if _, err := Path(ok); err != nil {
+			t.Errorf("name %q 应可用，得到错误 %v", ok, err)
 		}
 	}
 }

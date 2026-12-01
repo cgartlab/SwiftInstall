@@ -57,8 +57,7 @@ func TestRoutes(t *testing.T) {
 // TestPresetSaveFromToollist verifies the "设为安装清单" path: a toollist payload
 // saved as a preset via POST /api/preset?action=save.
 func TestPresetSaveFromToollist(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	isolateConfig(t)
 	srv := testServer()
 	rec := httptest.NewRecorder()
 	body := `{"name":"toollist-x","packages":[{"id":"keka","category":"文件"},{"id":"raycast","category":"效率"}]}`

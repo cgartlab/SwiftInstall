@@ -296,7 +296,8 @@ async function saveAsPreset(c){
   const packages = (c.items||[]).map(it=>({id:(it.brew&&it.brew!=="homebrew")?it.brew:it.winget, category:it.category||""})).filter(p=>p.id);
   out.classList.add("on");
   if(!packages.length){ out.textContent = "这份清单没有可安装的条目。"; return; }
-  const name = "toollist-" + c.id;
+  // 用清单的中文标题作为预设名。以前是 "toollist-" + 英文 id，用户看到一串英文不知道是什么。
+  const name = (c.title && c.title.trim()) ? c.title.trim() : ("软件清单-" + c.id);
   try{
     const r = await fetch("/api/preset?action=save", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name, packages})});
     const j = await r.json();

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -380,7 +381,7 @@ func (w *WingetBackend) runWinget(ctx context.Context, args ...string) (*Output,
 // genuine failure.
 func execWinget(ctx context.Context, inv wingetInvocation) (*Output, error) {
 	start := time.Now()
-	cmd := exec.CommandContext(ctx, inv.ExecPath, inv.Args...)
+	cmd := execx.Command(ctx, inv.ExecPath, inv.Args...)
 
 	// The buffer keeps the whole output for the exit-code classifiers; the sink,
 	// when set, also receives each line as it arrives so a long download shows

@@ -7,6 +7,7 @@ package mirror
 
 import (
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -122,7 +123,7 @@ func removeSourced(rc string) error {
 
 // run executes a command silently; returns error message.
 func run(name string, args ...string) error {
-	cmd := exec.Command(name, args...)
+	cmd := execx.CommandBackground(name, args...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s %s: %w (%s)", name, strings.Join(args, " "), err, strings.TrimSpace(string(out)))
@@ -239,13 +240,13 @@ func Show() ([]string, error) {
 	}
 
 	if has("npm") {
-		out, _ := exec.Command("npm", "config", "get", "registry").Output()
+		out, _ := execx.CommandBackground("npm", "config", "get", "registry").Output()
 		lines = append(lines, "— npm registry: "+strings.TrimSpace(string(out)))
 	} else {
 		lines = append(lines, "— npm: 未安装")
 	}
 	if has("pip3") {
-		out, _ := exec.Command("pip3", "config", "get", "global.index-url").Output()
+		out, _ := execx.CommandBackground("pip3", "config", "get", "global.index-url").Output()
 		lines = append(lines, "— pip index: "+strings.TrimSpace(string(out)))
 	}
 	if v := os.Getenv("SIS_GH_PROXY"); v != "" {

@@ -10,6 +10,7 @@ package audit
 
 import (
 	"context"
+	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -217,7 +218,7 @@ func (s SystemLister) addWingetTokens(ctx context.Context, set map[string]bool) 
 				return
 			}
 		}
-		out, err = exec.CommandContext(ctx, "winget", "list",
+		out, err = execx.Command(ctx, "winget", "list",
 			"--accept-source-agreements", "--disable-interactivity").Output()
 	}
 	if err != nil {
@@ -248,7 +249,7 @@ func (s SystemLister) addWingetTokens(ctx context.Context, set map[string]bool) 
 // 通过 brew 安装的应用的匹配。brew 不可用时静默跳过。
 func addBrewTokens(ctx context.Context, set map[string]bool) {
 	if _, err := exec.LookPath("brew"); err == nil {
-		if out, err := exec.CommandContext(ctx, "brew", "list").Output(); err == nil {
+		if out, err := execx.Command(ctx, "brew", "list").Output(); err == nil {
 			for _, line := range strings.Split(string(out), "\n") {
 				line = strings.TrimSpace(line)
 				if line != "" {
@@ -352,7 +353,7 @@ func Run(ctx context.Context, l Lister, cat *toollist.Catalog) (*Report, error) 
 		}
 		rep.Replaces = append(rep.Replaces, Recommendation{
 			Kind: "replace", From: matched, Name: eq.To.Name, Brew: eq.To.Brew,
-			Winget: eq.To.Winget,
+			Winget:  eq.To.Winget,
 			License: eq.To.License, Role: eq.FromRole, FreeTierEnough: eq.FreeTierEnough,
 			Why: eq.Why, Sources: eq.Sources, Playbook: eq.Playbook,
 			VerifiedAt: eq.VerifiedAt, Stale: staleState(eq.VerifiedAt),
