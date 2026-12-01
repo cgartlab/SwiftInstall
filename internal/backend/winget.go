@@ -241,6 +241,68 @@ func parseWingetUpgrade(stdout string) []string {
 
 var _ OutdatedProvider = (*WingetBackend)(nil)
 
+// Search 用 `winget search` 搜仓库里的包。
+//
+// 以前 Windows 上这条命令只会回「当前后端 (winget) 不支持仓库搜索」——winget
+// 明明支持搜索，是后端没实现，报错却把责任推给后端，用户在 Windows 上等于没这条命令。
+//
+// SearchHit 没有单独的 ID 字段：Name 放的就是可安装的包 ID（与 brew 把 formula
+// 名放 Name 一致），人类可读的显示名放进 Desc。
+func (w *WingetBackend) Search(ctx context.Context, query string) ([]SearchHit, error) {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return nil, nil
+	}
+	out, err := w.runWinget(ctx, "search", "--query", query,
+		"--accept-source-agreements", "--disable-interactivity")
+	if err != nil {
+		// winget 找不到匹配项时返回非零退出码：那是"没有结果"，不是失败。
+		if out != nil && (strings.Contains(out.Stdout, "找不到与输入条件匹配") ||
+			strings.Contains(strings.ToLower(out.Stderr), "no package found")) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return parseWingetSearch(out.Stdout), nil
+}
+
+// parseWingetSearch 解析 `winget search` 的表格：名称 / ID / 版本 / 源。
+func parseWingetSearch(stdout string) []SearchHit {
+	lines := strings.Split(stdout, "\n")
+	idIdx, headerLine := wingetIDColumn(lines)
+	var hits []SearchHit
+	seen := map[string]bool{}
+	for i, raw := range lines {
+		line := strings.TrimRight(raw, "\r")
+		if i == headerLine || strings.TrimSpace(line) == "" || isWingetRule(line) {
+			continue
+		}
+		cells := wingetColumnGap.Split(line, -1)
+		if len(cells) <= idIdx {
+			continue
+		}
+		id := strings.TrimSpace(cells[idIdx])
+		if wingetVersionLike.MatchString(id) && idIdx > 0 {
+			if merged := wingetOverflowedID(cells[idIdx-1]); merged != "" {
+				id = merged
+			}
+		}
+		if !isWingetID(id) || seen[strings.ToLower(id)] {
+			continue
+		}
+		seen[strings.ToLower(id)] = true
+		name := strings.TrimSpace(cells[idIdx-1])
+		// 名称列宽不够时 winget 会把 ID 挤进同一格，去掉尾巴上的 ID 才是名字。
+		if strings.HasSuffix(name, id) {
+			name = strings.TrimSpace(strings.TrimSuffix(name, id))
+		}
+		hits = append(hits, SearchHit{Name: id, Source: "winget", Desc: name})
+	}
+	return hits
+}
+
+var _ Searcher = (*WingetBackend)(nil)
+
 func parseWingetList(stdout string) map[string]bool {
 	set := make(map[string]bool)
 	lines := strings.Split(stdout, "\n")
