@@ -133,7 +133,9 @@ $("#copyBtn").onclick=()=>{
     if(!RAW) return;
     const names=(RAW.items||[]).slice(0,10).map(i=>i.name).join("、");
     const txt=`【${RAW.title}】${(RAW.items||[]).length} 款只收免费/开源、免费版就够用的软件，比如：${names} 等。完整清单与一键安装见 SwiftInstall。`;
-    navigator.clipboard.writeText(txt).then(()=>{ const o=$("#out"); o.classList.add("on"); o.textContent="已复制文案（可直接粘贴到小红书/公众号）：\n\n"+txt; });
+    // 复制失败也要把文案显示出来：用户至少能自己选中复制，而不是面对一个没反应的按钮。
+  navigator.clipboard.writeText(txt).then(()=>{ const o=$("#out"); o.classList.add("on"); o.textContent="已复制文案（可直接粘贴到小红书/公众号）：\n\n"+txt; })
+    .catch(()=>{ const o=$("#out"); o.classList.add("on"); o.textContent="浏览器拒绝了剪贴板写入，请手动复制下面的文案：\n\n"+txt; });
   };
   load();
   </script>
