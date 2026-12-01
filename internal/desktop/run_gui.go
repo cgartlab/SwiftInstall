@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/cgartlab/SwiftInstall/internal/bootlog"
 	"github.com/cgartlab/SwiftInstall/internal/gui"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -14,6 +15,8 @@ import (
 func Available() bool { return true }
 
 func run(ctx context.Context, opts gui.Options) error {
+	defer bootlog.Catch()
+	bootlog.Mark("desktop.run: start")
 	// 已经在跑就把现有窗口叫到前台，不再开第二个。
 	// 没有这一步，用户在开始菜单连点两次会静默多开一个窗口，看起来像"点了没反应"。
 	if !claimSingleInstance("SwiftInstall") {
@@ -38,6 +41,7 @@ func run(ctx context.Context, opts gui.Options) error {
 		},
 	})
 
+	bootlog.Mark("desktop.run: creating window")
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "SwiftInstall",
 		Width:  1180,

@@ -6,6 +6,8 @@ import (
 	logger "github.com/cgartlab/SwiftInstall/internal/log"
 	"syscall"
 	"unsafe"
+
+	"github.com/cgartlab/SwiftInstall/internal/bootlog"
 )
 
 // 这里只声明自己需要的、别的文件没有的过程；
@@ -47,6 +49,7 @@ func claimSingleInstance(title string) bool {
 		return true // 拿不到互斥体也照常启动：宁可多开一个，也不能打不开
 	}
 	mutexHandle = syscall.Handle(h)
+	bootlog.Mark("singleton: mutex ok alreadyExists=%v", callErr == syscall.Errno(errorAlreadyExists))
 	if callErr == syscall.Errno(errorAlreadyExists) {
 		activateExistingWindow(title)
 		return false

@@ -2,6 +2,8 @@ package cli
 
 import (
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/bootlog"
+	"github.com/cgartlab/SwiftInstall/internal/desktop"
 	"os"
 	"strings"
 
@@ -11,9 +13,13 @@ import (
 
 // Execute is the main entry point for the CLI.
 func Execute(version, commit, date string) error {
+	bootlog.Mark("cli.Execute: build version")
 	logger.BuildVersion = version
+	disableMousetrapIfDesktop()
 	rootCmd := newRootCmd(version, commit, date)
+	bootlog.Mark("cli.Execute: command tree built")
 	err := rootCmd.Execute()
+	bootlog.Mark("cli.Execute: Execute returned err=%v", err)
 	if err != nil {
 		// cobra 的报错是英文，还可能带 Go 内部细节；翻译成中文再往上抛。
 		err = humanizeError(err)
@@ -25,10 +31,39 @@ func Execute(version, commit, date string) error {
 	return err
 }
 
+// disableMousetrapIfDesktop 关掉 cobra 在 Windows 上的「老鼠陷阱」。
+//
+// cobra 有一条 preExecHook：检测到进程是从资源管理器启动的，就打印
+// 「This is a command line tool.」然后 os.Exit(1)。这对命令行工具是善意提醒，
+// 对我们却是致命的——双击开始菜单/桌面快捷方式本来就是唯一入口，结果就是
+// 用户看到「窗口闪一下就没了」，而且任何日志都来不及写。
+//
+// 只对桌面构建与 app/gui 启动关闭：纯 CLI 构建被双击时，那句提醒仍然有用。
+func disableMousetrapIfDesktop() {
+	if desktop.Available() || launchedForDesktop(os.Args[1:]) {
+		cobra.MousetrapHelpText = ""
+	}
+}
+
+// launchedForDesktop 判断参数里是否要求打开桌面窗口。
+//
+// 只要出现 app / gui 就算——不去猜哪个参数是 flag 的值（`sis --format json app`
+// 里 json 是值不是命令，严格解析很容易写错）。放宽是安全的：这个开关只在
+// 「进程由资源管理器启动」时才起作用，终端里的正常用法完全不受影响。
+func launchedForDesktop(args []string) bool {
+	for _, a := range args {
+		if a == "app" || a == "gui" {
+			return true
+		}
+	}
+	return false
+}
+
 // startLogging opens the run's log file. A failure here never stops the command:
 // the tool still does its job, it just cannot be diagnosed as easily, and it
 // says so once.
 func startLogging(cmd *cobra.Command, args []string) {
+	bootlog.Mark("logging: begin cmd=%s", cmd.Name())
 	verbose, _ := cmd.Flags().GetBool("verbose")
 	level := logger.LevelInfo
 	if verbose {
@@ -98,6 +133,10 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 
 使用 "sis <command> --help" 查看各命令的详细用法。`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// 双击 sis-desktop.exe（不带参数）的人想看到窗口，不是一屏帮助。
+			if desktop.Available() {
+				return runApp(cmd, args)
+			}
 			return cmd.Help()
 		},
 		SilenceUsage:  true,
