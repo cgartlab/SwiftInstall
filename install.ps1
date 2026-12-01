@@ -168,6 +168,14 @@ function Install-SwiftInstall {
                     Move-Item -Path $outputPath -Destination $backupPath -Force -ErrorAction SilentlyContinue
                 }
                 Move-Item -Path $extracted.FullName -Destination $outputPath -Force
+                # 归档里若同时带了桌面版，装到同一目录：sis shortcut 需要它。
+                foreach ($extra in (Get-ChildItem -Path $extractDir -Recurse -Filter "sis-desktop*.exe")) {
+                    Move-Item -Path $extra.FullName -Destination (Join-Path $InstallDir "sis-desktop.exe") -Force
+                    Write-Info "提取桌面版: $($extra.Name)"
+                }
+                foreach ($ico in (Get-ChildItem -Path $extractDir -Recurse -Filter "*.ico")) {
+                    Move-Item -Path $ico.FullName -Destination (Join-Path $InstallDir "SwiftInstall.ico") -Force
+                }
             } finally {
                 Remove-Item -Path $zipPath -Force -ErrorAction SilentlyContinue
                 Remove-Item -Path $extractDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -199,6 +207,19 @@ function Install-SwiftInstall {
         Write-Success "验证成功: $verOutput"
     } catch {
         Write-Warn "无法验证版本信息，但文件已安装。"
+    }
+
+    # 装完必须有一个能点开的东西。没有入口的软件，对不熟悉命令行的人来说等于没装：
+    # 他会去开始菜单找，找不到就认为安装失败了。
+    try {
+        $shortcutOut = & $outputPath shortcut 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            $shortcutOut | Where-Object { $_ } | ForEach-Object { Write-Info $_ }
+        } else {
+            Write-Warn ($shortcutOut -join ' ')
+        }
+    } catch {
+        Write-Warn "创建快捷方式失败（不影响命令行使用）：$_"
     }
 
     return $outputPath

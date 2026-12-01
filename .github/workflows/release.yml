@@ -74,6 +74,24 @@ jobs:
             -o "${OUT}" ./cmd/sis/
           echo "OUT=${OUT}" >> "$GITHUB_ENV"
 
+      - name: Build desktop window (Windows only)
+        if: matrix.goos == 'windows'
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION}"
+          COMMIT="$(git rev-parse --short HEAD)"
+          DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # 打包 UI 资产，再编 GUI 子系统版本（无控制台窗口）。
+          go run ./build/assetpack internal/gui/assets.zip
+          go build -tags "gui,packedassets" -trimpath \
+            -ldflags "-s -w -H windowsgui -X main.Version=${VERSION} -X main.Commit=${COMMIT} -X main.Date=${DATE}" \
+            -o "sis-desktop-windows-amd64.exe" ./cmd/sis/
+          cp docs/logo/app.ico SwiftInstall.ico
+          ls -l sis-desktop-windows-amd64.exe SwiftInstall.ico
+
       - name: Verify binary version matches tag
         shell: bash
         run: |
@@ -100,7 +118,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: sis-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: sis-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+          # Windows 同时上传桌面版与图标；其它平台上后两个模式匹配不到文件，会被忽略。
+          path: |
+            sis-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+            sis-desktop-windows-amd64.exe
+            SwiftInstall.ico
           if-no-files-found: error
           retention-days: 90
 
