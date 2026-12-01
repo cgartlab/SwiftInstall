@@ -370,7 +370,10 @@ function render(j){
     Array.prototype.forEach.call(sec.children,(el,i)=>{ el.style.animationDelay=(Math.min(i,8)*40)+"ms"; });
     sec.classList.add("enter"); }
   document.querySelectorAll(".copy").forEach(b=>{
-    b.onclick = ()=>{ navigator.clipboard.writeText(b.dataset.cmd).then(()=>toast("已复制：" + b.dataset.cmd)); };
+    // 剪贴板被拒时给出可执行的提示，而不是静默失败（以前这里没有 catch）。
+    b.onclick = ()=>{ navigator.clipboard.writeText(b.dataset.cmd)
+      .then(()=>toast("已复制：" + b.dataset.cmd))
+      .catch(()=>toast("浏览器拒绝了剪贴板写入，请手动复制：" + b.dataset.cmd)); };
   });
   document.querySelectorAll(".guidebtn").forEach(b=>{
     b.onclick = ()=> openGuide(reps[+b.dataset.gi]);
@@ -391,9 +394,9 @@ function openGuide(r){
   h += `</ol>`;
   h += `<div class="gnote">只提供指导，不会自动安装 / 卸载，也不会搬动你的数据。</div>`;
   $("#gbody").innerHTML = h;
-  $("#gdrawer").classList.add("on"); $("#gscrim").classList.add("on");
+  $("#gdrawer").classList.add("on"); $("#gdrawer").setAttribute("aria-hidden","false"); $("#gscrim").classList.add("on");
 }
-function closeGuide(){ $("#gdrawer").classList.remove("on"); $("#gscrim").classList.remove("on"); }
+function closeGuide(){ $("#gdrawer").classList.remove("on"); $("#gdrawer").setAttribute("aria-hidden","true"); $("#gscrim").classList.remove("on"); }
 
 let tt;
 function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on");

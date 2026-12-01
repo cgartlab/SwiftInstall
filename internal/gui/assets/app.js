@@ -905,14 +905,27 @@ async function loadPresetList(selected) {
       del.title = "删除预设";
       del.addEventListener("click", async (e) => {
         e.stopPropagation();
-        if (!confirm(`删除预设 “${n}”？`)) return;
+        // 与卸载确认用同一套自绘弹层：原生 confirm 在桌面 webview 里样式由系统
+        // 决定，键盘行为也不同，一套界面两种模态。
+        const ok = await askConfirm({
+          title: `删除预设 “${n}”`,
+          sub: "只是删除这份清单文件，电脑上已装的软件不受影响",
+          body: "确认要删除这个预设吗？",
+          ok: "删除",
+          danger: true,
+        });
+        if (!ok) return;
+        const wasCurrent = ($("source").textContent || "") === `preset: ${n}`;
         const rr = await fetch("/api/preset?action=delete", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: n }),
         }).then((r) => r.json());
         if (rr.error) { toast(rr.error); return; }
         toast(`已删除 “${n}”`);
-        loadPresetList();
+        await loadPresetList();
+        // 删掉的正是当前数据源时，必须重新拉一次状态，否则侧栏还写着
+        // 「来源：preset: 已删除的名字」，刷新才恢复。
+        if (wasCurrent) await loadState();
       });
       li.addEventListener("click", () => loadPresetByName(n));
       li.append(name, del);
@@ -1082,7 +1095,14 @@ async function runRepoSearch(q) {
           add.disabled = true;
           updateStats();
           render();
-          toast(`已添加 ${h.name}`);
+          // 加了但被当前过滤词挡住时，用户只会看到「已添加」，列表却还是空的，
+          // 会以为没成功。这时候告诉他一句怎么找到它。
+          const q = (state.query || "").trim().toLowerCase();
+          const visible = !q || [h.name, h.desc, sourceCategory(h.source)]
+            .join(" ").toLowerCase().includes(q);
+          toast(visible
+            ? `已添加 ${h.name}`
+            : `已添加 ${h.name}（当前过滤词看不到它，清空搜索框即可看到）`);
         });
       }
       tail.appendChild(add);
@@ -1097,7 +1117,11 @@ async function runRepoSearch(q) {
 function sourceCategory(src) {
   if (src === "npm") return "npm 包";
   if (src === "github") return "GitHub 工具";
-  return h.kind === "cask" ? "Apps" : "Dev";
+  if (src === "winget") return "winget 包";
+  if (src === "brew") return "brew 包";
+  // 以前这里写了 h.kind，而这个作用域根本没有 h —— winget / brew 的条目一点
+  // 「添加」就抛 ReferenceError，按钮看着能点其实什么都不发生。
+  return "其他来源";
 }
 
 loadState();

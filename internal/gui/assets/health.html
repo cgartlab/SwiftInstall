@@ -102,7 +102,18 @@ async function load(){
   }catch(e){ $("#rows").innerHTML=row(false,"自检失败", e.message, ""); }
 }
 function tn(tt){ return "新鲜 "+(tt.fresh||0)+" · 需复核 "+(tt.stale||0); }
-$("#copyBtn").onclick=()=>{ if(RAW) navigator.clipboard.writeText(JSON.stringify(RAW,null,2)).then(()=>{ $("#copyBtn").textContent="已复制 ✓"; }); };
+$("#copyBtn").onclick=async()=>{
+  if(!RAW) return;
+  // 复制失败要说话：以前没有 catch，剪贴板被拒时按钮毫无变化，像没点。
+  try{
+    await navigator.clipboard.writeText(JSON.stringify(RAW,null,2));
+    $("#copyBtn").textContent="已复制 ✓";
+  }catch(e){
+    $("#copyBtn").textContent="复制失败";
+    $("#hint").textContent="浏览器拒绝了剪贴板写入，可以直接选中下面的诊断信息手动复制";
+    setTimeout(()=>{ $("#copyBtn").textContent="复制诊断 JSON"; }, 2500);
+  }
+};
 $("#reBtn").onclick=()=>{ $("#hint").textContent="正在重新检测…"; load(); };
 load();
 </script>
