@@ -230,7 +230,7 @@
 
     <div class="st-marks" id="marks">
       <span id="marksText"></span>
-      <span class="tip">只记在这个浏览器里，不会写进安装清单</span>
+      <span class="tip">会写进你的安装清单文件，可在安装清单页看到</span>
       <button class="st-b sm" id="marksClear" type="button">清空标记</button>
     </div>
   </header>
@@ -1110,22 +1110,35 @@
     box.classList.add("on");
     $("#marksText").textContent = "已标记 " + S.marked.size + " 项";
   }
-  function toggleMark(h) {
+  // 真正写进安装清单（/api/manifest/add）。以前只是 localStorage 标记，
+  // 用户以为加进去了，其实什么也没发生。
+  async function toggleMark(h) {
     const key = lower(h.name);
     const title = hitTitle(h);
     if (S.marked.has(key)) {
       S.marked.delete(key);
       saveMarks();
       renderMarks();
-      toast("已取消标记「" + esc(title) + "」。");
+      toast("已取消标记「" + esc(title) + "」。清单里已写入的条目需要到安装清单页删除。");
       return;
     }
-    S.marked.set(key, { name: h.name, source: h.source, title: title });
-    saveMarks();
-    renderMarks();
-    // 这里没有「写进安装清单」的接口，所以不假装成功：说清它只是本页记录。
-    toast("已标记「" + esc(title) + "」——仅记录在这个浏览器里，<b>不会</b>写进安装清单。" +
-      '要真的加进清单，请到 <a href="/">安装清单</a> 页搜索它并点「添加」。', 7000);
+    try {
+      const res = await fetch("/api/manifest/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: h.name, source: h.source }),
+      }).then((r) => r.json());
+      if (!res.ok) {
+        toast((res.error || "加入清单失败") + (res.hint ? " " + res.hint : ""));
+        return;
+      }
+      S.marked.set(key, { name: h.name, source: h.source, title: title });
+      saveMarks();
+      renderMarks();
+      toast(res.already ? "「" + esc(title) + "」已经在清单里了。" : "已加入安装清单：「" + esc(title) + "」。");
+    } catch (e) {
+      toast("加入清单失败：" + (e && e.message ? e.message : e));
+    }
   }
 
   // ---------------------------------------------------------------- 事件绑定

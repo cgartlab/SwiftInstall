@@ -39,6 +39,7 @@
 
       <div class="side-actions">
         <button id="openLLM" class="sidebtn">AI / LLM 设置</button>
+        <button id="checkAppUpdate" class="sidebtn">检查程序更新</button>
         <button id="refresh" class="sidebtn iconbtn" title="重新检测安装状态" aria-label="重新检测状态">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
         </button>
@@ -49,7 +50,11 @@
       <div class="bar">
         <div class="filter">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-          <input id="search" type="text" placeholder="过滤当前清单…" autocomplete="off" spellcheck="false">
+          <input id="search" type="text" placeholder="过滤当前清单，也可以搜新软件…" autocomplete="off" spellcheck="false">
+          <label class="srcToggle" title="默认只搜 winget；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）">
+            <input type="checkbox" id="searchAllSources">
+            <span>也搜 npm / GitHub</span>
+          </label>
         </div>
         <div class="bar-right">
           <button class="btn ghost" id="kbdBtn" title="快捷键（?）" aria-label="键盘快捷键帮助">?</button>

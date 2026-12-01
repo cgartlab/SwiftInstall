@@ -435,6 +435,7 @@
           <h4>发现 · 看看该装什么</h4>
           <div class="cap"><span class="cmd">sis audit</span><span class="d">体检已装软件，给出可核验评价与<b>免费/开源平替建议</b>（只给建议）</span></div>
           <div class="cap"><span class="cmd">sis toollist</span><span class="d">浏览 / 导出精选软件清单，导出成 YAML 可分享给别人</span></div>
+          <div class="cap"><span class="cmd">/store 软件库</span><span class="d">一个大搜索框同时查 winget、npm、GitHub，看中哪款直接<b>安装</b>，不必先回头改清单文件</span></div>
           <div class="cap"><span class="cmd">sis explain</span><span class="d">清单外的软件，用 AI 快速了解它是什么、有没有成熟免费替代（可选）</span></div>
           <div class="cap"><span class="cmd">sis search</span><span class="d">在软件仓库里搜索（目前仅 macOS / Homebrew；Windows 暂不支持）</span></div>
         </div>
@@ -450,8 +451,9 @@
           <h4>执行 · 把它装好</h4>
           <div class="cap"><span class="cmd">sis install</span><span class="d">按清单批量安装，失败不中断；已装的自动跳过，支持 <b>试运行</b>预览</span></div>
           <div class="cap"><span class="cmd">sis uninstall</span><span class="d">按清单批量卸载（需要 <span class="mono">--yes</span> 确认，防误删）</span></div>
+          <div class="cap"><span class="cmd">检查更新</span><span class="d">图形界面顶部按钮：逐条列出「当前版本 → 可用版本」，勾选后直接升级已装软件</span></div>
           <div class="cap"><span class="cmd">sis gui</span><span class="d">打开图形界面：浏览、勾选、一键装/卸，实时进度，命令面板</span></div>
-          <div class="cap"><span class="cmd">sis app</span><span class="d">打开<b>桌面窗口</b>（系统内核渲染，不打包浏览器）</span></div>
+          <div class="cap"><span class="cmd">sis app</span><span class="d">打开<b>桌面窗口</b>（用系统自带 webview 渲染，不打包浏览器）</span></div>
           <div class="cap"><span class="cmd">sis shortcut</span><span class="d">创建开始菜单与桌面快捷方式；装完找不到入口时用这条</span></div>
           <div class="cap"><span class="cmd">sis tui</span><span class="d">在终端里用键盘浏览与安装，适合喜欢全键盘的效率党</span></div>
           <div class="cap"><span class="cmd">sis mirror</span><span class="d">一键切换国内镜像加速下载（Homebrew / npm / pip / GitHub），可回滚</span></div>
@@ -475,7 +477,7 @@
     <div class="wrap">
       <p class="kicker">它看起来是这样</p>
       <h2 class="s-title">像一本软件图鉴，而不是一个设置面板</h2>
-      <p class="s-sub">图形界面把"体检、清单、平替、分享、自检"都做成了可读、可点的页面——下面都是真实截图。</p>
+      <p class="s-sub">图形界面把"体检、软件库、清单、平替、更新、分享、自检"都做成了可读、可点的页面——下面都是真实截图。</p>
 
       <div class="gallery">
         <figure class="plate wide">
@@ -497,6 +499,14 @@
         <figure class="plate">
           <img src="docs/screenshots/gui-search.png" alt="搜索过滤：在主界面按关键字筛选清单" loading="lazy" />
           <figcaption class="plate-cap"><span class="no">图版 05</span><span class="t">搜索过滤：清单再长，输入几个字就筛出来。</span></figcaption>
+        </figure>
+        <figure class="plate wide">
+          <img src="docs/screenshots/gui-store.png" alt="软件库：一个大搜索框同时查 winget / npm / GitHub，结果可直接安装" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 06</span><span class="t">软件库：一个搜索框查三个仓库，看中哪款点「安装」就装，不必先回头改清单文件。</span></figcaption>
+        </figure>
+        <figure class="plate wide">
+          <img src="docs/screenshots/gui-updates.png" alt="检查更新：逐条列出当前版本与可用版本，可勾选后直接升级" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 07</span><span class="t">检查更新：不再只提示「有更新」，而是逐条给出当前版本 → 可用版本，勾选后直接升级。</span></figcaption>
         </figure>
       </div>
     </div>
@@ -607,7 +617,7 @@
           <thead><tr><th>平台</th><th>安装方式</th><th>一句话说明</th></tr></thead>
           <tbody>
             <tr><td><b>macOS</b></td><td>Homebrew（formula + cask）</td><td>一等公民；图形应用用 <span class="mono">kind: cask</span></td></tr>
-            <tr><td><b>Windows</b></td><td>winget</td><td>用 winget 包 ID；命令搜索暂不支持</td></tr>
+            <tr><td><b>Windows</b></td><td>winget</td><td>用 winget 包 ID；命令行搜索暂不支持（图形界面「软件库」可直接搜并安装）</td></tr>
             <tr><td>Linux</td><td>仅构建产物</td><td>暂时没有包管理器后端</td></tr>
           </tbody>
         </table>
@@ -626,6 +636,8 @@
           <thead><tr><th>命令</th><th>作用</th></tr></thead>
           <tbody>
             <tr><td><span class="mono">sis gui</span></td><td>打开图形界面（浏览、勾选、一键装/卸，实时进度）</td></tr>
+            <tr><td><span class="mono">sis app</span></td><td>桌面窗口：同一个界面装进原生窗口，用系统自带 webview，不打包浏览器</td></tr>
+            <tr><td><span class="mono">sis web</span></td><td>浏览器界面，默认只监听本机回环地址（<span class="mono">--lan</span> 供局域网预览）</td></tr>
             <tr><td><span class="mono">sis tui</span></td><td>终端里的交互界面（键盘操作）</td></tr>
             <tr><td><span class="mono">sis audit</span></td><td>体检已装软件，给免费/开源平替建议</td></tr>
             <tr><td><span class="mono">sis guide</span></td><td>查看换软件的分步迁移手册（<span class="mono">--list</span> 列出全部）</td></tr>
@@ -634,6 +646,10 @@
             <tr><td><span class="mono">sis install</span></td><td>按清单批量安装（<span class="mono">--dry-run</span> 预览、<span class="mono">--skip-existing</span> 跳过已装）</td></tr>
             <tr><td><span class="mono">sis uninstall</span></td><td>按清单批量卸载（<span class="mono">--yes</span> 确认）</td></tr>
             <tr><td><span class="mono">sis list</span> / <span class="mono">sis status</span></td><td>列出清单 / 检查每个软件的安装状态</td></tr>
+            <tr><td><span class="mono">sis shortcut</span></td><td>创建开始菜单与桌面快捷方式（<span class="mono">remove</span> 删除）</td></tr>
+            <tr><td><span class="mono">sis residue</span></td><td>查看已卸载软件留下的目录（默认只报告，<span class="mono">--purge</span> 二次确认才删）</td></tr>
+            <tr><td><span class="mono">sis logs</span></td><td>查看运行日志，或打包一份用于反馈</td></tr>
+            <tr><td><span class="mono">sis protocol</span></td><td>注册 <span class="mono">sis://</span> 链接协议，网页里一键导入清单</td></tr>
             <tr><td><span class="mono">sis preset</span></td><td>保存 / 切换 / 查看 / 删除常用清单预设</td></tr>
             <tr><td><span class="mono">sis mirror</span></td><td>切换国内镜像加速（apply / show / restore）</td></tr>
             <tr><td><span class="mono">sis doctor</span></td><td>一键自检环境</td></tr>
@@ -711,7 +727,8 @@ figma</code></pre>
         <details><summary>要花钱吗？</summary><p>SwiftInstall 本身免费、开源（GPL-3.0）。清单里推荐的也都是免费或开源软件、或"免费版就够用"的软件。</p></details>
         <details><summary>Windows 能用吗？macOS 呢？</summary><p>都能。macOS 用 Homebrew、Windows 用 winget，两个平台都是一等公民。Linux 目前只提供构建产物，还没有包管理器后端。</p></details>
         <details><summary>我不会用命令行，只能用这个吗？</summary><p>不用怕命令行。装好之后运行 <span class="mono">sis gui</span>，会在浏览器里打开一个图形界面，浏览、勾选、一键安装都是点鼠标。命令行只是给喜欢脚本的人的另一条路。</p></details>
-        <details><summary>Windows 上搜不到软件怎么办？</summary><p>Windows 的命令行搜索（<span class="mono">sis search</span>）暂时不支持。你可以用 <span class="mono">sis toollist show windows-essentials</span> 浏览精选清单，或打开 <span class="mono">sis gui</span> 在界面里搜索、勾选。</p></details>
+        <details><summary>Windows 上搜不到软件怎么办？</summary><p>Windows 的命令行搜索（<span class="mono">sis search</span>）暂时不支持。但图形界面里有「软件库」：一个搜索框同时查 winget、npm、GitHub，搜到就能直接装；也可以打开 <span class="mono">sis gui</span> 用顶部的「软件库」入口。</p></details>
+        <details><summary>装好的软件怎么更新？</summary><p>打开图形界面，点顶部的「检查更新」：它会逐条列出每个可更新的软件和你当前的版本 → 可用版本，勾选后直接升级。命令行这边还没有单独的「更新已装软件」命令——重新跑 <span class="mono">sis install</span> 只会补齐清单里缺的，不会升级已经装好的。</p></details>
         <details><summary>它怎么知道我该装什么？数据从哪来？</summary><p>它先扫描你本机已装的软件，再对照一份经过核验的免费/开源清单（每项标注授权、免费版够不够用、核对日期与来源），只建议对你这台机器成立的部分。</p></details>
         <details><summary>装之前我能先看看会发生什么吗？</summary><p>能。任何安装命令加 <span class="mono">--dry-run</span> 都只会列出"将要做什么"，不会真的安装。</p></details>
       </div>

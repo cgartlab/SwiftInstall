@@ -75,8 +75,9 @@ func iconCacheDir() string {
 //
 //	GET /api/icon?id=Git.Git&name=Git
 //
-// 找不到时返回 404，前端回退到字母图标——「没有图标」不是错误，
-// 不该让整个列表因此变慢或报错。
+// 来源依次是：按 slug 猜两个图标库的 CDN → 从本机已安装程序提取 → 拿软件名去
+// Iconify 搜。全都拿不到时返回 1×1 透明占位图（X-Icon-Miss: 1），前端回退到
+// 字母图标——「没有图标」不是错误，不该让整个列表因此变慢或报错。
 func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
@@ -124,6 +125,14 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=604800")
 		_, _ = w.Write(png)
+		return
+	}
+	// 本机也取不到的（MSIX 应用、没有卸载表条目的软件），最后拿软件名去图标库搜。
+	// 搜到的结果按软件缓存，下一次直接走本地文件。
+	if data, mime, ok := searchIconByName(dir, id, name); ok {
+		w.Header().Set("Content-Type", mime)
+		w.Header().Set("Cache-Control", "public, max-age=604800")
+		_, _ = w.Write(data)
 		return
 	}
 	if dir != "" {
@@ -187,9 +196,38 @@ func normaliseSlug(s string) string {
 	return strings.Trim(b.String(), "-")
 }
 
+// sanitizeFileName 把包 ID 变成能放进缓存文件名的形式。
+func sanitizeFileName(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
+			b.WriteRune(r)
+		default:
+			b.WriteRune('_')
+		}
+		if b.Len() >= 64 {
+			break
+		}
+	}
+	return b.String()
+}
+
 // fetchIcon 下载图标。只允许白名单域名，超时 4 秒，最大 512 KB。
 func fetchIcon(url string) ([]byte, string, error) {
-	client := &http.Client{Timeout: 4 * time.Second}
+	data, mime, err := fetchURL(url, 4*time.Second, 512*1024)
+	if err != nil {
+		return nil, "", err
+	}
+	if !strings.HasPrefix(mime, "image/") {
+		return nil, "", fmt.Errorf("图标源返回的不是图片: %s", mime)
+	}
+	return data, mime, nil
+}
+
+// fetchURL 下载一个地址，超时与大小都有上限。图标下载与 Iconify 搜索共用。
+func fetchURL(url string, timeout time.Duration, limit int64) ([]byte, string, error) {
+	client := &http.Client{Timeout: timeout}
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, "", err
@@ -203,16 +241,13 @@ func fetchIcon(url string) ([]byte, string, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, "", fmt.Errorf("图标源返回 %d", resp.StatusCode)
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return nil, "", err
 	}
 	mime := resp.Header.Get("Content-Type")
 	if mime == "" {
 		mime = "image/svg+xml"
-	}
-	if !strings.HasPrefix(mime, "image/") {
-		return nil, "", fmt.Errorf("图标源返回的不是图片: %s", mime)
 	}
 	return data, mime, nil
 }

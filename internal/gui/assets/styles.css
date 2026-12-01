@@ -534,3 +534,11 @@ html, body {
 .pagebar a { font-size: 12.5px; color: var(--faint); text-decoration: none; }
 .pagebar a:hover { color: var(--ink); }
 .rail-intro { font-size: 11.5px; color: var(--faint); line-height: 1.5; padding: 2px 0 6px; }
+
+/* 搜索来源开关：紧贴搜索框，别让用户以为默认就搜全部 */
+.srcToggle {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 8px;
+  font-size: 11.5px; color: var(--faint); white-space: nowrap; cursor: pointer;
+}
+.srcToggle input { width: 13px; height: 13px; accent-color: var(--moss); }
+.srcToggle:hover { color: var(--ink); }
