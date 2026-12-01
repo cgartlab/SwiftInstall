@@ -448,3 +448,38 @@ html, body {
 .detail-purpose { font-size: 12.5px; color: var(--ink); line-height: 1.6; }
 .detail-offline { font-size: 11px; color: var(--faint); }
 .detail-meta .dm-v.mono { font-family: var(--mono); font-size: 11px; }
+
+/* ---------------- 滚动条：自定义 + 滚动时才出现 ---------------- */
+/* 系统默认滚动条是灰白凹槽，和纸墨界面不搭。
+   这里把 thumb 做成细圆条、默认透明，滚动时（脚本加 .scrolling）或指针停在
+   容器上时才显形。轨道透明，所以它像是"浮"在纸上。
+   注意：::-webkit-scrollbar 的宽度会一直占位——这是刻意的，否则显隐时会跳一下。
+   scrollbar-gutter: stable 保证内容宽度不因滚动条变化而抖动。 */
+* {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;                             /* Firefox 回退 */
+  scrollbar-color: rgba(28, 27, 23, 0.24) transparent;
+}
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+::-webkit-scrollbar-thumb {
+  /* 3px 透明边框 + padding-box：视觉上是一条 6px 的细条，但热区仍有 12px */
+  background-color: transparent;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+/* 只在滚动时显形（用户明确要求）；不跟 hover 走，指针停在列表上时保持干净。 */
+.scrolling::-webkit-scrollbar-thumb { background-color: rgba(28, 27, 23, 0.26); }
+.scrolling::-webkit-scrollbar-thumb:hover { background-color: rgba(28, 27, 23, 0.4); }
+.scrolling::-webkit-scrollbar-thumb:active { background-color: rgba(28, 27, 23, 0.52); }
+
+@media (prefers-color-scheme: dark) {
+  * { scrollbar-color: rgba(236, 231, 220, 0.24) transparent; }
+  .scrolling::-webkit-scrollbar-thumb { background-color: rgba(236, 231, 220, 0.26); }
+  .scrolling::-webkit-scrollbar-thumb:hover { background-color: rgba(236, 231, 220, 0.4); }
+}
