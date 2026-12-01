@@ -8,9 +8,9 @@ import (
 
 // A corrupt preset file must not break listing; loading it must return an error.
 func TestCorruptPresetTolerated(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	// 必须用 withTempHome：Windows 上 os.UserConfigDir() 读的是 %APPDATA%，
+	// 只设 HOME 会让这个测试把 bad.yaml 写进用户真实的预设目录。
+	withTempHome(t)
 
 	dir, err := os.UserConfigDir()
 	if err != nil {

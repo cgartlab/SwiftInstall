@@ -3,8 +3,8 @@
 package desktop
 
 import (
+	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"os"
-	"os/exec"
 	"path/filepath"
 )
 
@@ -29,7 +29,7 @@ func LaunchSibling(args []string) (bool, error) {
 	if fi, statErr := os.Stat(cand); statErr != nil || fi.IsDir() {
 		return false, nil
 	}
-	cmd := exec.Command(cand, args...)
+	cmd := execx.CommandBackground(cand, args...)
 	if wd, err := os.Getwd(); err == nil {
 		cmd.Dir = wd
 	}

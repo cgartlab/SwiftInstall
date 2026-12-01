@@ -15,12 +15,13 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"gopkg.in/yaml.v3"
 )
 
-var nameRe = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N}._-]*$`)
+var nameRe = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N}._\- ]*$`)
 
 // Dir returns the preset directory, creating it if needed.
 func Dir() (string, error) {
@@ -119,6 +120,17 @@ func Delete(name string) error {
 	return nil
 }
 
+// validName 判断预设名是否可用。
+//
+// 允许中间有空格：内置清单的标题本来就是中文短语（"Windows 新手上手软件清单"），
+// 不允许空格会让"把清单存为预设"这个动作直接失败。
+// 仍然拒绝会破坏文件路径的字符，以及首尾空格与连续空格。
 func validName(name string) bool {
-	return name != "" && len(name) <= 64 && nameRe.MatchString(name)
+	if name == "" || utf8.RuneCountInString(name) > 64 {
+		return false
+	}
+	if strings.HasSuffix(name, " ") || strings.Contains(name, "  ") {
+		return false
+	}
+	return nameRe.MatchString(name)
 }

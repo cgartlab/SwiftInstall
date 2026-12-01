@@ -17,7 +17,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -30,7 +29,9 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
 	"github.com/cgartlab/SwiftInstall/internal/llm"
+	logger "github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
+	"github.com/cgartlab/SwiftInstall/internal/pkgmeta"
 	"github.com/cgartlab/SwiftInstall/internal/preset"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
 )
@@ -226,24 +227,13 @@ func lanIPv4s() []string {
 	return out
 }
 
-// openBrowser opens url in the platform's default browser, best-effort.
-func openBrowser(url string) {
-	var cmd string
-	var args []string
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = "open"
-	case "windows":
-		cmd, args = "cmd", []string{"/c", "start", ""}
-	default:
-		cmd = "xdg-open"
-	}
-	_ = exec.Command(cmd, append(args, url)...).Start()
-}
-
 // pkgView is the JSON shape for one package in /api/state.
 type pkgView struct {
-	ID       string `json:"id"`
+	ID string `json:"id"`
+	// Name 与 Purpose 是给用户看的：名字用软件真正的名字，Purpose 是一句话中文用途。
+	// 界面上不再直接渲染包管理器 ID（Git.Git），那对不熟悉技术的人没有意义。
+	Name     string `json:"name"`
+	Purpose  string `json:"purpose,omitempty"`
 	Category string `json:"category,omitempty"`
 	Kind     string `json:"kind,omitempty"`
 	Optional bool   `json:"optional"`
@@ -263,10 +253,7 @@ func (s *server) handleState(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m := s.currentManifest()
-	pkgs := make([]pkgView, 0, len(m.Packages))
-	for _, p := range m.Packages {
-		pkgs = append(pkgs, pkgView{ID: p.ID, Category: p.Category, Kind: p.Kind, Optional: p.Optional})
-	}
+	pkgs := pkgViews(m)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"backend":  s.opts.Backend.Name(),
 		"source":   s.currentSource(),
@@ -693,28 +680,66 @@ func (s *server) handleInfo(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "缺少 name"})
 		return
 	}
-	provider, ok := s.opts.Backend.(backend.InfoProvider)
-	if !ok {
-		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "当前后端不支持详情"})
-		return
+
+	// 先用内置中文表打底：名字、用途、分类一定有值。
+	// 这样即使后端没有实时详情（Windows 上以前就是这样）、或者命令行、或者
+	// 查不到，面板也不会是空的——"无法获取详情"这种回答对用户毫无用处。
+	info := &backend.PackageInfo{
+		Name: pkgmeta.Display(name),
+		Kind: "app",
+		Desc: pkgmeta.Purpose(name),
 	}
-	info, err := provider.Info(r.Context(), name)
-	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
-		return
+	meta, _ := pkgmeta.Lookup(name)
+	live := false
+
+	if provider, ok := s.opts.Backend.(backend.InfoProvider); ok {
+		got, err := provider.Info(r.Context(), name)
+		if err != nil {
+			logger.Debug("详情实时获取失败，使用内置信息", "id", name, "err", err)
+		} else if got != nil {
+			live = true
+			info.Version = got.Version
+			info.Homepage = got.Homepage
+			info.SourceURL = got.SourceURL
+			info.Updated = got.Updated
+			info.Updates = got.Updates
+			info.HistoryURL = got.HistoryURL
+			info.AIDesc = got.AIDesc
+			// 实时描述（通常更长、含官网原文）优先于内置的一句话用途。
+			if d := strings.TrimSpace(got.Desc); d != "" {
+				info.Desc = d
+			}
+			if k := strings.TrimSpace(got.Kind); k != "" {
+				info.Kind = k
+			}
+		}
 	}
 
-	// If the package has no description (common for fonts and some casks),
-	// ask the configured LLM to write one and cache it. This is the first
-	// "AI in the surface" integration; future ones reuse the same llm config.
-	if info.Desc == "" {
+	// 仍然没有说明时再问 LLM。内置表已经覆盖常用软件，这里只兜极少数。
+	if strings.TrimSpace(info.Desc) == "" {
 		if desc, ok := aiDescription(r.Context(), name, info.Kind); ok {
 			info.Desc = desc
 			info.AIDesc = true
 		}
 	}
 
-	writeJSON(w, http.StatusOK, info)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"name":        info.Name,
+		"id":          name,
+		"kind":        info.Kind,
+		"desc":        info.Desc,
+		"purpose":     meta.Purpose,
+		"version":     info.Version,
+		"homepage":    info.Homepage,
+		"source_url":  info.SourceURL,
+		"updated":     info.Updated,
+		"updates":     info.Updates,
+		"history_url": info.HistoryURL,
+		"ai_desc":     info.AIDesc,
+		// live=false 表示没拿到实时数据（离线、或该后端没有详情能力）。
+		// 界面据此说明"以下为内置信息"，而不是假装一切正常。
+		"live": live,
+	})
 }
 
 // handleSearch queries every available source (Homebrew + npm + github) in
@@ -844,10 +869,7 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
 			return
 		}
-		pkgs := make([]pkgView, 0, len(m.Packages))
-		for _, p := range m.Packages {
-			pkgs = append(pkgs, pkgView{ID: p.ID, Category: p.Category, Kind: p.Kind, Optional: p.Optional})
-		}
+		pkgs := pkgViews(m)
 		writeJSON(w, http.StatusOK, map[string]any{
 			"backend":  s.opts.Backend.Name(),
 			"source":   s.currentSource(),
@@ -902,6 +924,14 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 				}
 				if v, ok := raw["optional"].(bool); ok {
 					p.Optional = v
+				}
+				// 预设在保存时把展示名与用途一起存下来：否则重新加载预设后
+				// 名称又会退回包管理器 ID，用户会在两个入口看到两套名字。
+				if v, ok := raw["name"].(string); ok {
+					p.Name = v
+				}
+				if v, ok := raw["purpose"].(string); ok {
+					p.Purpose = v
 				}
 				if p.ID != "" {
 					m.Packages = append(m.Packages, p)

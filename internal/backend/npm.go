@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"net/http"
 	"net/url"
 	"os/exec"
@@ -40,7 +41,7 @@ func (n *NpmBackend) IsInstalled(ctx context.Context, id string) (bool, error) {
 	if !n.ready {
 		return false, errors.New("npm backend not initialized: call Detect() first")
 	}
-	cmd := exec.CommandContext(ctx, n.execPath, "ls", "-g", "--depth=0", "--json", id)
+	cmd := execx.Command(ctx, n.execPath, "ls", "-g", "--depth=0", "--json", id)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -64,7 +65,7 @@ func (n *NpmBackend) InstalledSet(ctx context.Context) (map[string]bool, error) 
 	if !n.ready {
 		return nil, errors.New("npm backend not initialized")
 	}
-	out, err := exec.CommandContext(ctx, n.execPath, "ls", "-g", "--depth=0", "--json").Output()
+	out, err := execx.Command(ctx, n.execPath, "ls", "-g", "--depth=0", "--json").Output()
 	if err != nil {
 		return map[string]bool{}, nil
 	}
@@ -109,7 +110,7 @@ func (n *NpmBackend) Search(ctx context.Context, query string) ([]SearchHit, err
 	}
 	// Honour the configured registry (npmmirror after `sis mirror apply`).
 	registry := "https://registry.npmjs.org"
-	if out, err := exec.CommandContext(ctx, n.execPath, "config", "get", "registry").Output(); err == nil {
+	if out, err := execx.Command(ctx, n.execPath, "config", "get", "registry").Output(); err == nil {
 		if r := strings.TrimSpace(string(out)); r != "" {
 			registry = strings.TrimRight(r, "/")
 		}
@@ -148,7 +149,7 @@ func (n *NpmBackend) Search(ctx context.Context, query string) ([]SearchHit, err
 
 func (n *NpmBackend) run(ctx context.Context, args ...string) (*Output, error) {
 	start := time.Now()
-	cmd := exec.CommandContext(ctx, n.execPath, args...)
+	cmd := execx.Command(ctx, n.execPath, args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

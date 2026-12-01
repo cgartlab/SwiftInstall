@@ -24,6 +24,14 @@ type Package struct {
 	// Asset is the GitHub release asset name (or substring) to download,
 	// used when Source == "github". May contain {os}/{arch} placeholders.
 	Asset string `yaml:"asset,omitempty" json:"asset,omitempty"`
+
+	// Name 是给用户看的软件名，Purpose 是一句话中文用途。
+	//
+	// 两者都可选：不写时界面用内置中文表补齐，再不行从 ID 推导。
+	// 写在这里的价值是——用户自己的说法总是比内置表更贴近他的语境
+	//（同一个 Git，有人写"版本控制"，有人写"公司要求装的"）。
+	Name    string `yaml:"name,omitempty" json:"name,omitempty"`
+	Purpose string `yaml:"purpose,omitempty" json:"purpose,omitempty"`
 }
 
 // Settings holds manifest-level configuration that affects installation behavior.

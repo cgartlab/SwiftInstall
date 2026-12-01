@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="羽毛">
+      <path d="M17 53 C17 31 34 13 55 10 C56 32 39 50 17 53 Z" fill="#ECE7DC"/>
+      <path d="M17 53 L48 20" stroke="#16140F" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M31 39 L43 34" stroke="#16140F" stroke-width="3" stroke-linecap="round"/>
+    </svg>

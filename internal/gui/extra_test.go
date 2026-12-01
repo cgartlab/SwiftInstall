@@ -20,7 +20,10 @@ func newTestServer(t *testing.T) *httptest.Server {
 	return httptest.NewServer(testServer().routes(sub))
 }
 
-func TestHandleInfo_NoProvider(t *testing.T) {
+// 后端没有详情能力时（Windows 的 winget 曾经就是这样），界面以前只会收到
+// 400「当前后端不支持详情」，于是每一行都显示"无法获取详情"。
+// 现在的契约：仍然返回 200 + 内置中文资料，live=false 表明没有实时数据。
+func TestHandleInfo_FallsBackToBuiltinWhenNoProvider(t *testing.T) {
 	ts := newTestServer(t)
 	defer ts.Close()
 	resp, err := http.Get(ts.URL + "/api/info?name=git")
@@ -28,8 +31,25 @@ func TestHandleInfo_NoProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Errorf("info without provider = %d, want 400", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("info without provider = %d, want 200", resp.StatusCode)
+	}
+	var body struct {
+		Name    string `json:"name"`
+		Purpose string `json:"purpose"`
+		Live    bool   `json:"live"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Name == "" || body.Name == "git" {
+		t.Errorf("应给出可读的名字，得到 %q", body.Name)
+	}
+	if body.Purpose == "" {
+		t.Error("应给出内置用途说明")
+	}
+	if body.Live {
+		t.Error("没有详情后端时 live 必须为 false")
 	}
 }
 
@@ -251,8 +271,7 @@ func TestReadOnlyMethodGuard(t *testing.T) {
 }
 
 func TestHandleLLM_PostAndMaskedKey(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	isolateConfig(t)
 	srv := testServer()
 
 	body := `{"base_url":"http://127.0.0.1:9/v1","api_key":"sk-secret-123","model":"m1"}`

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"net/http"
 	"os"
 	"os/exec"
@@ -493,7 +494,7 @@ func isFormulaUnavailable(out *Output, err error) bool {
 // execBrew is the production runner: it executes brew with the given invocation.
 func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 	start := time.Now()
-	cmd := exec.CommandContext(ctx, inv.ExecPath, inv.Args...)
+	cmd := execx.Command(ctx, inv.ExecPath, inv.Args...)
 	if inv.Env != nil {
 		cmd.Env = inv.Env
 	}

@@ -135,6 +135,8 @@ function render() {
   const filtered = state.packages.filter(
     (p) =>
       !q ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.purpose || "").toLowerCase().includes(q) ||
       p.id.toLowerCase().includes(q) ||
       (p.category || "").toLowerCase().includes(q)
   );
@@ -205,21 +207,33 @@ function renderRow(p) {
 
   const main = document.createElement("div");
   main.className = "pkg-main";
-  const idEl = document.createElement("span");
-  idEl.className = "pkg-id";
-  idEl.textContent = p.id;
-  idEl.title = p.id;
-  main.appendChild(idEl);
+  // 两行结构：第一行是软件名 + 可选标记 + 折叠箭头，第二行是一句话中文用途。
+  // 包管理器 ID（Git.Git）只留在悬浮提示与详情里：对不熟悉包管理器的人它没有意义。
+  const nameRow = document.createElement("div");
+  nameRow.className = "pkg-namerow";
+  const nameEl = document.createElement("span");
+  nameEl.className = "pkg-name";
+  nameEl.textContent = p.name || p.id;
+  const tipName = p.name || p.id;
+  nameEl.title = p.purpose ? `${tipName}（${p.id}）\n${p.purpose}` : `${tipName}（${p.id}）`;
+  nameRow.appendChild(nameEl);
   if (p.optional) {
     const opt = document.createElement("span");
     opt.className = "pkg-opt";
     opt.textContent = "可选";
-    main.appendChild(opt);
+    nameRow.appendChild(opt);
   }
   const chev = document.createElement("span");
   chev.className = "chev";
   chev.textContent = "›";
-  main.appendChild(chev);
+  nameRow.appendChild(chev);
+  main.appendChild(nameRow);
+  if (p.purpose) {
+    const whyEl = document.createElement("span");
+    whyEl.className = "pkg-purpose";
+    whyEl.textContent = p.purpose;
+    main.appendChild(whyEl);
+  }
 
   const kind = document.createElement("span");
   // For non-brew sources, show the source (npm/github) instead of the
@@ -229,7 +243,7 @@ function renderRow(p) {
     kind.textContent = p.source;
   } else {
     kind.className = "kind" + (p.kind === "cask" ? " cask" : "");
-    kind.textContent = p.kind || "auto";
+    kind.textContent = kindLabel(p.kind);
   }
 
   const st = statusOf(p.id);
@@ -271,36 +285,65 @@ function toggleDetail(wrap, row, p) {
 async function loadDetail(wrap, detail, p) {
   try {
     const r = await fetch(`/api/info?name=${encodeURIComponent(p.id)}`).then((r) => r.json());
-    if (r.error) { detail.className = "detail"; detail.textContent = "无法获取详情：" + r.error; return; }
+    if (r.error) {
+      // 后端已经用内置中文表打底，走到这里说明连内置信息都没有。
+      // 即使如此也要给出能读的回应，不要甩一句"无法获取详情"就完事。
+      detail.className = "detail";
+      detail.textContent = p.purpose
+        ? `${p.name || p.id}：${p.purpose}（暂时取不到版本等信息）`
+        : `${p.name || p.id}：暂时取不到这个软件的详情，可以稍后重试。`;
+      return;
+    }
     detail.className = "detail";
+
     const meta = document.createElement("div");
     meta.className = "detail-meta";
+    // winget 对商店包会把版本写成 "Unknown"；这种情况下不显示比显示占位词好。
+    const dm = (label, value, mono) =>
+      `<span class="dm"><span class="dm-l">${label}</span><span class="dm-v${mono ? " mono" : ""}">${value}</span></span>`;
     meta.innerHTML =
-      `<span class="dm"><span class="dm-l">版本</span><span class="dm-v">${r.version || "—"}</span></span>` +
-      `<span class="dm"><span class="dm-l">最近更新</span><span class="dm-v">${r.updated || "—"}</span></span>` +
-      `<span class="dm"><span class="dm-l">类型</span><span class="dm-v">${r.kind || "—"}</span></span>`;
+      (knownVersion(r.version) ? dm("版本", r.version) : "") +
+      (knownVersion(r.updated) ? dm("最近更新", r.updated) : "") +
+      dm("类型", kindLabel(r.kind)) +
+      dm("包 ID", r.id || p.id, true);
+
+    // 用途一句话独立一行：它是给小白看的，和长篇官方说明分开。
+    const head = document.createElement("div");
+    head.className = "detail-purpose";
+    head.textContent = r.purpose || p.purpose || "";
+
     const desc = document.createElement("div");
     desc.className = "detail-desc";
-    desc.textContent = r.desc || "（无简介）";
+    // 内置用途已经在上面显示过，避免同一句话出现两次。
+    const longDesc = r.desc && r.desc !== (r.purpose || p.purpose) ? r.desc : "";
+    desc.textContent = longDesc;
+    desc.hidden = !longDesc;
     if (r.ai_desc) {
       const badge = document.createElement("span");
       badge.className = "ai-badge";
       badge.textContent = "AI 补全";
       desc.appendChild(badge);
     }
+
     const links = document.createElement("div");
     links.className = "detail-links";
-    if (r.homepage) {
+    const addLink = (href, text) => {
       const a = document.createElement("a");
-      a.href = r.homepage; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "主页";
+      a.href = href; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = text;
       links.appendChild(a);
+    };
+    if (r.homepage) addLink(r.homepage, "主页");
+    if (r.history_url) addLink(r.history_url, "更新历史");
+
+    detail.append(meta, head, desc, links);
+
+    // 没拿到实时数据时明确说明，而不是假装版本"未知"是正常现象。
+    if (!r.live) {
+      const note = document.createElement("div");
+      note.className = "detail-offline";
+      note.textContent = "未连接到软件源，以下为内置资料；联网后重新点开会显示版本与说明。";
+      detail.appendChild(note);
     }
-    if (r.history_url) {
-      const a = document.createElement("a");
-      a.href = r.history_url; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = "更新历史";
-      links.appendChild(a);
-    }
-    detail.append(meta, desc, links);
 
     // Collapsed update log
     const updates = r.updates || [];
@@ -322,8 +365,32 @@ async function loadDetail(wrap, detail, p) {
     }
   } catch (e) {
     detail.className = "detail";
-    detail.textContent = "获取详情失败：" + e;
+    detail.textContent = p.purpose
+      ? `${p.name || p.id}：${p.purpose}（网络不通，取不到版本信息）`
+      : `${p.name || p.id}：网络不通，取不到详情。`;
   }
+}
+
+// kindLabel 把包管理器的术语翻成人话。
+// auto / formula / cask 是 Homebrew 与 winget 的内部叫法，直接摆出来没人看得懂。
+function kindLabel(kind) {
+  switch ((kind || "").toLowerCase()) {
+    case "formula": return "命令行";
+    case "cask": return "图形应用";
+    case "app": return "应用";
+    // 未知就什么都不显示：每一行都写"自动"，用户学不到任何东西。
+    default: return "";
+  }
+}
+
+// knownVersion 判断一个值是不是真的信息。
+// winget 对商店包会把版本/日期写成 "Unknown"，Homebrew 偶尔给空串——
+// 这些都不该当成版本号显示出来。
+function knownVersion(v) {
+  const s = (v || "").trim();
+  if (!s) return false;
+  const lower = s.toLowerCase();
+  return !["unknown", "未知", "n/a", "na", "-", "—"].includes(lower);
 }
 
 function updateStats() {
@@ -359,6 +426,8 @@ function currentFiltered() {
   return state.packages.filter(
     (p) =>
       !q ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.purpose || "").toLowerCase().includes(q) ||
       p.id.toLowerCase().includes(q) ||
       (p.category || "").toLowerCase().includes(q)
   );
@@ -767,6 +836,7 @@ async function loadPresetList(selected) {
     const ul = $("presetList");
     ul.innerHTML = "";
     const names = r.presets || [];
+    state.presets = names;
     if (names.length === 0) {
       ul.innerHTML = '<li class="muted">尚无预设</li>';
       return;
@@ -802,6 +872,19 @@ async function loadPresetList(selected) {
   }
 }
 
+// defaultPresetName 给一个中文默认名：用户按回车就能存，不必自己想英文名。
+// 重名时自动加序号，不覆盖已有预设。
+function defaultPresetName() {
+  const base = "我的软件清单";
+  const taken = new Set(state.presets || []);
+  if (!taken.has(base)) return base;
+  for (let i = 2; i < 100; i++) {
+    const n = base + " " + i;
+    if (!taken.has(n)) return n;
+  }
+  return base + " " + Date.now();
+}
+
 async function loadPresetByName(name) {
   try {
     const r = await fetch(`/api/preset?name=${encodeURIComponent(name)}`).then((r) => r.json());
@@ -823,9 +906,10 @@ async function loadPresetByName(name) {
 
 $("presetSave").addEventListener("click", () => {
   $("saveError").textContent = "";
-  $("saveName").value = "";
+  // 预填一个中文名：让用户直接按回车就行，而不是自己想一个英文名。
+  $("saveName").value = defaultPresetName();
   $("saveOverlay").hidden = false;
-  setTimeout(() => $("saveName").focus(), 30);
+  setTimeout(() => { $("saveName").focus(); $("saveName").select(); }, 30);
 });
 $("saveCancel").addEventListener("click", () => ($("saveOverlay").hidden = true));
 $("saveName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("saveConfirm").click(); });
@@ -834,7 +918,11 @@ $("saveConfirm").addEventListener("click", async () => {
   if (!name) { $("saveError").textContent = "请输入名称"; return; }
   const body = {
     name,
-    packages: state.packages.map((p) => ({ id: p.id, category: p.category, kind: p.kind, optional: p.optional })),
+    // name/purpose 一起存：否则重新加载预设后名字又退回 Git.Git。
+  packages: state.packages.map((p) => ({
+    id: p.id, name: p.name, purpose: p.purpose,
+    category: p.category, kind: p.kind, optional: p.optional,
+  })),
   };
   try {
     const r = await fetch("/api/preset?action=save", {
