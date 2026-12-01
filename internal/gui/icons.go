@@ -118,8 +118,10 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	log.Printf("DEBUG icon %s: cdnslugs=%v dir=%q", id, slugs, dir)
 	// 图标库没有的（Windows 桌面软件、国产软件居多），从已安装的程序本身取：
 	// 图标就在它的 exe / ico 里，比任何图标库都准，也不需要联网。
+	log.Printf("DEBUG installedIcon %s -> %v", id, func() bool { _, ok := installedIcon(id); return ok }())
 	if png, ok := installedIcon(id); ok {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=604800")
@@ -282,6 +284,7 @@ func installedIcon(id string) ([]byte, bool) {
 		return nil, false
 	}
 	file := installedIconFile(dir, id)
+	log.Printf("DEBUG file=%q dir=%q paths=%d", file, dir, len(installedIconPaths(id)))
 	if file == "" {
 		return nil, false
 	}
@@ -293,6 +296,7 @@ func installedIcon(id string) ([]byte, bool) {
 	// 逐个候选尝试：某个 DisplayIcon 取不出图标时还能试下一个。
 	for _, path := range installedIconPaths(id) {
 		data, err := extractIconPNG(path)
+		log.Printf("DEBUG try %v err=%v len=%d", path, err, len(data))
 		if err != nil || len(data) == 0 {
 			continue
 		}
@@ -314,3 +318,7 @@ func serveIconFile(w http.ResponseWriter, path, mime string) {
 	w.Header().Set("Cache-Control", "public, max-age=604800")
 	_, _ = io.Copy(w, f)
 }
+
+
+
+

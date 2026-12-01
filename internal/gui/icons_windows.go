@@ -3,6 +3,7 @@
 package gui
 
 import (
+	"log"
 	"bytes"
 	"image"
 	"image/png"
@@ -325,6 +326,8 @@ const (
 
 // extractIconPNG 提取图标；纯黑结果视为失败（宁可回退字母块，也不显示黑方块）。
 func extractIconPNG(ref iconRef) ([]byte, error) {
+	log.Printf("DEBUG procs: ex=%v shell=%v ico=%v dib=%v", shell32ExtractIconEx != nil, shell32GetFileInfo != nil, user32GetIconInfo != nil, gdi32GetDIBits != nil)
+	if d, e := extractViaIndex(ref); true { log.Printf("DEBUG index:%v", e); _ = d }
 	if data, err := extractViaIndex(ref); err == nil && !blankIcon(data) {
 		return data, nil
 	}
@@ -576,3 +579,5 @@ func exesIn(dir, want string) []string {
 	}
 	return out
 }
+
+

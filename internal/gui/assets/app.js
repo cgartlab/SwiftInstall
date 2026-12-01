@@ -101,6 +101,44 @@ function makeIcon(p) {
   return icon;
 }
 
+/* ---------------- sis:// 导入 ---------------- */
+
+// 网页上的「导入这份清单」会用 sis:// 唤起客户端，客户端把链接放进首屏 URL。
+// 这里负责把清单拉下来导入，然后提示用户去「软件库 / 精选清单」里看。
+async function handleProtocolImport() {
+  const link = new URLSearchParams(location.search).get("import");
+  if (!link) return;
+  // 从 sis://import?url=<encoded> 里取出真正的清单地址
+  let target = "";
+  try {
+    const q = link.slice(link.indexOf("?") + 1);
+    target = new URLSearchParams(q).get("url") || "";
+  } catch (e) {
+    target = "";
+  }
+  if (!target) {
+    toast("这个链接里没有清单地址");
+    return;
+  }
+  toast("正在导入清单…");
+  try {
+    const res = await fetch("/api/toollist/import-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: target }),
+    }).then((r) => r.json());
+    if (!res.ok) {
+      toast((res.error || "导入失败") + (res.hint ? " " + res.hint : ""));
+      return;
+    }
+    toast(`已导入「${res.name}」，共 ${res.count} 款。去「软件库」查看。`);
+  } catch (e) {
+    toast("导入失败：" + errText(e));
+  }
+}
+
+handleProtocolImport();
+
 /* ---------------- data ---------------- */
 
 async function loadState() {

@@ -166,6 +166,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	// Register subcommands
 	cmd.AddCommand(newAppCmd())
 	cmd.AddCommand(newShortcutCmd())
+	cmd.AddCommand(newProtocolCmd())
 	cmd.AddCommand(newGUICmd())
 	cmd.AddCommand(newWebCmd())
 	cmd.AddCommand(newTUICmd())

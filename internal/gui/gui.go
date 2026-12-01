@@ -121,6 +121,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/toollists", s.handleToollists)
 	mux.HandleFunc("/api/toollist", s.handleToollist)
 	mux.HandleFunc("/api/toollist/import", s.handleToollistImport)
+	mux.HandleFunc("/api/toollist/import-url", s.handleToollistImportURL)
 	mux.HandleFunc("/api/toollist/export", s.handleToollistExport)
 	mux.HandleFunc("/api/llm", s.handleLLM)
 	mux.HandleFunc("/api/presets", s.handlePresets)

@@ -5,11 +5,26 @@ package desktop
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/bootlog"
 	"github.com/cgartlab/SwiftInstall/internal/gui"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
+
+// protocolLink 从启动参数里找出 sis:// 链接。
+//
+// 双击启动是 `app`；网页唤起是 `app "sis://import?url=..."`。
+func protocolLink(args []string) string {
+	for _, a := range args {
+		if strings.HasPrefix(strings.ToLower(a), "sis://") {
+			return a
+		}
+	}
+	return ""
+}
 
 // Available reports whether this build can open a window.
 func Available() bool { return true }
@@ -17,6 +32,19 @@ func Available() bool { return true }
 func run(ctx context.Context, opts gui.Options) error {
 	defer bootlog.Catch()
 	bootlog.Mark("desktop.run: start")
+	// 窗口用系统自带的 WebView2 渲染。极少数精简版 / 未更新的系统上没有这个
+	// 运行时，Wails 会直接失败——用户看到的只有"点了没反应"，不知道缺什么。
+	// 所以在建窗口之前先查一次，缺了就明说并给出安装入口。
+	if !webView2Installed() {
+		bootlog.Mark("desktop.run: WebView2 运行时缺失")
+		askOpenURL("需要 Microsoft Edge WebView2 运行时",
+			"SwiftInstall 的窗口使用系统自带的 WebView2 渲染界面（所以安装包很小，"+
+				"不额外打包浏览器）。\n\n这台机器上没找到 WebView2 运行时。\n\n"+
+				"要点「是」打开微软官方下载页安装吗？装好后重新打开 SwiftInstall 即可。",
+			webView2URL)
+		return fmt.Errorf("缺少 Microsoft Edge WebView2 运行时")
+	}
+
 	// 已经在跑就把现有窗口叫到前台，不再开第二个。
 	// 没有这一步，用户在开始菜单连点两次会静默多开一个窗口，看起来像"点了没反应"。
 	if !claimSingleInstance("SwiftInstall") {
@@ -35,19 +63,32 @@ func run(ctx context.Context, opts gui.Options) error {
 		Description: "把新电脑配成你想要的样子",
 		Assets:      application.AssetOptions{Handler: h},
 		Windows: application.WindowsOptions{
-			// Closing the window ends the app: there is no tray yet, so
-			// keeping the process alive would leave it invisible.
-			DisableQuitOnLastWindowClosed: false,
+			// 有了托盘，关窗只是收起来——进程留着，托盘图标还在。
+			// 真正退出走托盘菜单里的「退出」。
+			DisableQuitOnLastWindowClosed: true,
 		},
 	})
 
 	bootlog.Mark("desktop.run: creating window")
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	// 网页上的「导入这份清单」会以 sis://import?url=... 唤起我们。
+	// 把链接交给首屏页面，由它调用导入接口——这样导入逻辑只有一份，
+	// 不需要在启动流程里再写一遍。
+	startURL := "/"
+	if link := protocolLink(os.Args[1:]); link != "" {
+		bootlog.Mark("desktop.run: 协议链接 %s", link)
+		startURL = "/?import=" + url.QueryEscape(link)
+	}
+	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:  "SwiftInstall",
 		Width:  1180,
 		Height: 820,
-		URL:    "/",
+		URL:    startURL,
 	})
+
+	// 托盘 + 关窗收起来。退出只能走托盘菜单，避免「关不掉」的困惑。
+	quitting := &atomicBool{}
+	setupTray(app, win, quitting)
+	closeToTray(win, quitting)
 
 	// A double-click hands the process a console nobody asked for; take it away
 	// once the window is up. From a terminal it stays, because it is the

@@ -12,6 +12,9 @@ import (
 
 // 这里只声明自己需要的、别的文件没有的过程；
 // kernel32、user32、procShowWindow 由 console_windows.go 提供。
+// SW_SHOW：把隐藏的窗口重新显示出来（收进托盘后再点快捷方式要用）。
+const swShow = 5
+
 var (
 	procCreateMutexW    = kernel32.NewProc("CreateMutexW")
 	procEnumWindows     = user32.NewProc("EnumWindows")
@@ -60,24 +63,36 @@ func claimSingleInstance(title string) bool {
 // activateExistingWindow 找到已存在的同名窗口，恢复并置前。
 func activateExistingWindow(title string) {
 	var target uintptr
+	var titleMatch uintptr
 	cb := syscall.NewCallback(func(hwnd uintptr, _ uintptr) uintptr {
-		if vis, _, _ := procIsWindowVisible.Call(hwnd); vis == 0 {
-			return 1
+		// 不要求「当前可见」：窗口可能被收进了托盘（SW_HIDE），
+		// 那时候同样要把它叫出来，否则再点一次快捷方式看起来毫无反应。
+		if target != 0 {
+			return 0
 		}
 		buf := make([]uint16, 256)
 		n, _, _ := procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
 		if n == 0 || syscall.UTF16ToString(buf[:n]) != title {
 			return 1
 		}
-		target = hwnd
-		return 0 // 找到即停止枚举
+		titleMatch = hwnd
+		if vis, _, _ := procIsWindowVisible.Call(hwnd); vis != 0 {
+			target = hwnd
+			return 0 // 已经是可见的，优先用它
+		}
+		return 1 // 记住这个候选，继续找有没有可见的
 	})
 	procEnumWindows.Call(cb, 0)
+	if target == 0 {
+		target = titleMatch
+	}
 	if target == 0 {
 		logger.Warn("检测到已有实例，但没找到它的窗口", "title", title)
 		return
 	}
 	logger.Info("已有实例在运行，把它的窗口叫到前台", "window", target)
+	// 被收进托盘时窗口是隐藏的：先 SW_SHOW 才谈得上激活。
+	procShowWindow.Call(target, swShow)
 	raiseWindow(target)
 	// 兜底：有些环境（前台锁、远程会话）不允许别的进程抢焦点，
 	// 这时至少让任务栏按钮闪一下，用户能知道窗口在哪。
