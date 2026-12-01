@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwiftInstall — 环境体检</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico">
 <style>
   :root{
     --paper:#F4EFE6; --card:#FBF8F1; --ink:#1C1B17; --muted:#6E6B60;
@@ -12,7 +14,9 @@
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{min-height:100%}
+  /* styles.css 里 html,body{height:100%} 会让长页面被压成一屏高（内容溢出 body 盒子）。
+     本页是自然长页面，把高度交回内容决定。 */
+  html,body{height:auto;min-height:100%}
   body{
     background:var(--paper); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
@@ -57,8 +61,12 @@
   .track i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:var(--green);transition:transform .35s cubic-bezier(0.23,1,0.32,1);will-change:transform}
 
   #result{display:none}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0 8px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  /* styles.css 也定义了 .stats/.stat（那是主界面那三条统计的样式，带上下边框和
+     flex 布局）。这里是四张卡片组成的网格，显式把那些属性还原掉，否则会多出
+     两条分隔线、卡片内部变成 flex。 */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0 8px;
+    padding:0;border-top:none;border-bottom:none}
+  .stat{display:block;flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
   .stat .v{font-size:29px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
   .stat .l{font-size:12.5px;color:var(--muted);margin-top:4px}
   .stat.hl .v{color:var(--green)}
@@ -95,7 +103,8 @@
   .item .foot{display:flex;justify-content:flex-end;margin-top:8px}
   .keeps{display:flex;flex-wrap:wrap;gap:8px}
   .keep{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:5px 13px;font-size:13px}
-  .empty{color:var(--muted);font-size:13.5px;padding:6px 2px}
+  /* styles.css 的 .empty 是居中的空状态（主界面用）；这里是一行说明文字，保持左对齐。 */
+  .empty{color:var(--muted);font-size:13.5px;padding:6px 2px;text-align:left}
   .legend{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
   .err{color:var(--err);font-size:14px;padding:20px 0}
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:var(--on-accent);
@@ -139,6 +148,7 @@
   #result.enter .stat:nth-child(4){animation-delay:.14s}
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   .rep-actions{margin:18px 0 2px}
+  .result-actions{margin:24px 0 2px}
   .rep-actions a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
     color:var(--green);font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:10px;text-decoration:none}
   .rep-actions a:hover{border-color:var(--green)}
@@ -198,7 +208,10 @@
       <div class="stat"><div class="v" id="sKeep">—</div><div class="l">已装且够用</div></div>
     </div>
     <div id="sections" aria-live="polite"></div>
-    <div class="legend">判断基于可核验维度（授权、免费版范围、维护活跃度、隐私、可导出性），非主观好坏。软件清单：<span id="catName"></span> · 更新 <span id="catUpd"></span></div>
+    <div class="result-actions">
+      <button class="btn ghost" id="againBtn" type="button">↻ 重新体检</button>
+    </div>
+    <div class="legend">判断基于可核验维度（授权、免费版范围、维护活跃度、隐私、可导出性），非主观好坏。软件清单：<span id="catName"></span><span id="catUpd"></span></div>
   </section>
 </div>
 <div class="toast" id="toast"></div>
@@ -212,8 +225,43 @@
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
 const $ = s => document.querySelector(s);
 let raw = null;
+let BACKEND = "";
 
 $("#startBtn").onclick = startAudit;
+// 结果页的「重新体检」：回到扫描态并重新请求体检接口（startAudit 就是一整轮扫描）。
+$("#againBtn").onclick = startAudit;
+
+// 安装命令按后端平台选：Windows 清单条目形如 {"winget":"Audacity.Audacity","brew":""}，
+// 以前只判 r.brew，于是 Windows 上「复制安装命令」按钮根本不渲染。
+function isWingetPlatform(){ return /winget/i.test(BACKEND); }
+function installCommand(x){
+  const brew = (x.brew && x.brew !== "homebrew") ? "brew install --cask " + x.brew : "";
+  const winget = x.winget ? "winget install --id " + x.winget + " --exact" : "";
+  // 两者都有时优先当前平台对应的那条。
+  if(brew && winget) return isWingetPlatform() ? winget : brew;
+  return winget || brew;
+}
+let backendReady = null;
+function ensureBackend(){
+  if(!backendReady){
+    backendReady = fetch("/api/state").then(r=>r.json())
+      .then(j=>{ BACKEND = j.backend || ""; })
+      .catch(()=>{ BACKEND = ""; });
+  }
+  return backendReady;
+}
+
+// 图例里的「更新」用接口返回的清单更新日期；没有日期就整段不显示（不留空尾）。
+async function fillCatalogUpdated(id){
+  const el = $("#catUpd"); if(!el) return;
+  el.textContent = "";
+  try{
+    const r = await fetch("/api/toollist" + (id ? "?toollist=" + encodeURIComponent(id) : ""));
+    const c = await r.json();
+    const upd = (c && c.updated) ? String(c.updated).trim() : "";
+    el.textContent = upd ? " · 更新 " + upd : "";
+  }catch(e){ el.textContent = ""; }
+}
 
 function show(id){ ["hero","scan","result"].forEach(x=> $("#"+x).style.display = x===id?"block":"none"); }
 
@@ -235,6 +283,7 @@ function startAudit(){
 async function fetchAudit(){
   try{
     const bid = new URLSearchParams(location.search).get("toollist") || "";
+    await ensureBackend();
     const r = await fetch("/api/audit" + (bid ? "?toollist=" + encodeURIComponent(bid) : ""));
     const j = await r.json();
     if(!r.ok) throw new Error(j.error || "体检失败");
@@ -264,6 +313,7 @@ function render(j){
   $("#sKeep").textContent = (j.keeps||[]).length;
   $("#catName").textContent = j.catalog_title || "";
   $("#catUpd").textContent = "";
+  fillCatalogUpdated(j.catalog_id);
   let h = "";
   if(j.catalog_id){ h += `<div class="rep-actions"><a href="/swap?toollist=${encodeURIComponent(j.catalog_id)}">逐条决策这些平替 →</a></div>`; }
 
@@ -274,11 +324,12 @@ function render(j){
   else{
     h += reps.map((r,i)=>{
       const src = (r.sources||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
+      const cmd = installCommand(r);
       return `<div class="card rep">
         <div class="flow"><span class="a">${esc(r.from)}</span><span class="arw">→</span>
           <span class="b">${esc(r.name)}</span> <span class="chip ${esc(r.license)}">${LIC[r.license]||r.license}</span>${r.stale==='stale'?'<span class="chip warn">需复核</span>':''}</div>
         <div class="why">${esc(r.why)} <span class="src">${src}</span></div>
-        <div class="repbtns">${r.playbook?`<button class="guidebtn" data-gi="${i}">查看迁移指导</button>`:""}${r.brew?`<button class="copy" data-cmd="brew install --cask ${esc(r.brew)}">复制安装命令</button>`:""}</div>
+        <div class="repbtns">${r.playbook?`<button class="guidebtn" data-gi="${i}">查看迁移指导</button>`:""}${cmd?`<button class="copy" data-cmd="${esc(cmd)}">复制安装命令</button>`:""}</div>
       </div>`;
     }).join("");
   }
@@ -294,12 +345,13 @@ function render(j){
       h += `<div class="cat-h">${esc(cat)}</div><div class="grid">`;
       h += groups[cat].map(a=>{
         const src = (a.sources||[]).slice(0,1).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
+        const cmd = installCommand(a);
         return `<div class="item">
           <div class="top"><span class="nm">${esc(a.name)}</span>
             <span class="chip ${esc(a.license)}">${LIC[a.license]||a.license}</span>
             <span class="role">${esc(a.role)}</span></div>
           <div class="wy">${esc(a.why)} ${src}</div>
-          <div class="foot">${a.brew?`<button class="copy" data-cmd="brew install --cask ${esc(a.brew)}">复制安装命令</button>`:""}</div>
+          <div class="foot">${cmd?`<button class="copy" data-cmd="${esc(cmd)}">复制安装命令</button>`:""}</div>
         </div>`;
       }).join("");
       h += `</div>`;

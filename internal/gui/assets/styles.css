@@ -457,8 +457,20 @@ html, body {
    scrollbar-gutter: stable 保证内容宽度不因滚动条变化而抖动。 */
 * {
   scrollbar-gutter: stable;
-  scrollbar-width: thin;                             /* Firefox 回退 */
-  scrollbar-color: rgba(28, 27, 23, 0.24) transparent;
+}
+
+/* 注意：这里**不能**写 scrollbar-width / scrollbar-color。
+   它们是标准属性，Chromium 一旦看到就会把 ::-webkit-scrollbar 整组规则忽略掉，
+   自绘滚动条与「滚动时才出现」全部失效——类名加对了、样式一点不生效，很难查。
+   非 WebKit 浏览器用 @supports 兜底。 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(28, 27, 23, 0.24) transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    * { scrollbar-color: rgba(236, 231, 220, 0.24) transparent; }
+  }
 }
 
 ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -479,7 +491,6 @@ html, body {
 .scrolling::-webkit-scrollbar-thumb:active { background-color: rgba(28, 27, 23, 0.52); }
 
 @media (prefers-color-scheme: dark) {
-  * { scrollbar-color: rgba(236, 231, 220, 0.24) transparent; }
   .scrolling::-webkit-scrollbar-thumb { background-color: rgba(236, 231, 220, 0.26); }
   .scrolling::-webkit-scrollbar-thumb:hover { background-color: rgba(236, 231, 220, 0.4); }
 }

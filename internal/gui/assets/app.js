@@ -158,7 +158,7 @@ function render() {
     head.className = "section-head";
     const title = document.createElement("span");
     title.className = "section-title";
-    title.textContent = cat;
+    title.textContent = categoryLabel(cat);
     const count = document.createElement("span");
     count.className = "section-count";
     count.textContent = items.length + " 项";
@@ -295,7 +295,7 @@ async function loadDetail(wrap, detail, p) {
       return;
     }
     detail.className = "detail";
-
+    detail.textContent = "";
     const meta = document.createElement("div");
     meta.className = "detail-meta";
     // winget 对商店包会把版本写成 "Unknown"；这种情况下不显示比显示占位词好。
@@ -406,8 +406,10 @@ function updateStats() {
 
 function updateActions() {
   const n = state.selected.size;
-  $("install").disabled = state.running || n === 0;
-  $("uninstall").disabled = state.running || n === 0;
+  // 不再用 disabled 挡空选：禁用状态下点击事件不触发，用户点了没反应，
+  // 而代码里本来准备了「先勾选要安装的软件」的提示，等于白写。
+  $("install").disabled = state.running;
+  $("uninstall").disabled = state.running;
 }
 
 function syncSelectAll(filtered) {
@@ -462,7 +464,9 @@ $("checkUpdates").addEventListener("click", async () => {
     if (list.length === 0) {
       toast("所有已装软件均为最新");
     } else {
-      toast(`${list.length} 个软件有更新：${list.slice(0, 6).join("、")}${list.length > 6 ? "…" : ""}`);
+      // 列软件名而不是包 ID：winget 的 ID（7zip.7zip、DenoLand.Deno）用户读不懂。
+      const names = list.slice(0, 6).map(displayNameOf);
+      toast(`${list.length} 个软件有更新：${names.join("、")}${list.length > 6 ? "…" : ""}`);
     }
   } catch (e) {
     toast("检查更新出错：" + errText(e));
@@ -500,7 +504,9 @@ function askConfirm(opts) {
     ok.textContent = opts.ok || "确认";
     ok.className = "btn " + (opts.danger ? "danger" : "primary");
     $("confirm").hidden = false;
-    ok.focus();
+    // 危险操作（卸载）默认焦点给「取消」：弹层刚出现时手一抖按到 Enter，
+    // 不该卸载任何东西。安装这类非破坏性操作仍然默认聚焦确认键。
+    (opts.danger ? $("cfCancel") : ok).focus();
   });
 }
 
@@ -569,8 +575,32 @@ async function fetchPlan(action, ids) {
 // 计划里前 N 项直接列出，其余折叠成一句，避免弹层被长清单撑破。
 const CF_MAX_ITEMS = 8;
 
+/* 清单里的分类名是英文（Dev / Tools / Design…），界面是中文的。
+   这里做一层映射；没收录的分类原样显示，不做猜测。 */
+const CATEGORY_ZH = {
+  dev: "开发", tools: "工具", design: "设计", social: "社交",
+  knowledge: "知识", ai: "AI", game: "游戏", media: "媒体",
+  office: "办公", security: "安全", network: "网络", writing: "写作",
+};
+
+function categoryLabel(cat) {
+  const key = String(cat || "").trim().toLowerCase();
+  return CATEGORY_ZH[key] || cat;
+}
+
+function displayNameOf(id) {
+  const hit = state.packages.find((p) => p.id === id);
+  if (hit && hit.name) return hit.name;
+  // 清单外的包（「检查更新」会列出机器上所有可升级项）：至少把发布者前缀去掉、
+  // 驼峰拆开，不要把 calibre.calibre 这种原始 ID 直接甩给用户。
+  const segs = String(id).split(/[.\/]/).filter(Boolean);
+  const last = segs.length ? segs[segs.length - 1] : String(id);
+  const pretty = last.replace(/[-_]/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  return pretty || String(id);
+}
+
 function planItems(plan, action, extraTail) {
-  const rows = plan.items.filter((i) => i.action === action).map((i) => i.id);
+  const rows = plan.items.filter((i) => i.action === action).map((i) => displayNameOf(i.id));
   const shown = rows.slice(0, CF_MAX_ITEMS);
   if (rows.length > CF_MAX_ITEMS) shown.push(`…其余 ${rows.length - CF_MAX_ITEMS} 个`);
   if (extraTail) shown.push(extraTail);
@@ -619,7 +649,9 @@ $("uninstall").addEventListener("click", async () => {
   }
   const ok = await askConfirm({
     title: `卸载 ${plan.toDo} 个软件`,
-    sub: plan.skipped ? `另有 ${plan.skipped} 个未安装，将跳过` : "卸载不能撤销",
+    sub: plan.skipped
+      ? `另有 ${plan.skipped} 个未安装，将跳过 · 卸载不能撤销`
+      : "卸载不能撤销",
     body: "会调用系统卸载程序；个人文件与配置默认保留。确认要卸载这些软件：",
     ok: "确认卸载",
     danger: true,
@@ -664,7 +696,8 @@ function run(action, ids) {
     if (!items.has(id)) {
       const li = document.createElement("li");
       li.innerHTML = `<span class="led"></span><span class="pid"></span><span class="err"></span>`;
-      li.querySelector(".pid").textContent = id;
+      // 进度行同样显示软件名：商店包（如 9NBLGGH4R32NV）的裸 ID 用户读不懂。
+      li.querySelector(".pid").textContent = displayNameOf(id);
       progList.appendChild(li);
       items.set(id, li);
     }
