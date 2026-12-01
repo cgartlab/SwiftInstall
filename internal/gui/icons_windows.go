@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"unsafe"
@@ -30,7 +31,8 @@ import (
 // iconMapOnce / iconMap 把「规范化显示名」映射到图标文件路径，只建一次。
 var (
 	iconMapOnce sync.Once
-	iconMap     map[string]string
+	iconMap     map[string]iconRef
+	installDirs map[string]string
 )
 
 // installedIconFile 是本机提取图标的缓存文件名（与 icons.go 共用缓存目录）。
@@ -76,35 +78,37 @@ func normalizeIconName(s string) string {
 	return b.String()
 }
 
-// displayIconPath 把 DisplayIcon 的值（可能是 `"C:\a\b.exe",0`）变成真实文件路径。
-func displayIconPath(v string) string {
+// displayIconPath 把 DisplayIcon 的值（可能是 `"C:\a\b.exe",-1`）拆成
+// 文件路径 + 资源索引。索引很重要：PowerToys 这类程序的图标不在文件默认位置上，
+// 按默认图标取会得到一个纯黑方块。
+func displayIconPath(v string) (string, int) {
 	v = strings.TrimSpace(v)
 	v = strings.Trim(v, `"`)
 	if v == "" {
-		return ""
+		return "", 0
 	}
+	index := 0
 	if i := strings.LastIndex(v, ","); i > 0 {
-		digits := true
-		for _, r := range v[i+1:] {
-			if r < '0' || r > '9' {
-				digits = false
-				break
-			}
-		}
-		if digits {
+		n, err := strconv.Atoi(strings.TrimSpace(v[i+1:]))
+		if err == nil {
+			index = n
 			v = v[:i]
 		}
 	}
 	v = strings.Trim(v, `"`)
 	if fi, err := os.Stat(v); err != nil || fi.IsDir() {
-		return ""
+		return "", 0
 	}
-	return v
+	if index < 0 {
+		index = 0
+	}
+	return v, index
 }
 
 // buildIconMap 扫卸载表，建立「规范化显示名 → 图标文件」。
 func buildIconMap() {
-	iconMap = map[string]string{}
+	iconMap = map[string]iconRef{}
+	installDirs = map[string]string{}
 	roots := []struct {
 		key  registry.Key
 		path string
@@ -129,19 +133,30 @@ func buildIconMap() {
 				continue
 			}
 			display, _, _ := sub.GetStringValue("DisplayName")
+			loc, _, _ := sub.GetStringValue("InstallLocation")
 			icon, _, _ := sub.GetStringValue("DisplayIcon")
 			_ = sub.Close()
-			if display == "" || icon == "" {
+			key := normalizeIconName(display)
+			// 安装目录与图标分开记：有的程序有 InstallLocation 却没有 DisplayIcon
+			// （PowerToys 的 "PowerToys (Preview)" 项就是），这时目录仍然有用。
+			if key != "" && loc != "" {
+				if _, exists := installDirs[key]; !exists {
+					if fi, err := os.Stat(loc); err == nil && fi.IsDir() {
+						installDirs[key] = loc
+					}
+				}
+			}
+			if display == "" || icon == "" || key == "" {
 				continue
 			}
-			path := displayIconPath(icon)
-			key := normalizeIconName(display)
-			if path == "" || key == "" {
+			path, index := displayIconPath(icon)
+			if path == "" {
 				continue
 			}
 			if _, exists := iconMap[key]; !exists {
-				iconMap[key] = path
+				iconMap[key] = iconRef{path: path, index: index}
 			}
+
 		}
 	}
 }
@@ -167,29 +182,53 @@ func iconCandidates(id string) []string {
 	return out
 }
 
-// installedIconPaths 给出这个软件在本机可能的图标文件，按可信度排序。
+// installedIconPaths 给出这个软件在本机可能的图标来源，按可信度排序。
 //
 // 返回多个而不是一个：某个 DisplayIcon 存在但取不出图标时，还要能试下一个，
 // 否则一次失败就白白回退到字母块。
-func installedIconPaths(id string) []string {
+func installedIconPaths(id string) []iconRef {
 	iconMapOnce.Do(buildIconMap)
 	if len(iconMap) == 0 {
 		return nil
 	}
 	seen := map[string]bool{}
-	var out []string
-	push := func(p string) {
-		if p == "" || seen[p] {
+	var out []iconRef
+	push := func(r iconRef) {
+		k := r.path + "#" + strconv.Itoa(r.index)
+		if r.path == "" || seen[k] {
 			return
 		}
-		seen[p] = true
-		out = append(out, p)
+		seen[k] = true
+		out = append(out, r)
+	}
+	// 1) 开始菜单快捷方式优先：它指向真正的程序 exe。
+	//    卸载表的 DisplayIcon 有时指向安装包（PowerToys 就是），取到的是安装器图标。
+	for _, p := range startMenuIconPaths(id) {
+		push(iconRef{path: p})
 	}
 	cands := iconCandidates(id)
+	// 2) 安装目录里的同名 exe。
+	//    卸载表的 DisplayIcon 有时指向安装包（PowerToys 就是），取到的是安装器图标
+	//    甚至是空白；真正的程序在 InstallLocation 下。
+	for _, c := range cands {
+		n := normalizeIconName(c)
+		if len(n) < 3 {
+			continue
+		}
+		for key, dir := range installDirs {
+			if !strings.Contains(key, n) {
+				continue
+			}
+			for _, exe := range exesIn(dir, n) {
+				push(iconRef{path: exe})
+			}
+		}
+	}
+	// 3) 卸载表里登记的图标文件。
 	for _, c := range cands {
 		if n := normalizeIconName(c); n != "" {
-			if p, ok := iconMap[n]; ok {
-				push(p)
+			if r, ok := iconMap[n]; ok {
+				push(r)
 			}
 		}
 	}
@@ -198,15 +237,11 @@ func installedIconPaths(id string) []string {
 		if len(n) < 3 {
 			continue
 		}
-		for name, p := range iconMap {
+		for name, r := range iconMap {
 			if len(name) >= 3 && (strings.Contains(name, n) || strings.Contains(n, name)) {
-				push(p)
+				push(r)
 			}
 		}
-	}
-	// 卸载表里没有的，再去开始菜单找同名快捷方式。
-	for _, p := range startMenuIconPaths(id) {
-		push(p)
 	}
 	return out
 }
@@ -215,14 +250,15 @@ func installedIconPaths(id string) []string {
 
 // shell32GetFileInfo：SHGetFileInfoW 属于 shell32，不在 user32。
 var (
-	shell32GetFileInfo  = loadProc("shell32.dll", "SHGetFileInfoW")
-	user32GetIconInfo   = loadProc("user32.dll", "GetIconInfo")
-	user32DestroyIcon   = loadProc("user32.dll", "DestroyIcon")
-	gdi32GetObject      = loadProc("gdi32.dll", "GetObjectW")
-	gdi32GetDIBits      = loadProc("gdi32.dll", "GetDIBits")
-	gdi32CreateCompatDC = loadProc("gdi32.dll", "CreateCompatibleDC")
-	gdi32DeleteDC       = loadProc("gdi32.dll", "DeleteDC")
-	gdi32DeleteObject   = loadProc("gdi32.dll", "DeleteObject")
+	shell32GetFileInfo   = loadProc("shell32.dll", "SHGetFileInfoW")
+	shell32ExtractIconEx = loadProc("shell32.dll", "ExtractIconExW")
+	user32GetIconInfo    = loadProc("user32.dll", "GetIconInfo")
+	user32DestroyIcon    = loadProc("user32.dll", "DestroyIcon")
+	gdi32GetObject       = loadProc("gdi32.dll", "GetObjectW")
+	gdi32GetDIBits       = loadProc("gdi32.dll", "GetDIBits")
+	gdi32CreateCompatDC  = loadProc("gdi32.dll", "CreateCompatibleDC")
+	gdi32DeleteDC        = loadProc("gdi32.dll", "DeleteDC")
+	gdi32DeleteObject    = loadProc("gdi32.dll", "DeleteObject")
 )
 
 // loadProc 取系统 DLL 的导出函数，取不到返回 nil，调用方跳过。
@@ -235,6 +271,12 @@ func loadProc(dll, name string) *windows.LazyProc {
 		return nil
 	}
 	return p
+}
+
+// iconRef 是一个图标来源：文件 + 资源索引。
+type iconRef struct {
+	path  string
+	index int
 }
 
 type shFileInfo struct {
@@ -281,8 +323,54 @@ const (
 	dibRGBColors   = 0
 )
 
-// extractIconPNG 取文件在资源管理器里显示的图标，转成 PNG。
-func extractIconPNG(path string) ([]byte, error) {
+// extractIconPNG 提取图标；纯黑结果视为失败（宁可回退字母块，也不显示黑方块）。
+func extractIconPNG(ref iconRef) ([]byte, error) {
+	if data, err := extractViaIndex(ref); err == nil && !blankIcon(data) {
+		return data, nil
+	}
+	data, err := extractViaShell(ref.path)
+	if err != nil {
+		return nil, err
+	}
+	if blankIcon(data) {
+		return nil, os.ErrNotExist
+	}
+	return data, nil
+}
+
+// extractViaIndex 用 ExtractIconExW 按资源索引取图标。
+func extractViaIndex(ref iconRef) ([]byte, error) {
+	if shell32ExtractIconEx == nil {
+		return nil, os.ErrNotExist
+	}
+	p, err := windows.UTF16PtrFromString(ref.path)
+	if err != nil {
+		return nil, err
+	}
+	var large, small uintptr
+	n, _, _ := shell32ExtractIconEx.Call(uintptr(unsafe.Pointer(p)), uintptr(ref.index),
+		uintptr(unsafe.Pointer(&large)), uintptr(unsafe.Pointer(&small)), 1)
+	if large != 0 {
+		defer user32DestroyIcon.Call(large)
+	}
+	if small != 0 {
+		defer user32DestroyIcon.Call(small)
+	}
+	if n == 0 {
+		return nil, os.ErrNotExist
+	}
+	h := large
+	if h == 0 {
+		h = small
+	}
+	if h == 0 {
+		return nil, os.ErrNotExist
+	}
+	return hiconPNG(h)
+}
+
+// extractViaShell 取文件在资源管理器里显示的图标。
+func extractViaShell(path string) ([]byte, error) {
 	if shell32GetFileInfo == nil || user32GetIconInfo == nil || gdi32GetDIBits == nil {
 		return nil, os.ErrNotExist
 	}
@@ -293,7 +381,6 @@ func extractIconPNG(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-
 	var info shFileInfo
 	r, _, _ := shell32GetFileInfo.Call(uintptr(unsafe.Pointer(name)), 0,
 		uintptr(unsafe.Pointer(&info)), unsafe.Sizeof(info), shgfiIcon|shgfiLargeIcon)
@@ -301,9 +388,16 @@ func extractIconPNG(path string) ([]byte, error) {
 		return nil, os.ErrNotExist
 	}
 	defer user32DestroyIcon.Call(info.hIcon)
+	return hiconPNG(info.hIcon)
+}
 
+// hiconPNG 把 HICON 转成 PNG 字节。
+func hiconPNG(hIcon uintptr) ([]byte, error) {
+	if hIcon == 0 || user32GetIconInfo == nil || gdi32GetDIBits == nil {
+		return nil, os.ErrNotExist
+	}
 	var ii iconInfo
-	if ok, _, _ := user32GetIconInfo.Call(info.hIcon, uintptr(unsafe.Pointer(&ii))); ok == 0 {
+	if ok, _, _ := user32GetIconInfo.Call(hIcon, uintptr(unsafe.Pointer(&ii))); ok == 0 {
 		return nil, os.ErrNotExist
 	}
 	if ii.hbmColor != 0 {
@@ -315,7 +409,6 @@ func extractIconPNG(path string) ([]byte, error) {
 	if ii.hbmColor == 0 {
 		return nil, os.ErrNotExist
 	}
-
 	var bm gdiBitmap
 	if r, _, _ := gdi32GetObject.Call(ii.hbmColor, unsafe.Sizeof(bm), uintptr(unsafe.Pointer(&bm))); r == 0 {
 		return nil, os.ErrNotExist
@@ -420,6 +513,66 @@ func startMenuIconPaths(id string) []string {
 			}
 			return nil
 		})
+	}
+	return out
+}
+
+// blankIcon 判断提取结果是不是一整块纯色（典型的「取错了资源」）。
+// 宁可回退字母块，也不要在列表里显示一个黑方块。
+func blankIcon(data []byte) bool {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return true
+	}
+	b := img.Bounds()
+	if b.Dx() == 0 || b.Dy() == 0 {
+		return true
+	}
+	var colored int
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if a > 0x8000 && (r > 0x0800 || g > 0x0800 || bl > 0x0800) {
+				colored++
+			}
+		}
+	}
+	return colored < 8
+}
+
+// exesIn 在安装目录里找名字像这个软件的可执行文件（最多两层，避免全盘扫描）。
+//
+// 名字完全等于候选的排前面：PowerToys 目录里有一堆 PowerToys.XXX.exe 辅助程序，
+// 真正的 PowerToys.exe 排在后面，先取到的辅助程序图标往往是空白的。
+func exesIn(dir, want string) []string {
+	var exact, fuzzy []string
+	sep := string(os.PathSeparator)
+	_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		rel, _ := filepath.Rel(dir, path)
+		if rel != "." && len(strings.Split(rel, sep)) > 2 {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() || !strings.EqualFold(filepath.Ext(path), ".exe") {
+			return nil
+		}
+		base := normalizeIconName(strings.TrimSuffix(filepath.Base(path), ".exe"))
+		switch {
+		case base == want:
+			exact = append(exact, path)
+		case strings.Contains(base, want) || strings.Contains(want, base):
+			fuzzy = append(fuzzy, path)
+		}
+		return nil
+	})
+	out := append(exact, fuzzy...)
+	if len(out) > 8 {
+		out = out[:8]
 	}
 	return out
 }
