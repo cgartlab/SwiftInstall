@@ -1037,6 +1037,20 @@ $("search").addEventListener("input", (e) => {
   repoState.timer = setTimeout(() => runRepoSearch(q), 350);
 });
 
+// 「也搜 npm / GitHub」：默认关闭。winget 一次搜索本身就要 5-13 秒，
+// 三路加起来更久；而用户绝大多数时候要找的是能装到这台机器上的 Windows 软件。
+const searchAllChk = $("searchAllSources");
+const searchAllOn = () => !!(searchAllChk && searchAllChk.checked);
+if (searchAllChk) {
+  const saved = localStorage.getItem("sis.searchAllSources");
+  searchAllChk.checked = saved === "1";
+  searchAllChk.addEventListener("change", () => {
+    localStorage.setItem("sis.searchAllSources", searchAllChk.checked ? "1" : "0");
+    const q = state.query.trim();
+    if (q) runRepoSearch(q);
+  });
+}
+
 async function runRepoSearch(q) {
   const my = ++repoState.req;
   if (repoState.abort) repoState.abort.abort();
@@ -1059,7 +1073,8 @@ async function runRepoSearch(q) {
     if (head && head.contains(cancelBtn)) head.firstChild.textContent = `搜索仓库中… ${t} 秒`;
   }, 200);
   try {
-    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then((r) => r.json());
+    const srcParam = searchAllOn() ? "&sources=all" : "";
+    const r = await fetch(`/api/search?q=${encodeURIComponent(q)}${srcParam}`, { signal: ctl.signal }).then((r) => r.json());
     if (my !== repoState.req) return;
     if (r.error) { el.innerHTML = `<div class="repo-head">搜索失败：${r.error}</div>`; return; }
     const hits = r.hits || [];
@@ -1113,14 +1128,35 @@ async function runRepoSearch(q) {
         add.disabled = true;
       } else {
         add.textContent = "添加";
-        add.addEventListener("click", () => {
-          state.packages.push({
+        add.addEventListener("click", async () => {
+          // 真正写进清单文件：以前只 push 到内存数组，关掉窗口就没了。
+          const pkg = {
             id: h.name,
             source: h.source,
             kind: h.source === "brew" ? (h.kind || "") : "",
             category: sourceCategory(h.source),
             optional: false,
-          });
+          };
+          add.disabled = true;
+          let res = { ok: false };
+          try {
+            res = await fetch("/api/manifest/add", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(pkg),
+            }).then((r) => r.json());
+          } catch (e) {
+            toast("加入清单失败：" + errText(e));
+            add.disabled = false;
+            return;
+          }
+          if (!res.ok) {
+            toast(res.error || "加入清单失败");
+            if (res.hint) toast(res.hint);
+            add.disabled = false;
+            return;
+          }
+          if (!res.already) state.packages.push(pkg);
           add.classList.add("added");
           add.textContent = "已添加";
           add.disabled = true;

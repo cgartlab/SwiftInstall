@@ -114,6 +114,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/info", s.handleInfo)
 	mux.HandleFunc("/api/outdated", s.handleOutdated)
 	mux.HandleFunc("/api/icon", s.handleIcon)
+	mux.HandleFunc("/api/manifest/add", s.handleManifestAdd)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/health", s.handleHealth)
 	mux.HandleFunc("/api/explain", s.handleExplain)
@@ -830,35 +831,73 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"hits": []any{}})
 		return
 	}
+	// winget 自己一次搜索就要 5-13 秒（冷启动更久）。同一个词在 5 分钟内重复搜
+	// 很常见（改一个字再搜、切页面再回来），缓存能省掉绝大部分等待。
+	if cached, ok := searchCache.get(q + "|" + r.URL.Query().Get("sources")); ok {
+		writeJSON(w, http.StatusOK, cached)
+		return
+	}
+
+	// sources：默认只查主后端（Windows 上是 winget）。
+	//
+	// 三路并发是早就有的，慢在 winget 自己就要 5-6 秒、还要等 npm / GitHub——
+	// 而用户绝大多数时候要找的是能装到这台机器上的 Windows 软件。
+	// sources=all 才问全部；也可以显式列 `winget,npm`。
+	want := map[string]bool{}
+	if raw := strings.TrimSpace(r.URL.Query().Get("sources")); raw != "" && raw != "all" {
+		for _, name := range strings.Split(raw, ",") {
+			if name = strings.TrimSpace(name); name != "" {
+				want[name] = true
+			}
+		}
+	}
+	all := strings.TrimSpace(r.URL.Query().Get("sources")) == "all"
 
 	type srcBackend struct {
-		name string
-		be   backend.Backend
+		name   string
+		be     backend.Backend
+		isMain bool
 	}
-	candidates := []srcBackend{{"brew", s.opts.Backend}}
+	// 主后端只放一次：以前写成 brew + winget 两条指向同一后端，默认路径会查两遍。
+	candidates := []srcBackend{{name: s.opts.Backend.Name(), be: s.opts.Backend, isMain: true}}
 	for name, be := range s.extra {
-		candidates = append(candidates, srcBackend{name, be})
+		candidates = append(candidates, srcBackend{name: name, be: be})
 	}
 
 	var mu sync.Mutex
 	var allHits []backend.SearchHit
 	var wg sync.WaitGroup
+	mainName := s.opts.Backend.Name()
 	for _, c := range candidates {
+		name := c.name
+		if c.isMain {
+			name = mainName
+		}
+		// 默认只查主后端；显式要了别的才加进来。
+		if !all {
+			if len(want) == 0 {
+				if !c.isMain {
+					continue
+				}
+			} else if !want[name] {
+				continue
+			}
+		}
 		searcher, ok := c.be.(backend.Searcher)
 		if !ok {
 			continue
 		}
 		wg.Add(1)
-		go func(name string, be backend.Backend) {
+		go func(name string, be backend.Backend, sr backend.Searcher) {
 			defer wg.Done()
-			hits, err := searcher.Search(r.Context(), q)
+			hits, err := sr.Search(r.Context(), q)
 			if err != nil || len(hits) == 0 {
 				return
 			}
 			mu.Lock()
 			allHits = append(allHits, hits...)
 			mu.Unlock()
-		}(c.name, c.be)
+		}(name, c.be, searcher)
 	}
 	wg.Wait()
 
@@ -896,11 +935,53 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		inManifest[p.ID] = true
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	payload := map[string]any{
 		"hits":       allHits,
 		"installed":  installed,
 		"inManifest": inManifest,
-	})
+	}
+	searchCache.put(q+"|"+r.URL.Query().Get("sources"), payload)
+	writeJSON(w, http.StatusOK, payload)
+}
+
+// searchTTL 是搜索结果的缓存时长。
+//
+// winget 一次搜索要 5-13 秒，而用户经常「改一个字再搜」「切走再回来」。
+// 缓存只作用于进程内，关闭窗口即失效，不会让用户看到过期数据。
+const searchTTL = 5 * time.Minute
+
+type searchCacheEntry struct {
+	at   time.Time
+	data map[string]any
+}
+
+type searchCacheStore struct {
+	mu sync.Mutex
+	m  map[string]searchCacheEntry
+}
+
+var searchCache = &searchCacheStore{m: map[string]searchCacheEntry{}}
+
+func (c *searchCacheStore) get(key string) (map[string]any, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.m[key]
+	if !ok || time.Since(e.at) > searchTTL {
+		delete(c.m, key)
+		return nil, false
+	}
+	return e.data, true
+}
+
+func (c *searchCacheStore) put(key string, data map[string]any) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.m) > 64 {
+		for k := range c.m {
+			delete(c.m, k)
+		}
+	}
+	c.m[key] = searchCacheEntry{at: time.Now(), data: data}
 }
 
 // capPerSource keeps at most n hits per source.

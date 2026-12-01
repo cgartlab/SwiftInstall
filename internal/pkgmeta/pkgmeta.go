@@ -108,6 +108,13 @@ func DeriveName(id string) string {
 	for len(segs) > 1 && isAllDigits(segs[len(segs)-1]) {
 		segs = segs[:len(segs)-1]
 	}
+	// 末段是渠道限定词时（OpenJS.NodeJS.LTS → 叫 "LTS" 没有意义），
+	// 用上一段当主名，把限定词附在后面：NodeJS LTS。
+	qualifier := ""
+	if len(segs) > 1 && editions[strings.ToLower(segs[len(segs)-1])] && !editions[strings.ToLower(segs[len(segs)-2])] {
+		qualifier = segs[len(segs)-1]
+		segs = segs[:len(segs)-1]
+	}
 	name := segs[len(segs)-1]
 	name = strings.ReplaceAll(name, "-", " ")
 	name = strings.ReplaceAll(name, "_", " ")
@@ -116,7 +123,18 @@ func DeriveName(id string) string {
 	if name == "" {
 		return id
 	}
+	if qualifier != "" {
+		name += " " + splitCamel(qualifier)
+	}
 	return name
+}
+
+// editions 是发行渠道限定词：单独当地名没有意义，要附在软件名后面。
+var editions = map[string]bool{
+	"lts": true, "stable": true, "beta": true, "preview": true, "nightly": true,
+	"full": true, "portable": true, "community": true, "pro": true, "professional": true,
+	"plus": true, "insiders": true, "canary": true, "x64": true, "x86": true, "arm64": true,
+	"cli": true, "gui": true, "desktop": true,
 }
 
 // isAllDigits 判断一段是否全是数字。
