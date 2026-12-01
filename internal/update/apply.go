@@ -51,7 +51,7 @@ func Apply(ctx context.Context, opts Options, res *Result) (*Report, error) {
 
 	dir := opts.downloadDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, fmt.Errorf("升级失败：无法创建下载目录 %s（%v）", dir, err)
+		return nil, fmt.Errorf("升级失败：无法创建下载目录 %s（%s）", dir, permHint(err))
 	}
 
 	client, err := newHTTPClient(opts.Proxy)

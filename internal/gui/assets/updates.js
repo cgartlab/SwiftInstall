@@ -11,6 +11,8 @@
   let entries = [];
 
   async function openUpdates() {
+    const appUpd = $u("checkAppUpdate");
+    if (appUpd) appUpd.addEventListener("click", checkAppUpdate);
     const btn = $u("checkUpdates");
     const orig = btn ? btn.innerHTML : "";
     if (btn) {
@@ -222,6 +224,49 @@
       $u("updClose").disabled = false;
       $u("updSub").textContent = "更新中断：连接已断开";
     };
+  }
+
+  // 检查程序自身的更新：与「检查更新」（装软件的版本）是两件事，
+  // 分开命名，避免用户以为是在检查已装软件的更新。
+  async function checkAppUpdate() {
+    const btn = $u("checkAppUpdate");
+    const orig = btn ? btn.textContent : "";
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "检查中…";
+    }
+    try {
+      const res = await fetch("/api/update-check").then((r) => r.json());
+      if (res.error) {
+        toast("检查失败：" + res.error);
+        return;
+      }
+      if (!res.hasUpdate) {
+        toast(`已是最新版本（${res.current}）。`);
+        return;
+      }
+      const ok = await askConfirm({
+        title: `发现新版本 ${res.latest}`,
+        sub: `当前 ${res.current}`,
+        body: (res.notes ? res.notes + "\n\n" : "") + "下载并替换程序后需要重新打开 SwiftInstall。",
+        ok: "下载并更新",
+      });
+      if (!ok) return;
+      toast("正在下载更新…");
+      const apply = await fetch("/api/update/apply", { method: "POST" }).then((r) => r.json());
+      if (!apply.ok) {
+        toast((apply.error || "更新失败") + (apply.hint ? " " + apply.hint : ""));
+        return;
+      }
+      toast(`已更新到 ${apply.latest}，请重新打开 SwiftInstall。`);
+    } catch (e) {
+      toast("检查失败：" + (e && e.message ? e.message : e));
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
   }
 
   function bind() {

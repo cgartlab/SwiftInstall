@@ -11,12 +11,12 @@ import (
 
 func checkOpts(apiURL, current string) Options {
 	return Options{
-		CurrentVersion: current,
-		APIURL:         apiURL,
-		Timeout:        5 * time.Second,
+		CurrentVersion:  current,
+		APIURL:          apiURL,
+		Timeout:         5 * time.Second,
 		DownloadTimeout: 5 * time.Second,
-		GOOS:           "windows",
-		GOARCH:         "amd64",
+		GOOS:            "windows",
+		GOARCH:          "amd64",
 	}
 }
 
@@ -143,11 +143,11 @@ func TestCheckDoesNotClaimUpToDateWhenNetworkFails(t *testing.T) {
 
 func TestCheckHTTPErrors(t *testing.T) {
 	cases := []struct {
-		name       string
-		status     int
-		headers    map[string]string
-		body       string
-		wantInErr  string
+		name      string
+		status    int
+		headers   map[string]string
+		body      string
+		wantInErr string
 	}{
 		{"not found", http.StatusNotFound, nil, "", "404"},
 		{"server error", http.StatusInternalServerError, nil, "", "HTTP 500"},

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/cgartlab/SwiftInstall/internal/bootlog"
 	"github.com/cgartlab/SwiftInstall/internal/desktop"
+	"github.com/cgartlab/SwiftInstall/internal/update"
 	"os"
 	"strings"
 
@@ -15,6 +16,9 @@ import (
 func Execute(version, commit, date string) error {
 	bootlog.Mark("cli.Execute: build version")
 	logger.BuildVersion = version
+	// 自动更新要知道当前版本；顺手清掉上次升级留下的 .old-* / .new-* 文件。
+	update.SetCurrentVersion(version)
+	update.CleanupOldFiles("")
 	disableMousetrapIfDesktop()
 	rootCmd := newRootCmd(version, commit, date)
 	bootlog.Mark("cli.Execute: command tree built")
@@ -186,6 +190,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd.AddCommand(newListCmd())
 	cmd.AddCommand(newStatusCmd())
 	cmd.AddCommand(newVersionCmd(version, commit, date))
+	cmd.AddCommand(newUpdateCmd(version))
 
 	return cmd
 }

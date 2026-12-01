@@ -16,6 +16,15 @@ var (
 	removeFile = os.Remove
 )
 
+// permHint appends a plain-language hint when the failure is a permissions
+// problem: "Access is denied" alone does not tell someone what to do next.
+func permHint(err error) string {
+	if os.IsPermission(err) {
+		return err.Error() + "（可能需要管理员权限，或程序装在受保护的目录）"
+	}
+	return err.Error()
+}
+
 // replaceExecutable swaps newFile into target.
 //
 // Windows refuses to overwrite a running executable, but it does allow renaming
@@ -39,7 +48,7 @@ func replaceExecutable(target, newFile string) (oldPath string, err error) {
 	backup := backupPath(target)
 	if err := renameFile(target, backup); err != nil {
 		// Nothing has happened yet: the program is exactly where it was.
-		return "", fmt.Errorf("替换程序失败：无法把当前程序改名为 %s（%v）；程序未被改动，可继续使用", filepath.Base(backup), err)
+		return "", fmt.Errorf("替换程序失败：无法把当前程序改名为 %s（%s）；程序未被改动，可继续使用", filepath.Base(backup), permHint(err))
 	}
 
 	if err := renameFile(newFile, target); err != nil {
@@ -79,7 +88,7 @@ func stageFile(src, dst string, mode os.FileMode) error {
 
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
-		return fmt.Errorf("准备新版本文件失败：无法写入 %s（%v）", filepath.Base(dst), err)
+		return fmt.Errorf("准备新版本文件失败：无法写入 %s（%s）", filepath.Base(dst), permHint(err))
 	}
 	if _, err := io.Copy(out, in); err != nil {
 		_ = out.Close()

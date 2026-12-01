@@ -128,6 +128,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/preset", s.handlePreset)
 	mux.HandleFunc("/api/plan", s.handlePlan)
 	mux.HandleFunc("/api/run", s.handleRun)
+	registerUpdateRoutes(mux, s)
 	serve := func(name string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			b, err := fs.ReadFile(sub, name)

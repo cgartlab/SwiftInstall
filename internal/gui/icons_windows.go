@@ -3,7 +3,6 @@
 package gui
 
 import (
-	"log"
 	"bytes"
 	"image"
 	"image/png"
@@ -42,22 +41,6 @@ func installedIconFile(dir, id string) string {
 		return ""
 	}
 	return filepath.Join(dir, "inst-"+sanitizeFileName(id)+".png")
-}
-
-func sanitizeFileName(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
-			b.WriteRune(r)
-		default:
-			b.WriteRune('_')
-		}
-		if b.Len() >= 64 {
-			break
-		}
-	}
-	return b.String()
 }
 
 // normalizeIconName 只保留字母、数字与中日韩字符。
@@ -326,8 +309,6 @@ const (
 
 // extractIconPNG 提取图标；纯黑结果视为失败（宁可回退字母块，也不显示黑方块）。
 func extractIconPNG(ref iconRef) ([]byte, error) {
-	log.Printf("DEBUG procs: ex=%v shell=%v ico=%v dib=%v", shell32ExtractIconEx != nil, shell32GetFileInfo != nil, user32GetIconInfo != nil, gdi32GetDIBits != nil)
-	if d, e := extractViaIndex(ref); true { log.Printf("DEBUG index:%v", e); _ = d }
 	if data, err := extractViaIndex(ref); err == nil && !blankIcon(data) {
 		return data, nil
 	}
@@ -579,5 +560,3 @@ func exesIn(dir, want string) []string {
 	}
 	return out
 }
-
-

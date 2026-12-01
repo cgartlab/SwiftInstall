@@ -136,7 +136,10 @@ func shortVersion(v string) string {
 // proxy environment variables. Go does not read the Windows system proxy
 // setting from the registry, so a PAC/IE-configured proxy needs HTTPS_PROXY.
 func newHTTPClient(proxy string) (*http.Client, error) {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr := &http.Transport{}
+	if base, ok := http.DefaultTransport.(*http.Transport); ok {
+		tr = base.Clone()
+	}
 	if strings.TrimSpace(proxy) == "" {
 		tr.Proxy = http.ProxyFromEnvironment
 		return &http.Client{Transport: tr}, nil

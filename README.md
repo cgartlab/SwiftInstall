@@ -179,7 +179,7 @@ sis web        在浏览器中打开图形界面（本机回环地址）
 sis gui        图形界面（有桌面窗口则开窗口，否则开浏览器）
 sis tui        交互式终端界面（浏览清单、选择并安装）
 sis preset     保存 / 列出 / 切换 / 删除软件清单预设
-sis search     在当前后端的软件仓库中搜索（Windows winget 暂不支持）
+sis search     在软件仓库中搜索（winget / Homebrew）
 sis audit      体检已装软件：可核验评价 + 免费/开源平替建议（--toollist 选内置软件清单）
 sis guide      查看迁移指导（从软件换到免费/开源平替的步骤，只读）
 sis toollist    查看 / 导出软件清单（导出 YAML 分享，别人可 sis audit --catalog 加载）
@@ -191,6 +191,9 @@ sis list       查看清单中的软件
 sis status     检查各软件的安装状态
 sis residue    查找已卸载软件留下的目录（默认只报告，--purge 可删）
 sis logs       查看运行日志；--bundle 打包一份用于反馈
+sis shortcut    创建开始菜单与桌面快捷方式
+sis protocol   注册 sis:// 链接协议（网页一键导入清单）
+sis update     检查并升级 sis 自身（--check 只看不改）
 sis version    显示版本信息
 ```
 
