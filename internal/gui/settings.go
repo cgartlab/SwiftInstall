@@ -44,6 +44,7 @@ type Settings struct {
 	Theme            string    `json:"theme"` // auto | light | dark
 	Shortcuts        Shortcuts `json:"shortcuts"`
 	Behavior         Behavior  `json:"behavior"`
+	SelectedIds      []string  `json:"selectedIds"`
 	AutoCheckUpdate  bool      `json:"autoCheckUpdate"`
 	ConfirmBeforeRun bool      `json:"confirmBeforeRun"`
 }

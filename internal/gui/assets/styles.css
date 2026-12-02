@@ -9,7 +9,7 @@
   --panel-2: #EFEADE;
   --ink: #1C1B17;
   --muted: #6E6B60;
-  --faint: #9A9384;
+  --faint: #7C7468;
   --line: #DDD6C7;
   --line-2: #E8E2D5;
   --moss: #2F5D46;
@@ -35,7 +35,7 @@
     --panel-2: #242016;
     --ink: #ECE7DC;
     --muted: #A39B89;
-    --faint: #6F6858;
+    --faint: #8A8270;
     --line: #2E2A20;
     --line-2: #252118;
     --moss: #8FB89B;
@@ -55,7 +55,7 @@
   --panel-2: #242016;
   --ink: #ECE7DC;
   --muted: #A39B89;
-  --faint: #6F6858;
+  --faint: #8A8270;
   --line: #2E2A20;
   --line-2: #252118;
   --moss: #8FB89B;
@@ -76,7 +76,7 @@
   --panel-2: #EFEADE;
   --ink: #1C1B17;
   --muted: #6E6B60;
-  --faint: #9A9384;
+  --faint: #7C7468;
   --line: #DDD6C7;
   --line-2: #E8E2D5;
   --moss: #2F5D46;
@@ -636,3 +636,9 @@ html, body {
 .mini:hover:not(:disabled) { color: var(--ink); border-color: var(--muted); }
 .mini:disabled { opacity: .45; cursor: default; }
 .selectall span { font-variant-numeric: tabular-nums; }
+
+/* 确认弹层的软件详情行（版本/发布者/授权，异步补上） */
+.cf-meta {
+  margin-top: 8px; font-size: 11.5px; color: var(--faint, #7C7468);
+  line-height: 1.5; padding-top: 8px; border-top: 1px solid var(--line-2, #E8E2D5);
+}

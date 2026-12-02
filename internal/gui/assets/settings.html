@@ -526,7 +526,8 @@
     const btn = e.currentTarget;
     btn.disabled = true;
     const r = await fetch("/api/settings/clear-icons", { method: "POST" }).then((r) => r.json());
-    btn.textContent = r.ok ? `已清空 ${r.removed} 个` : "清空失败";
+    btn.textContent = r.ok ? "已清空 " + r.removed + " 个" : "清空失败";
+    if (r.ok) window.__iconCacheV = Date.now();
     setTimeout(() => { btn.disabled = false; btn.textContent = "清空"; }, 2000);
   });
 

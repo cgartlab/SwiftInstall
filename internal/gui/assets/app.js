@@ -162,6 +162,7 @@ async function loadStatus() {
     const r = await fetch("/api/status").then((r) => r.json());
     if (r.error) throw new Error(r.error);
     state.installed = r.installed || {};
+    loadSelection(); // 恢复上次勾选（异步，不阻塞首屏）
   } catch (e) {
     console.error("status:", e);
   }
@@ -492,6 +493,8 @@ function updateStats() {
   $("statInstalled").textContent = installed;
   $("statSelected").textContent = state.selected.size;
   $("selInfo").innerHTML = `已选 <b>${state.selected.size}</b>`;
+  // 每次选中变化后保存到服务端（best-effort）
+  saveSelection();
 }
 
 function updateActions() {
@@ -523,6 +526,31 @@ function syncSelectAll(filtered) {
 
 function syncSelectAllCurrent() {
   syncSelectAll(currentFiltered());
+}
+
+// 选中状态持久化到服务端（gui.json），刷新/重开后回到上次勾选。
+function saveSelection() {
+  try {
+    fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ selectedIds: [...state.selected] }),
+    });
+  } catch (_) { /* best-effort */ }
+}
+
+function loadSelection() {
+  try {
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((d) => {
+        if (!d || !d.settings || !d.settings.selectedIds) return;
+        d.settings.selectedIds.forEach((id) => state.selected.add(id));
+        updateStats();
+        render();
+      })
+      .catch(() => {});
+  } catch (_) { /* best-effort */ }
 }
 
 function currentFiltered() {
@@ -602,7 +630,35 @@ function askConfirm(opts) {
     // 危险操作（卸载）默认焦点给「取消」：弹层刚出现时手一抖按到 Enter，
     // 不该卸载任何东西。安装这类非破坏性操作仍然默认聚焦确认键。
     (opts.danger ? $("cfCancel") : ok).focus();
+    // 异步补详情（版本 / 发布者 / 授权）：不阻塞弹出，数据到了再加一行。
+    if (opts.infoIds && opts.infoIds.length) loadConfirmInfo(opts.infoIds);
   });
+}
+
+// loadConfirmInfo 异步拉取 /api/info，往确认弹层里补一行软件详情。
+// 不阻塞弹出：先让用户看到「要装什么」，细节到了补上。
+function loadConfirmInfo(ids) {
+  const body = $("cfBody");
+  const meta = document.createElement("div");
+  meta.className = "cf-meta";
+  meta.textContent = "正在获取软件详情…";
+  body.appendChild(meta);
+  fetch("/api/info?name=" + encodeURIComponent(ids[0]))
+    .then((r) => r.json())
+    .then((d) => {
+      if ($("confirm").hidden) return;
+      meta.remove();
+      const rows = [];
+      if (d.version) rows.push("版本 " + d.version);
+      if (d.publisher) rows.push("发布者 " + d.publisher);
+      if (d.license) rows.push("授权 " + d.license);
+      if (!rows.length) rows.push("暂时没有额外详情（不影响安装）");
+      const el = document.createElement("div");
+      el.className = "cf-meta";
+      el.textContent = rows.join(" · ");
+      body.appendChild(el);
+    })
+    .catch(() => { if (meta.parentNode) meta.remove(); });
 }
 
 function settleConfirm(value) {

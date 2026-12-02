@@ -328,6 +328,19 @@
     if (!ok) return;
 
     running = true;
+    let aborted = false;
+    // 「停止」：中断当前操作，已完成的不回滚。
+    const stopBtn = document.createElement("button");
+    stopBtn.className = "mini";
+    stopBtn.textContent = "停止";
+    stopBtn.title = "中断当前操作，已完成的不回滚";
+    stopBtn.style.cssText = "margin-left:8px;";
+    stopBtn.addEventListener("click", () => {
+      aborted = true;
+      stopBtn.disabled = true;
+      stopBtn.textContent = "已停止";
+    });
+    $u("updSub").appendChild(stopBtn);
     const prog = $u("updProgress");
     prog.hidden = false;
     prog.innerHTML = "";
@@ -346,6 +359,7 @@
     });
 
     es.addEventListener("progress", (ev) => {
+      if (aborted) { es.close(); return; }
       const d = JSON.parse(ev.data);
       $u("updSub").textContent = `正在更新… ${d.index} / ${total}`;
       const row = document.createElement("div");
@@ -365,6 +379,7 @@
       const d = JSON.parse(ev.data);
       es.close();
       running = false;
+      stopBtn.remove();
       $u("updRun").disabled = false;
       $u("updClose").disabled = false;
       const parts = [];
