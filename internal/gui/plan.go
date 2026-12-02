@@ -48,12 +48,7 @@ func (s *server) handlePlan(w http.ResponseWriter, r *http.Request) {
 	filtered := s.selectPackages(idList, sources)
 
 	// Same options as handleRun.
-	eng := engine.New(s.opts.Backend, engine.Options{
-		SkipExisting: action == "install" && s.opts.SkipExisting,
-		Proxy:        s.opts.Proxy,
-		RetryCount:   s.opts.RetryCount,
-		RetryDelay:   s.opts.RetryDelay,
-	})
+	eng := engine.New(s.opts.Backend, s.engineOptions(action))
 	plan, err := eng.BuildPlan(context.Background(), filtered, action)
 	if err != nil {
 		logger.Warn("生成计划失败", "action", action, "error", err)

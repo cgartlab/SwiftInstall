@@ -1,9 +1,11 @@
 package gui
 
 import (
+	"bytes"
 	"crypto/sha1"
 	"encoding/hex"
 	"fmt"
+	"image/png"
 	"io"
 	"log"
 	"net/http"
@@ -91,19 +93,18 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 
 	slugs := iconSlugs(id, name)
 	dir := iconCacheDir()
+
+	// 1) 磁盘缓存：命中直接返回，不发任何网络请求。
 	if dir != "" {
-		// 命中缓存直接返回，不发任何网络请求。
 		for _, slug := range slugs {
 			if path, mime, ok := iconFromCache(dir, slug); ok {
 				serveIconFile(w, path, mime)
 				return
 			}
-			if iconMissCached(dir, slug) {
-				continue
-			}
 		}
 	}
 
+	// 2) 开源图标库：按包 ID 推出的 slug 取图。
 	for _, slug := range slugs {
 		for _, src := range iconSources {
 			data, mime, err := fetchIcon(fmt.Sprintf(src.url, slug))
@@ -113,28 +114,36 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 			if dir != "" {
 				saveIcon(dir, slug, data, src.ext)
 			}
-			w.Header().Set("Content-Type", mime)
-			w.Header().Set("Cache-Control", "public, max-age=604800")
-			_, _ = w.Write(data)
+			serveIconBytes(w, data, mime)
 			return
 		}
 	}
-	// 图标库没有的（Windows 桌面软件、国产软件居多），从已安装的程序本身取：
-	// 图标就在它的 exe / ico 里，比任何图标库都准，也不需要联网。
-	if png, ok := installedIcon(id); ok {
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		_, _ = w.Write(png)
-		return
+
+	// 3) 本机已安装的程序自带图标——最准，也不需要联网。
+	//
+	// 但 Windows 有时只给得到单色低配版（黑方块）。这种情况先别急着用：
+	// 让 4) 的按名搜索试一次（那是彩色的官方样式图），库也找不到再退回它。
+	var lowQualityPNG []byte
+	if png, good, ok := installedIcon(id); ok {
+		if good {
+			serveIconBytes(w, png, "image/png")
+			return
+		}
+		lowQualityPNG = png
 	}
-	// 本机也取不到的（MSIX 应用、没有卸载表条目的软件），最后拿软件名去图标库搜。
-	// 搜到的结果按软件缓存，下一次直接走本地文件。
+
+	// 4) 拿软件名去图标库搜（覆盖 MSIX 应用、没有卸载表条目的软件）。
 	if data, mime, ok := searchIconByName(dir, id, name); ok {
-		w.Header().Set("Content-Type", mime)
-		w.Header().Set("Cache-Control", "public, max-age=604800")
-		_, _ = w.Write(data)
+		serveIconBytes(w, data, mime)
 		return
 	}
+
+	if lowQualityPNG != nil {
+		serveIconBytes(w, lowQualityPNG, "image/png")
+		return
+	}
+
+	// 5) 都没有：记下 miss（24 小时内不再重试），返回 1×1 占位图。
 	if dir != "" {
 		for _, slug := range slugs {
 			markIconMiss(dir, slug)
@@ -311,41 +320,85 @@ func serveIconMiss(w http.ResponseWriter) {
 //
 // 抽成独立函数是为了让缓存逻辑与「提取」解耦：提取走平台相关代码
 // （icons_windows.go），缓存与平台无关。
-func installedIcon(id string) ([]byte, bool) {
+//
+// 第二个返回值表示「图标质量」：本机提取偶尔只能拿到单色低配版（黑方块），
+// 调用方据此决定要不要先让图标库的搜索试一次。
+func installedIcon(id string) (data []byte, good bool, ok bool) {
 	dir := iconCacheDir()
 	if dir == "" {
-		return nil, false
+		return nil, false, false
 	}
 	file := installedIconFile(dir, id)
 	if file == "" {
-		return nil, false
+		return nil, false, false
 	}
 	if fi, err := os.Stat(file); err == nil && fi.Size() > 0 {
-		if data, err := os.ReadFile(file); err == nil {
-			return data, true
+		if cached, err := os.ReadFile(file); err == nil {
+			return cached, iconLooksGood(cached), true
 		}
 	}
-	// 逐个候选尝试：某个 DisplayIcon 取不出图标时还能试下一个。
-	for _, path := range installedIconPaths(id) {
-		data, err := extractIconPNG(path)
-		if err != nil || len(data) == 0 {
+	for _, ref := range installedIconPaths(id) {
+		png, err := extractIconPNG(ref)
+		if err != nil || len(png) == 0 {
 			continue
 		}
 		if err := os.MkdirAll(dir, 0o755); err == nil {
-			_ = os.WriteFile(file, data, 0o644)
+			_ = os.WriteFile(file, png, 0o644)
 		}
-		return data, true
+		return png, iconLooksGood(png), true
 	}
-	return nil, false
+	return nil, false, false
 }
+
+// serveIconBytes 统一设置图标响应头。
+func serveIconBytes(w http.ResponseWriter, data []byte, mime string) {
+	w.Header().Set("Content-Type", mime)
+	w.Header().Set("Cache-Control", "public, max-age=604800")
+	_, _ = w.Write(data)
+}
+
+// serveIconFile 把磁盘上已缓存的图标文件发出去。
 func serveIconFile(w http.ResponseWriter, path, mime string) {
 	f, err := os.Open(path)
 	if err != nil {
-		http.NotFound(w, nil)
+		serveIconMiss(w)
 		return
 	}
 	defer f.Close()
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("Cache-Control", "public, max-age=604800")
 	_, _ = io.Copy(w, f)
+}
+
+// iconLooksGood 粗略判断一张图标「像不像真的官方图标」。
+//
+// Windows 在拿不到 32 位图标时会回退到单色版本，提取出来就是一个黑方块。
+// 这类图只有一两种颜色——判定为低质量，让调用方优先去图标库找彩色的官方图。
+func iconLooksGood(data []byte) bool {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return true // 解不开就不下判断，按可用处理
+	}
+	b := img.Bounds()
+	if b.Dx() == 0 || b.Dy() == 0 {
+		return false
+	}
+	colors := map[uint32]bool{}
+	step := 1
+	if b.Dx() > 48 {
+		step = 2
+	}
+	for y := b.Min.Y; y < b.Max.Y; y += step {
+		for x := b.Min.X; x < b.Max.X; x += step {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if a < 0x2000 {
+				continue
+			}
+			colors[(r>>11)<<10|(g>>11)<<5|(bl>>11)] = true
+			if len(colors) > 8 {
+				return true
+			}
+		}
+	}
+	return len(colors) > 2
 }

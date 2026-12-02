@@ -45,6 +45,8 @@ type Options struct {
 	RetryCount   int
 	RetryDelay   int
 	SkipExisting bool
+	// Version 用于设置页的「关于」与更新检查。
+	Version string
 	// Addr is the listen address, e.g. "127.0.0.1:0" (loopback, ephemeral port)
 	// or "0.0.0.0:8080" (all interfaces, for LAN preview). Empty = loopback.
 	Addr string
@@ -115,6 +117,9 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/outdated", s.handleOutdated)
 	mux.HandleFunc("/api/icon", s.handleIcon)
 	mux.HandleFunc("/api/manifest/add", s.handleManifestAdd)
+	mux.HandleFunc("/api/settings", s.handleSettings)
+	mux.HandleFunc("/api/settings/reset", s.handleSettingsReset)
+	mux.HandleFunc("/api/settings/clear-icons", s.handleClearIconCache)
 	mux.HandleFunc("/api/audit", s.handleAudit)
 	mux.HandleFunc("/api/health", s.handleHealth)
 	mux.HandleFunc("/api/explain", s.handleExplain)
@@ -136,10 +141,15 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 				http.NotFound(w, r)
 				return
 			}
+			// 主题由服务端注入 <html data-theme>：等页面脚本再改会先亮后暗闪一下。
+			if theme := themeAttr(); theme != "" {
+				b = injectTheme(b, theme)
+			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, _ = w.Write(b)
 		}
 	}
+	mux.HandleFunc("/settings", serve("settings.html"))
 	mux.HandleFunc("/store", serve("store.html"))
 	mux.HandleFunc("/audit", serve("audit.html"))
 	mux.HandleFunc("/toollists", serve("toollists.html"))
@@ -1271,12 +1281,7 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	eng := engine.New(s.opts.Backend, engine.Options{
-		SkipExisting: action == "install" && s.opts.SkipExisting,
-		Proxy:        s.opts.Proxy,
-		RetryCount:   s.opts.RetryCount,
-		RetryDelay:   s.opts.RetryDelay,
-	})
+	eng := engine.New(s.opts.Backend, s.engineOptions(action))
 	eng.SetBackends(backend.ExtraBackends())
 	eng.OnProgress(func(index, total int, res engine.Result) {
 		sse(w, flusher, "progress", map[string]any{

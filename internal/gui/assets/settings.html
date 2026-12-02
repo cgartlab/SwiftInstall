@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>设置 · SwiftInstall</title>
+<link rel="icon" href="/favicon.ico" />
+<link rel="stylesheet" href="/styles.css" />
+<style>
+  .wrap { max-width: 860px; margin: 0 auto; padding: 30px 24px 80px; }
+  .kicker { font-size: 11.5px; letter-spacing: .16em; color: var(--faint); text-transform: uppercase; }
+  h1 { font-family: var(--serif); font-size: 30px; margin: 6px 0 6px; color: var(--ink); font-weight: 500; }
+  .lede { color: var(--muted); font-size: 13.5px; line-height: 1.7; margin: 0 0 26px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; color: var(--ink); }
+  .card .hint { font-size: 12px; color: var(--faint); margin: 0 0 14px; line-height: 1.6; }
+
+  .row { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line-2); }
+  .row:first-of-type { border-top: 0; }
+  .row .label { flex: 1; min-width: 0; }
+  .row .label b { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
+  .row .label span { display: block; font-size: 11.5px; color: var(--faint); margin-top: 2px; line-height: 1.5; }
+
+  .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+  .seg button { height: 28px; padding: 0 13px; border: 1px solid transparent; border-radius: 7px;
+    background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .seg button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .seg button.on { background: var(--paper); color: var(--moss); font-weight: 600;
+    border-color: color-mix(in srgb, var(--moss) 22%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
+
+  select, input[type=text], input[type=number] {
+    height: 30px; padding: 0 9px; border-radius: 8px; font-family: inherit; font-size: 12.5px;
+    border: 1px solid var(--line); background: var(--tile); color: var(--ink);
+  }
+  input[type=number] { width: 76px; }
+  input[type=text] { width: 260px; }
+  select:focus-visible, input:focus-visible { outline: 2px solid var(--moss); outline-offset: 1px; }
+
+  .key { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px;
+    padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
+  .key.rec { border-color: var(--moss); color: var(--moss); }
+  button.mini { height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line);
+    background: var(--tile); color: var(--muted); font-size: 12px; cursor: pointer; font-family: inherit; }
+  button.mini:hover { color: var(--ink); border-color: var(--muted); }
+  button.mini:focus-visible { outline: 2px solid var(--moss); outline-offset: 1px; }
+  button.mini.danger:hover { color: var(--red); border-color: var(--red); }
+
+  .path { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px;
+    color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .btn-primary { height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--moss);
+    background: var(--moss); color: #fff; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .btn-primary:hover { filter: brightness(1.06); }
+
+  .saved { font-size: 11.5px; color: var(--moss); opacity: 0; transition: opacity .2s; }
+  .saved.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">设置</div>
+  <h1>把这个工具调成你顺手的样子</h1>
+  <p class="lede">改动会立即生效并保存到本机（不需要重启）。这里只影响窗口的显示与操作方式，不会改变清单文件里写着的东西。</p>
+
+  <section class="card">
+    <h2>外观</h2>
+    <p class="hint">深色主题是按「纸与墨」重新配过的一套颜色，不是简单反色。</p>
+    <div class="row">
+      <div class="label"><b>主题</b><span>跟随系统时会随 Windows 的浅色/深色设置变化</span></div>
+      <div class="seg" id="themeSeg">
+        <button data-theme="auto">跟随系统</button>
+        <button data-theme="light">浅色</button>
+        <button data-theme="dark">深色</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>安装行为</h2>
+    <p class="hint">这些是默认值；清单文件里的 <span class="key">settings:</span> 与你手动加的 <span class="key">--proxy</span> 仍然有效，这里的设置优先。</p>
+    <div class="row">
+      <div class="label"><b>已安装的软件</b><span>重跑安装时怎么处理已经装好的项</span></div>
+      <select id="skipExisting">
+        <option value="inherit">跟随清单文件</option>
+        <option value="skip">跳过（推荐）</option>
+        <option value="reinstall">重新安装</option>
+      </select>
+    </div>
+    <div class="row">
+      <div class="label"><b>失败重试次数</b><span>单个软件失败后最多再试几次（0–10）</span></div>
+      <input type="number" id="retryCount" min="0" max="10" step="1" />
+    </div>
+    <div class="row">
+      <div class="label"><b>重试间隔（秒）</b><span>每次重试之间等多久（0–120）</span></div>
+      <input type="number" id="retryDelay" min="0" max="120" step="1" />
+    </div>
+    <div class="row">
+      <div class="label"><b>代理</b><span>留空则使用系统环境变量里的代理</span></div>
+      <input type="text" id="proxy" placeholder="http://127.0.0.1:7890" spellcheck="false" />
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>快捷键</h2>
+    <p class="hint">点「修改」后按下新的组合键，Esc 取消。列表里的 j / k / g / 空格 是固定的列表浏览键，不在这里改。</p>
+    <div id="shortcutList"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>更新</h2>
+      <div class="row">
+        <div class="label"><b>启动时检查程序更新</b><span>只在后台比对版本号，不下载</span></div>
+        <label class="mini" style="display:inline-flex;align-items:center;gap:6px;padding:0 10px">
+          <input type="checkbox" id="autoCheckUpdate" style="width:14px;height:14px;accent-color:var(--moss)" />
+          <span>开启</span>
+        </label>
+      </div>
+      <div class="row">
+        <div class="label"><b>立即检查</b><span>查看有没有新版本的程序本体</span></div>
+        <button class="mini" id="checkNow">检查</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>关于</h2>
+      <div class="row">
+        <div class="label"><b>版本</b><span id="aboutVersion" class="path">…</span></div>
+      </div>
+      <div class="row">
+        <div class="label"><b>平台</b><span id="aboutPlatform" class="path">…</span></div>
+      </div>
+      <div class="row">
+        <div class="label"><b>恢复默认</b><span>把这一页的所有设置还原</span></div>
+        <button class="mini danger" id="resetAll">恢复默认</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>路径与缓存</h2>
+    <p class="hint">这些都只在这台机器上。</p>
+    <div id="pathList"></div>
+    <div class="row">
+      <div class="label"><b>清空图标缓存</b><span>图标取错了或想重新下载时用；下次打开会重新获取</span></div>
+      <button class="mini" id="clearIcons">清空</button>
+    </div>
+  </section>
+
+  <p class="saved" id="saved">已保存</p>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  let cfg = null;
+
+  const DEFAULT_SHORTCUTS = {
+    palette: "Ctrl+K", help: "?", selectAll: "Ctrl+A", focusSearch: "/", refreshState: "F5",
+  };
+  const ACTIONS = {
+    palette: { label: "命令面板", what: "搜索并跳转到任意页面或动作" },
+    help: { label: "快捷键帮助", what: "显示主界面的快捷键表" },
+    selectAll: { label: "全选 / 取消全选", what: "选中或取消当前清单里的全部软件" },
+    focusSearch: { label: "聚焦搜索框", what: "把光标放进顶部搜索框" },
+    refreshState: { label: "重新检测安装状态", what: "重新读取本机已安装情况" },
+  };
+
+  function flashSaved() {
+    const el = $("#saved");
+    el.classList.add("on");
+    clearTimeout(flashSaved.t);
+    flashSaved.t = setTimeout(() => el.classList.remove("on"), 1200);
+  }
+
+  async function load() {
+    const r = await fetch("/api/settings").then((r) => r.json());
+    cfg = r.settings;
+    cfg._paths = r.paths || {};
+    cfg._version = r.version || "";
+    cfg._platform = r.platform || "";
+    render();
+  }
+
+  async function save(patch) {
+    Object.assign(cfg, patch);
+    const body = {
+      theme: cfg.theme,
+      shortcuts: cfg.shortcuts,
+      behavior: cfg.behavior,
+      autoCheckUpdate: cfg.autoCheckUpdate,
+      confirmBeforeRun: cfg.confirmBeforeRun,
+    };
+    const res = await fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then((r) => r.json());
+    if (!res.ok) { alert(res.error || "保存失败"); return; }
+    cfg = Object.assign(res.settings, { _paths: cfg._paths, _version: cfg._version, _platform: cfg._platform });
+    // 主题要立刻反映到当前页面：服务端注入只对下一次加载有效。
+    applyTheme(cfg.theme);
+    flashSaved();
+  }
+
+  function applyTheme(theme) {
+    const root = document.documentElement;
+    if (theme === "auto") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }
+
+  function render() {
+    // 主题
+    document.querySelectorAll("#themeSeg button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.theme === cfg.theme);
+    });
+    applyTheme(cfg.theme);
+
+    // 行为
+    const be = cfg.behavior || {};
+    const sel = $("#skipExisting");
+    if (be.skipExisting === true) sel.value = "skip";
+    else if (be.skipExisting === false) sel.value = "reinstall";
+    else sel.value = "inherit";
+    $("#retryCount").value = be.retryCount || 0;
+    $("#retryDelay").value = be.retryDelay || 0;
+    $("#proxy").value = be.proxy || "";
+    $("#autoCheckUpdate").checked = !!cfg.autoCheckUpdate;
+
+    // 快捷键
+    const list = $("#shortcutList");
+    list.innerHTML = "";
+    for (const [key, meta] of Object.entries(ACTIONS)) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const label = document.createElement("div");
+      label.className = "label";
+      const b = document.createElement("b");
+      b.textContent = meta.label;
+      const sp = document.createElement("span");
+      sp.textContent = meta.what;
+      label.append(b, sp);
+
+      const code = document.createElement("span");
+      code.className = "key";
+      code.id = "key-" + key;
+      code.textContent = (cfg.shortcuts && cfg.shortcuts[key]) || DEFAULT_SHORTCUTS[key];
+
+      const btn = document.createElement("button");
+      btn.className = "mini";
+      btn.textContent = "修改";
+      btn.dataset.key = key;
+      btn.addEventListener("click", () => record(key, code, btn));
+
+      row.append(label, code, btn);
+      list.appendChild(row);
+    }
+
+    // 路径
+    const paths = cfg._paths || {};
+    const names = { settings: "设置文件", manifest: "当前清单", logs: "运行日志", icons: "图标缓存" };
+    const box = $("#pathList");
+    box.innerHTML = "";
+    for (const [k, title] of Object.entries(names)) {
+      if (!paths[k]) continue;
+      const row = document.createElement("div");
+      row.className = "row";
+      const label = document.createElement("div");
+      label.className = "label";
+      const b = document.createElement("b");
+      b.textContent = title;
+      const p = document.createElement("span");
+      p.className = "path";
+      p.title = paths[k];
+      p.textContent = paths[k];
+      label.append(b, p);
+      const btn = document.createElement("button");
+      btn.className = "mini";
+      btn.textContent = "复制";
+      btn.addEventListener("click", () => {
+        navigator.clipboard.writeText(paths[k]).then(
+          () => { btn.textContent = "已复制"; setTimeout(() => (btn.textContent = "复制"), 1200); },
+          () => { btn.textContent = "复制失败"; setTimeout(() => (btn.textContent = "复制"), 1500); }
+        );
+      });
+      row.append(label, btn);
+      box.appendChild(row);
+    }
+
+    $("#aboutVersion").textContent = cfg._version || "未知";
+    $("#aboutPlatform").textContent = cfg._platform || "未知";
+  }
+
+  // 录制快捷键：按下什么就存什么，Esc 取消。
+  function record(key, codeEl, btn) {
+    const old = codeEl.textContent;
+    codeEl.textContent = "按下组合键…";
+    codeEl.classList.add("rec");
+    btn.disabled = true;
+    const onKey = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        codeEl.textContent = old;
+      } else {
+        const combo = normalise(e);
+        if (!combo) return; // 只按了修饰键，继续等
+        codeEl.textContent = combo;
+        const shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, cfg.shortcuts, { [key]: combo });
+        save({ shortcuts });
+      }
+      codeEl.classList.remove("rec");
+      btn.disabled = false;
+      document.removeEventListener("keydown", onKey, true);
+    };
+    document.addEventListener("keydown", onKey, true);
+  }
+
+  function normalise(e) {
+    const parts = [];
+    if (e.ctrlKey) parts.push("Ctrl");
+    if (e.altKey) parts.push("Alt");
+    if (e.shiftKey) parts.push("Shift");
+    if (e.metaKey) parts.push("Meta");
+    let k = e.key;
+    if (k === "Control" || k === "Alt" || k === "Shift" || k === "Meta") return "";
+    if (k === " ") k = "Space";
+    if (k.length === 1) k = k.toUpperCase();
+    parts.push(k);
+    return parts.join("+");
+  }
+
+  // 事件绑定
+  document.querySelectorAll("#themeSeg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#themeSeg button").forEach((x) => x.classList.remove("on"));
+      b.classList.add("on");
+      save({ theme: b.dataset.theme });
+    });
+  });
+
+  $("#skipExisting").addEventListener("change", (e) => {
+    const v = e.target.value;
+    const skipExisting = v === "skip" ? true : v === "reinstall" ? false : null;
+    save({ behavior: Object.assign({}, cfg.behavior, { skipExisting }) });
+  });
+  let t1 = 0;
+  $("#retryCount").addEventListener("input", (e) => {
+    clearTimeout(t1);
+    t1 = setTimeout(() => {
+      save({ behavior: Object.assign({}, cfg.behavior, { retryCount: Math.max(0, Math.min(10, Number(e.target.value) || 0)) }) });
+    }, 400);
+  });
+  let t2 = 0;
+  $("#retryDelay").addEventListener("input", (e) => {
+    clearTimeout(t2);
+    t2 = setTimeout(() => {
+      save({ behavior: Object.assign({}, cfg.behavior, { retryDelay: Math.max(0, Math.min(120, Number(e.target.value) || 0)) }) });
+    }, 400);
+  });
+  let t3 = 0;
+  $("#proxy").addEventListener("input", (e) => {
+    clearTimeout(t3);
+    t3 = setTimeout(() => {
+      save({ behavior: Object.assign({}, cfg.behavior, { proxy: e.target.value.trim() }) });
+    }, 600);
+  });
+  $("#autoCheckUpdate").addEventListener("change", (e) => save({ autoCheckUpdate: e.target.checked }));
+
+  $("#checkNow").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = "检查中…";
+    try {
+      const r = await fetch("/api/update-check").then((r) => r.json());
+      if (r.error) { btn.textContent = "检查失败"; }
+      else if (r.hasUpdate) { btn.textContent = "有新版本 " + r.latest; }
+      else { btn.textContent = "已是最新"; }
+    } catch (_) {
+      btn.textContent = "检查失败";
+    }
+    setTimeout(() => { btn.disabled = false; btn.textContent = "检查"; }, 2600);
+  });
+
+  $("#clearIcons").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const r = await fetch("/api/settings/clear-icons", { method: "POST" }).then((r) => r.json());
+    btn.textContent = r.ok ? `已清空 ${r.removed} 个` : "清空失败";
+    setTimeout(() => { btn.disabled = false; btn.textContent = "清空"; }, 2000);
+  });
+
+  $("#resetAll").addEventListener("click", async () => {
+    if (!confirm("把这一页的所有设置还原成默认值？")) return;
+    const r = await fetch("/api/settings/reset", { method: "POST" }).then((r) => r.json());
+    if (!r.ok) { alert(r.error || "恢复失败"); return; }
+    await load();
+    flashSaved();
+  });
+
+  load();
+})();
+</script>
+<script src="/nav.js"></script>
+<script src="/scroll.js" defer></script>
+</body>
+</html>

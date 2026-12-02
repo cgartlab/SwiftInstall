@@ -26,8 +26,10 @@
 
 :root { --on-accent:#FFFFFF; --npm-red:#cb3837; --scrim:#0b0b0a; }
 
+/* 深色令牌。两处引用必须完全一致（assets_theme_test.go 会逐个属性比对）：
+   ① 系统是深色、且用户没有强制浅色；② 用户在设置页手动选了深色。 */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #16140F;
     --panel: #1D1A13;
     --panel-2: #242016;
@@ -45,6 +47,46 @@
     --tile: #232016;
     --shadow: 0 1px 2px rgba(0,0,0,.4);
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #16140F;
+  --panel: #1D1A13;
+  --panel-2: #242016;
+  --ink: #ECE7DC;
+  --muted: #A39B89;
+  --faint: #6F6858;
+  --line: #2E2A20;
+  --line-2: #252118;
+  --moss: #8FB89B;
+  --moss-ink: #A7C9B1;
+  --moss-soft: #1E2A22;
+  --copper: #D6A45E;
+  --copper-soft: #3A2C18;
+  --red: #D97757;
+  --tile: #232016;
+  --shadow: 0 1px 2px rgba(0,0,0,.4);
+}
+
+/* 手动浅色：系统是深色时也要压回浅色。令牌本身就在 :root 里，这里只需撤销
+   媒体查询的影响——用 :root[data-theme="light"] 覆盖成浅色令牌。 */
+:root[data-theme="light"] {
+  --paper: #F4EFE6;
+  --panel: #FBF8F1;
+  --panel-2: #EFEADE;
+  --ink: #1C1B17;
+  --muted: #6E6B60;
+  --faint: #9A9384;
+  --line: #DDD6C7;
+  --line-2: #E8E2D5;
+  --moss: #2F5D46;
+  --moss-ink: #234636;
+  --moss-soft: #E7EEE8;
+  --copper: #A9762A;
+  --copper-soft: #F4EAD8;
+  --red: #A24B3B;
+  --tile: #FFFFFF;
+  --shadow: 0 1px 2px rgba(40,36,26,.05);
 }
 
 * { box-sizing: border-box; }
@@ -476,6 +518,10 @@ html, body {
     * { scrollbar-color: rgba(236, 231, 220, 0.24) transparent; }
   }
 }
+/* 手动深色：与上面的媒体查询等价（scrollbar-* 只在无 ::-webkit-scrollbar 时生效） */
+@supports not selector(::-webkit-scrollbar) {
+  :root[data-theme="dark"] * { scrollbar-color: rgba(236, 231, 220, 0.24) transparent; }
+}
 
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -498,6 +544,9 @@ html, body {
   .scrolling::-webkit-scrollbar-thumb { background-color: rgba(236, 231, 220, 0.26); }
   .scrolling::-webkit-scrollbar-thumb:hover { background-color: rgba(236, 231, 220, 0.4); }
 }
+/* 手动深色：滚动条滑块同样用浅色，否则深色底上看不见 */
+:root[data-theme="dark"] .scrolling::-webkit-scrollbar-thumb { background-color: rgba(236, 231, 220, 0.26); }
+:root[data-theme="dark"] .scrolling::-webkit-scrollbar-thumb:hover { background-color: rgba(236, 231, 220, 0.4); }
 
 /* 检查更新面板：要能一眼看出「从什么版本到什么版本」 */
 .panel.upd { width: min(620px, 94vw); }

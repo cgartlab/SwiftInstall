@@ -15,6 +15,7 @@
     { href: "/store", label: "软件库", match: ["/store", "/toollists", "/swap", "/share"] },
     { href: "/audit", label: "环境体检", match: ["/audit"] },
     { href: "/health", label: "系统自检", match: ["/health"] },
+    { href: "/settings", label: "设置", match: ["/settings"] },
   ];
   const NAV_H = 56;
 

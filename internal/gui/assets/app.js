@@ -188,6 +188,27 @@ function setKb(i) {
   rows[kbIndex].scrollIntoView({ block: "nearest" });
 }
 
+// 分类的展示顺序。
+//
+// 以前的顺序是清单文件里第一次出现的先后——那只是编辑历史，不是逻辑：
+// 「未分类」会顶在最前面，「游戏」排在「工具」前面，用户每次打开都先看到一堆
+// 不知道归到哪里去的软件。这里按使用频率与语义排：常用工具 → 开发 → 设计 →
+// 知识 → 社交 → AI → 游戏，其余（含未分类）一律沉底。
+const CATEGORY_ORDER = ["工具", "开发", "设计", "知识", "社交", "AI", "游戏", "字体", "系统"];
+
+function categoryRank(catLabel) {
+  const i = CATEGORY_ORDER.indexOf(catLabel);
+  return i < 0 ? CATEGORY_ORDER.length : i;
+}
+
+// 分组内：还没装的排前面（那才是用户要动手的），同状态内按名字排。
+function comparePackages(a, b) {
+  const ai = state.installed[a.id] ? 1 : 0;
+  const bi = state.installed[b.id] ? 1 : 0;
+  if (ai !== bi) return ai - bi;
+  return displayNameOf(a.id).localeCompare(displayNameOf(b.id), "zh-Hans-CN");
+}
+
 function render() {
   kbIndex = -1;
   const q = state.query.trim().toLowerCase();
@@ -204,13 +225,20 @@ function render() {
   listEl.innerHTML = "";
 
   const groups = new Map();
+
   for (const p of filtered) {
     const c = p.category || "未分类";
     if (!groups.has(c)) groups.set(c, []);
     groups.get(c).push(p);
   }
 
-  for (const [cat, items] of groups) {
+  // 板块按 CATEGORY_ORDER 排，未知分类（含未分类）沉底；同名的保持稳定。
+  const ordered = [...groups.entries()]
+    .map(([cat, items], index) => ({ cat, items, index, rank: categoryRank(categoryLabel(cat)) }))
+    .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.index - b.index));
+
+  for (const { cat, items } of ordered) {
+    items.sort(comparePackages);
     const sec = document.createElement("section");
     sec.className = "section";
     const head = document.createElement("div");
@@ -220,7 +248,9 @@ function render() {
     title.textContent = categoryLabel(cat);
     const count = document.createElement("span");
     count.className = "section-count";
-    count.textContent = items.length + " 项";
+    // 「13 项」不够用：用户想知道的是这里面还有几个没装。
+    const missing = items.filter((p) => !state.installed[p.id]).length;
+    count.textContent = missing > 0 ? `${missing} 待安装 · 共 ${items.length} 项` : `${items.length} 项 · 已齐`;
     head.append(title, count);
     sec.appendChild(head);
     for (const p of items) sec.appendChild(renderRow(p));
@@ -813,6 +843,16 @@ function run(action, ids) {
 
 $("closeProgress").addEventListener("click", () => ($("overlay").hidden = true));
 
+// 帮助面板里显示的键位与设置保持一致：写死的话用户改了快捷键，这里就成了假话。
+function syncShortcutHelp() {
+  const K = window.SIS_KEYS;
+  if (!K) return;
+  const cmd = $("kbdCmd");
+  if (cmd) cmd.textContent = K.get("palette") || "Ctrl+K";
+  const help = $("kbdHelpKey");
+  if (help) help.textContent = K.get("help") || "?";
+}
+setTimeout(syncShortcutHelp, 300);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("overlay").hidden && !state.running) $("overlay").hidden = true;
@@ -827,7 +867,30 @@ document.addEventListener("keydown", (e) => {
   const active = document.activeElement;
   const onControl = active && active !== document.body && !(active.classList && active.classList.contains("row"));
   const helpOpen = $("kbdHelp") && !$("kbdHelp").hidden;
-  if (e.key === "?" && !typing && !cmOpen) { e.preventDefault(); if ($("kbdHelp")) $("kbdHelp").hidden = helpOpen; return; }
+  // 这四个键可由用户在「设置」里改；SIS_KEYS 没加载时按默认值工作。
+  const K = window.SIS_KEYS;
+  const key = (name, fallback) => (K ? K.matches(name, e) : fallback);
+  if (!typing && !cmOpen && key("help", e.key === "?")) {
+    e.preventDefault();
+    if ($("kbdHelp")) $("kbdHelp").hidden = helpOpen;
+    return;
+  }
+  if (!typing && !cmOpen && key("focusSearch", false)) {
+    e.preventDefault();
+    $("search").focus();
+    return;
+  }
+  if (!typing && !cmOpen && key("selectAll", false)) {
+    e.preventDefault();
+    const cb = $("selectAll");
+    if (cb) cb.click();
+    return;
+  }
+  if (key("refreshState", false)) {
+    e.preventDefault();
+    loadStatus();
+    return;
+  }
   if (typing || cmOpen || helpOpen) return; // never act behind an open help/palette
   if (kbIndex < 0 && onControl) return; // let buttons/links keep their native keys
   if (e.key === "g") { const now = Date.now(); if (now - lastG < 600) { e.preventDefault(); setKb(0); lastG = 0; return; } lastG = now; return; }

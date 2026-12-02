@@ -126,8 +126,13 @@
     else if (e.key === "Escape") { e.preventDefault(); close(); }
   });
   ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
+  // 快捷键可由用户在设置页改：有 SIS_KEYS 就按配置比对，没有就退回 Ctrl+K。
+  function isPaletteKey(e) {
+    if (window.SIS_KEYS) return window.SIS_KEYS.matches("palette", e);
+    return (e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K");
+  }
   document.addEventListener("keydown", function (e) {
-    if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+    if (isPaletteKey(e)) {
       e.preventDefault(); ov.hidden ? open() : close();
     } else if (e.key === "Escape" && !ov.hidden) { close(); }
   });

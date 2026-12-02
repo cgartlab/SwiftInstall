@@ -91,6 +91,7 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 		RetryCount:   retryCount,
 		RetryDelay:   retryDelay,
 		SkipExisting: true,
+		Version:      logger.BuildVersion,
 		Addr:         fmt.Sprintf("%s:%d", host, port),
 		Open:         !open,
 		OpenPath:     openPath,
