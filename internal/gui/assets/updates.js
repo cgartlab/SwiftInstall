@@ -62,6 +62,8 @@
 
       render();
       $u("updOverlay").hidden = false;
+      // 模态：背景整体 inert，Tab 不会跑到后面的清单里；关闭时恢复。
+      document.querySelectorAll("body > *:not(#updOverlay)").forEach((el) => el.setAttribute("inert", ""));
       $u("updClose").focus();
       bindOnce();
     } catch (e) {
@@ -122,7 +124,8 @@
       cb.addEventListener("click", (ev) => {
         // Shift+点击：选中从锚点到这里的区间（批量列表的基本期待）。
         if (ev.shiftKey && anchor >= 0) {
-          ev.preventDefault();
+          // 这里不能 preventDefault：浏览器已经把这一行的复选框切到目标状态，
+          // 阻止默认行为会把它回滚，导致计数与可见勾选对不上。
           const [a, b] = anchor < idx ? [anchor, idx] : [idx, anchor];
           const want = !selected.has(e.id);
           for (let i = a; i <= b; i++) {
@@ -219,6 +222,11 @@
     $u("updSum").textContent = selAll ? `已选 ${selAll} 项` : "未选择";
   }
 
+  function closeUpdates() {
+    $u("updOverlay").hidden = true;
+    document.querySelectorAll("[inert]").forEach((el) => el.removeAttribute("inert"));
+  }
+
   let bound = false;
   function bindOnce() {
     if (bound) return;
@@ -260,10 +268,10 @@
 
     $u("updClose").addEventListener("click", () => {
       if (running) return; // 更新中不许关，关掉会断掉进度流
-      $u("updOverlay").hidden = true;
+      closeUpdates();
     });
     $u("updOverlay").addEventListener("click", (e) => {
-      if (e.target === $u("updOverlay") && !running) $u("updOverlay").hidden = true;
+      if (e.target === $u("updOverlay") && !running) closeUpdates();
     });
     $u("updRun").addEventListener("click", runUpdates);
 
@@ -273,8 +281,16 @@
       const tag = (e.target && e.target.tagName || "").toLowerCase();
       if (tag === "input" && e.target.type === "text") return;
       if (e.key === "Escape") {
-        $u("updOverlay").hidden = true;
+        closeUpdates();
         return;
+      }
+      if (e.key === "Tab") {
+        // 焦点陷阱：在「关闭」和「更新所选」之间循环。
+        const first = $u("updClose");
+        const last = $u("updRun");
+        const active = document.activeElement;
+        if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
@@ -402,11 +418,27 @@
     }
   }
 
+  // 「启动时检查程序更新」这个开关以前是死的：值存进了 gui.json，没有任何代码读它。
+  // 现在页面加载后按设置决定要不要静默查一次，只有真的更新才提示。
+  async function maybeAutoCheck() {
+    try {
+      const cfg = await fetch("/api/settings").then((r) => r.json());
+      if (!cfg || !cfg.settings || !cfg.settings.autoCheckUpdate) return;
+      const r = await fetch("/api/update-check").then((r) => r.json());
+      if (r && r.hasUpdate) {
+        toast(`SwiftInstall 有新版本 ${r.latest}，可在「设置 → 更新」里下载`);
+      }
+    } catch (_) {
+      /* 自动检查失败不打扰用户 */
+    }
+  }
+
   function bind() {
     const btn = $u("checkUpdates");
     if (btn) btn.addEventListener("click", openUpdates);
     const app = $u("checkAppUpdate");
     if (app) app.addEventListener("click", checkAppUpdate);
+    setTimeout(maybeAutoCheck, 1500);
   }
 
   if (document.readyState === "loading") {

@@ -98,7 +98,7 @@
     <p class="hint">这些是默认值；清单文件里的 <span class="key">settings:</span> 与你手动加的 <span class="key">--proxy</span> 仍然有效，这里的设置优先。</p>
     <div class="row">
       <div class="label"><b>已安装的软件</b><span>重跑安装时怎么处理已经装好的项</span></div>
-      <select id="skipExisting">
+      <select id="skipExisting" aria-label="已安装的软件怎么处理">
         <option value="inherit">跟随清单文件</option>
         <option value="skip">跳过（推荐）</option>
         <option value="reinstall">重新安装</option>
@@ -106,15 +106,15 @@
     </div>
     <div class="row">
       <div class="label"><b>失败重试次数</b><span>单个软件失败后最多再试几次（0–10）</span></div>
-      <input type="number" id="retryCount" min="0" max="10" step="1" />
+      <input type="number" id="retryCount" min="0" max="10" step="1" aria-label="失败重试次数" />
     </div>
     <div class="row">
       <div class="label"><b>重试间隔（秒）</b><span>每次重试之间等多久（0–120）</span></div>
-      <input type="number" id="retryDelay" min="0" max="120" step="1" />
+      <input type="number" id="retryDelay" min="0" max="120" step="1" aria-label="重试间隔（秒）" />
     </div>
     <div class="row">
       <div class="label"><b>代理</b><span>留空则使用系统环境变量里的代理</span></div>
-      <input type="text" id="proxy" placeholder="http://127.0.0.1:7890" spellcheck="false" />
+      <input type="text" id="proxy" placeholder="http://127.0.0.1:7890" spellcheck="false" aria-label="代理地址" />
     </div>
   </section>
 
@@ -130,8 +130,8 @@
       <div class="row">
         <div class="label"><b>启动时检查程序更新</b><span>只在后台比对版本号，不下载</span></div>
         <label class="mini" style="display:inline-flex;align-items:center;gap:6px;padding:0 10px">
-          <input type="checkbox" id="autoCheckUpdate" style="width:14px;height:14px;accent-color:var(--moss)" />
-          <span>开启</span>
+          <input type="checkbox" id="autoCheckUpdate" style="width:14px;height:14px;accent-color:var(--moss)" aria-label="启动时检查程序更新" />
+          <span id="autoCheckLabel">已开启</span>
         </label>
       </div>
       <div class="row">
@@ -144,6 +144,9 @@
       <h2>关于</h2>
       <div class="row">
         <div class="label"><b>版本</b><span id="aboutVersion" class="path">…</span></div>
+      </div>
+      <div class="row">
+        <div class="label"><b>构建</b><span id="aboutBuild" class="path">…</span></div>
       </div>
       <div class="row">
         <div class="label"><b>平台</b><span id="aboutPlatform" class="path">…</span></div>
@@ -195,11 +198,9 @@
     refreshState: { label: "重新检测安装状态", what: "重新读取本机已安装情况" },
   };
 
+  // 保存反馈用 toast：原来的 #saved 在页面底部，用户改了顶部的设置根本看不到。
   function flashSaved() {
-    const el = $("#saved");
-    el.classList.add("on");
-    clearTimeout(flashSaved.t);
-    flashSaved.t = setTimeout(() => el.classList.remove("on"), 1200);
+    toast("已保存");
   }
 
   async function load() {
@@ -208,6 +209,8 @@
     cfg._paths = r.paths || {};
     cfg._version = r.version || "";
     cfg._platform = r.platform || "";
+    cfg._commit = r.commit || "";
+    cfg._date = r.date || "";
     render();
   }
 
@@ -226,7 +229,7 @@
       body: JSON.stringify(body),
     }).then((r) => r.json());
     if (!res.ok) { toast(res.error || "保存失败"); return; }
-    cfg = Object.assign(res.settings, { _paths: cfg._paths, _version: cfg._version, _platform: cfg._platform });
+    cfg = Object.assign(res.settings, { _paths: cfg._paths, _version: cfg._version, _platform: cfg._platform, _commit: cfg._commit, _date: cfg._date });
     // 主题要立刻反映到当前页面：服务端注入只对下一次加载有效。
     applyTheme(cfg.theme);
     // 快捷键可能因为「交换」连带改了另一个动作，列表要跟着重画。
@@ -257,6 +260,7 @@
     $("#retryDelay").value = be.retryDelay || 0;
     $("#proxy").value = be.proxy || "";
     $("#autoCheckUpdate").checked = !!cfg.autoCheckUpdate;
+    $("#autoCheckLabel").textContent = cfg.autoCheckUpdate ? "已开启" : "已关闭";
 
     // 快捷键
     const list = $("#shortcutList");
@@ -320,6 +324,7 @@
 
     $("#aboutVersion").textContent = cfg._version || "未知";
     $("#aboutPlatform").textContent = cfg._platform || "未知";
+    $("#aboutBuild").textContent = [cfg._commit, cfg._date].filter(Boolean).join(" · ") || "未知";
   }
 
   // 录制快捷键：按下什么就存什么，Esc 取消。
@@ -374,6 +379,10 @@
   }
 
   function normalise(e) {
+    // 输入法组合中的按键、Tab（那是键盘导航）、以及浏览器给不出名字的键，
+    // 都不该被存成快捷键——实测录进去过「中」和「Tab」。
+    if (e.isComposing || e.key === "Process" || e.key === "Unidentified") return "";
+    if (e.key === "Tab" || e.key === "Dead") return "";
     const parts = [];
     if (e.ctrlKey) parts.push("Ctrl");
     if (e.altKey) parts.push("Alt");
@@ -413,7 +422,18 @@
       };
       $("#dlgOk").addEventListener("click", onOk);
       $("#dlgCancel").addEventListener("click", onNo);
+      // aria-modal 只在无障碍树里生效，Tab 仍会跑到遮罩后面去。
+      const trap = (ev) => {
+        if (ev.key !== "Tab") return;
+        const first = $("#dlgCancel");
+        const last = $("#dlgOk");
+        if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      };
+      dlg.addEventListener("keydown", trap);
       document.addEventListener("keydown", onKey, true);
+      const cleanupTrap = () => dlg.removeEventListener("keydown", trap);
+      cleanupTrap.onDone = true;
     });
   }
 
@@ -452,24 +472,40 @@
   $("#retryCount").addEventListener("input", (e) => {
     clearTimeout(t1);
     t1 = setTimeout(() => {
-      save({ behavior: Object.assign({}, cfg.behavior, { retryCount: Math.max(0, Math.min(10, Number(e.target.value) || 0)) }) });
+      const v = Math.max(0, Math.min(10, Number(e.target.value) || 0));
+      save({ behavior: Object.assign({}, cfg.behavior, { retryCount: v }) });
+      // 存的是夹紧后的值，输入框也要跟着回写，否则框里还是 99。
+      if (String(v) !== e.target.value) e.target.value = String(v);
     }, 400);
   });
   let t2 = 0;
   $("#retryDelay").addEventListener("input", (e) => {
     clearTimeout(t2);
     t2 = setTimeout(() => {
-      save({ behavior: Object.assign({}, cfg.behavior, { retryDelay: Math.max(0, Math.min(120, Number(e.target.value) || 0)) }) });
+      const v = Math.max(0, Math.min(120, Number(e.target.value) || 0));
+      save({ behavior: Object.assign({}, cfg.behavior, { retryDelay: v }) });
+      if (String(v) !== e.target.value) e.target.value = String(v);
     }, 400);
   });
   let t3 = 0;
   $("#proxy").addEventListener("input", (e) => {
     clearTimeout(t3);
     t3 = setTimeout(() => {
-      save({ behavior: Object.assign({}, cfg.behavior, { proxy: e.target.value.trim() }) });
+      const v = e.target.value.trim();
+      // 非法代理会让下一次安装全部失败，而且用户看不出是这里造成的。
+      if (v && !/^(https?|socks5):\/\/[^\s/]+/i.test(v)) {
+        e.target.style.borderColor = "var(--red, #A24B3B)";
+        toast("代理地址要写成 http://host:port 或 socks5://host:port，未保存");
+        return;
+      }
+      e.target.style.borderColor = "";
+      save({ behavior: Object.assign({}, cfg.behavior, { proxy: v }) });
     }, 600);
   });
-  $("#autoCheckUpdate").addEventListener("change", (e) => save({ autoCheckUpdate: e.target.checked }));
+  $("#autoCheckUpdate").addEventListener("change", (e) => {
+    $("#autoCheckLabel").textContent = e.target.checked ? "已开启" : "已关闭";
+    save({ autoCheckUpdate: e.target.checked });
+  });
 
   $("#checkNow").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -511,6 +547,8 @@
   load();
 })();
 </script>
+<script src="/keys.js"></script>
+<script src="/cmdk.js"></script>
 <script src="/nav.js"></script>
 <script src="/scroll.js" defer></script>
 </body>

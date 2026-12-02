@@ -138,7 +138,10 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if lowQualityPNG != nil {
+	// 低配图里还有一种更糟的：整块纯色（实测 TrafficMonitor 的 122 字节纯黑
+	// 32×32，浅色下是黑方块、深色下直接消失）。这种连"能认出来的图标"都算不上，
+	// 不如回退到字母块。
+	if lowQualityPNG != nil && !solidIcon(lowQualityPNG) {
 		serveIconBytes(w, lowQualityPNG, "image/png")
 		return
 	}
@@ -401,4 +404,41 @@ func iconLooksGood(data []byte) bool {
 		}
 	}
 	return len(colors) > 2
+}
+
+// solidIcon 判断一张图是不是「几乎一整块同一个颜色」。
+//
+// 纯色图当图标用等于一个色块：浅色主题下是黑方块，深色主题下直接看不见。
+// 门槛放在 92%：正常图标总有边缘、渐变或留白，纯色图会顶到这个数。
+func solidIcon(data []byte) bool {
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return false
+	}
+	b := img.Bounds()
+	if b.Dx() == 0 || b.Dy() == 0 {
+		return true
+	}
+	counts := map[uint32]int{}
+	total := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if a < 0x8000 {
+				continue
+			}
+			counts[(r>>11)<<10|(g>>11)<<5|(bl>>11)]++
+			total++
+		}
+	}
+	if total == 0 {
+		return true
+	}
+	max := 0
+	for _, n := range counts {
+		if n > max {
+			max = n
+		}
+	}
+	return float64(max)/float64(total) > 0.92
 }

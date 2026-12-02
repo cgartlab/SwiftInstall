@@ -166,6 +166,13 @@ func Init(cfg Config) error {
 // BuildVersion is set by the CLI so the first log line names the build.
 var BuildVersion = "dev"
 
+// BuildCommit / BuildDate 同样由 CLI 注入：只报版本号时，无法判断手上的二进制
+// 到底对应哪次提交（审计时就因为这个把「已修」当成了「没修」）。
+var (
+	BuildCommit = "none"
+	BuildDate   = "unknown"
+)
+
 // Close flushes and closes the file. Safe to call twice.
 func Close() {
 	st := current.Swap(nil)

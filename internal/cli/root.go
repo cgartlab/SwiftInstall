@@ -16,6 +16,8 @@ import (
 func Execute(version, commit, date string) error {
 	bootlog.Mark("cli.Execute: build version")
 	logger.BuildVersion = version
+	logger.BuildCommit = commit
+	logger.BuildDate = date
 	// 自动更新要知道当前版本；顺手清掉上次升级留下的 .old-* / .new-* 文件。
 	update.SetCurrentVersion(version)
 	update.CleanupOldFiles("")

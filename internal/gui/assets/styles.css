@@ -99,12 +99,15 @@ html, body {
 }
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 
-.app {
-  display: grid;
-  grid-template-columns: 248px 1fr;
-  grid-template-rows: 1fr auto;
-  height: 100vh;
-}
+  .app {
+    display: grid;
+    grid-template-columns: 248px 1fr;
+    grid-template-rows: 1fr auto;
+    /* 导航条是 fixed 的，body 已经让出 --nav-h；这里再用 100vh 就会多出一屏，
+       把底部操作栏（安装所选 / 卸载所选）顶到可视区之外。 */
+    height: calc(100vh - var(--nav-h, 0px));
+    height: calc(100dvh - var(--nav-h, 0px));
+  }
 
 /* ---------- sidebar ---------- */
 .sidebar {

@@ -45,8 +45,11 @@ type Options struct {
 	RetryCount   int
 	RetryDelay   int
 	SkipExisting bool
-	// Version 用于设置页的「关于」与更新检查。
+	// Version / Commit / Date 用于设置页的「关于」与更新检查：只报版本号时，
+	// 用户和我们都无法判断手上的二进制到底对应哪次提交。
 	Version string
+	Commit  string
+	Date    string
 	// Addr is the listen address, e.g. "127.0.0.1:0" (loopback, ephemeral port)
 	// or "0.0.0.0:8080" (all interfaces, for LAN preview). Empty = loopback.
 	Addr string
@@ -109,6 +112,25 @@ func (s *server) loadPreset(name string) (*manifest.Manifest, error) {
 // real route wiring without binding a network port.
 func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux := http.NewServeMux()
+	serve := func(name string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			b, err := fs.ReadFile(sub, name)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			// 主题由服务端注入 <html data-theme>：等页面脚本再改会先亮后暗闪一下。
+			if theme := themeAttr(); theme != "" {
+				b = injectTheme(b, theme)
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write(b)
+		}
+	}
+	// "/" 不能直接交给 FileServer：它会原样返回 index.html，绕过 serve() 里的
+	// 主题注入，于是「设置 → 深色」在主界面不生效（子页面都正常）。这里把
+	// 首页单独接出来，其余静态文件仍走 FileServer。
+	mux.HandleFunc("/{$}", serve("index.html"))
 	mux.Handle("/", http.FileServer(http.FS(sub)))
 	mux.HandleFunc("/api/state", s.handleState)
 	mux.HandleFunc("/api/status", s.handleStatus)
@@ -134,21 +156,6 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/plan", s.handlePlan)
 	mux.HandleFunc("/api/run", s.handleRun)
 	registerUpdateRoutes(mux, s)
-	serve := func(name string) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			b, err := fs.ReadFile(sub, name)
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			// 主题由服务端注入 <html data-theme>：等页面脚本再改会先亮后暗闪一下。
-			if theme := themeAttr(); theme != "" {
-				b = injectTheme(b, theme)
-			}
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write(b)
-		}
-	}
 	mux.HandleFunc("/settings", serve("settings.html"))
 	mux.HandleFunc("/store", serve("store.html"))
 	mux.HandleFunc("/audit", serve("audit.html"))
@@ -1296,12 +1303,19 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 
 	sse(w, flusher, "start", map[string]any{"action": action, "total": len(filtered.Packages)})
 
+	// 安装/卸载不能跟着 HTTP 请求的生命周期走。
+	//
+	// 之前用的是 r.Context()：用户一刷新或关掉页面，连接断开、上下文取消，
+	// 正在装的软件会被打断在半装状态——而界面自己还写着「请先不要关掉这个页面」，
+	// 等于把可靠性推给用户。改成脱离取消的上下文，页面只是订阅者。
+	runCtx := context.WithoutCancel(r.Context())
+
 	var summary *engine.Summary
 	var runErr error
 	if action == "install" {
-		summary, runErr = eng.Install(r.Context(), filtered)
+		summary, runErr = eng.Install(runCtx, filtered)
 	} else {
-		summary, runErr = eng.Uninstall(r.Context(), filtered)
+		summary, runErr = eng.Uninstall(runCtx, filtered)
 	}
 
 	if runErr != nil && summary == nil {
@@ -1312,7 +1326,7 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	// something that did not land, and the window is where the user would
 	// otherwise believe it.
 	var verifyPayload map[string]any
-	if rep, verr := verify.Installed(r.Context(), s.opts.Backend, summary); verr == nil && rep != nil {
+	if rep, verr := verify.Installed(runCtx, s.opts.Backend, summary); verr == nil && rep != nil {
 		verifyPayload = map[string]any{
 			"checked":    rep.Checked,
 			"confirmed":  rep.Confirmed,

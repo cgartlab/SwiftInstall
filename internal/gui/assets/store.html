@@ -542,6 +542,12 @@
 
     if (!hits.length) {
       $("#resList").innerHTML = "";
+      // 搜索时精选清单是隐藏的，只写「换个词」会让用户卡住。
+      $("#resState").innerHTML = '<div class="st-state">没有找到与「' + esc(term) + '」匹配的软件。' +
+        '<div class="hint">换个更短的词，或用英文名（如 chrome / git）。</div>' +
+        '<button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>';
+      const back = $("#backToDiscover");
+      if (back) back.addEventListener("click", () => { $("#search").value = ""; showDiscover(); });
       $("#resState").className = "st-state";
       $("#resState").innerHTML =
         '没有找到与 “' + esc(term) + '” 匹配的软件。<div class="hint">' +
@@ -1217,7 +1223,7 @@
   });
 
   // 搜索结果里的按钮
-  $("#resList").addEventListener("click", (e) => {
+  $("#resList").addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-act]");
     if (!btn) return;
     const row = btn.closest(".st-res");
@@ -1226,7 +1232,11 @@
     if (!h) return;
     if (btn.dataset.act === "install") askInstall({ id: h.name, source: h.source, title: hitTitle(h) });
     else if (btn.dataset.act === "mark") {
-      toggleMark(h);
+      // 必须 await：toggleMark 要写清单文件（网络请求）。不 await 就去读 S.marked
+      // 拿到的是旧值，按钮文字永远停在「加入清单」，看起来像点了没反应。
+      btn.disabled = true;
+      await toggleMark(h);
+      btn.disabled = false;
       const key = lower(h.name);
       const on = S.marked.has(key);
       btn.classList.toggle("on", on);
@@ -1307,6 +1317,8 @@
   });
 })();
 </script>
+<script src="/keys.js"></script>
+<script src="/cmdk.js"></script>
 <script src="/nav.js"></script>
 <script src="/scroll.js" defer></script>
 </body>

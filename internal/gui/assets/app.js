@@ -261,8 +261,8 @@ function render() {
   if (filtered.length === 0) {
     if (state.packages.length === 0) {
       emptyEl.innerHTML = '<div>当前清单还没有软件</div>' +
-        '<div class="empty-sub">去「软件清单」挑一批只收免费/开源的工具，或另存一份自己的清单。</div>' +
-        '<a class="btn" href="/toollists" style="margin-top:14px;display:inline-flex">去软件清单 →</a>';
+        '<div class="empty-sub">去「软件库」挑一批只收免费/开源的工具，或另存一份自己的清单。</div>' +
+        '<a class="btn" href="/toollists" style="margin-top:14px;display:inline-flex">去软件库 →</a>';
     } else {
       emptyEl.innerHTML = '<div>没有匹配的软件</div>' +
         '<div class="empty-sub">试试换个关键词，或清空过滤条件。</div>';
@@ -510,7 +510,11 @@ function syncSelectAll(filtered) {
     !all && filtered.some((p) => state.selected.has(p.id));
   // 数字要说出来：全选/取消全选在筛选后作用范围会变，用户得看得见。
   const label = $("selectAllLabel");
-  if (label) label.textContent = picked ? `已选 ${picked} / ${filtered.length}` : `全选（${filtered.length}）`;
+  if (label) {
+    if (picked) label.textContent = `已选 ${picked} / ${filtered.length}`;
+    else if (!filtered.length && state.selected.size) label.textContent = `已选 ${state.selected.size}（当前筛选 0）`;
+    else label.textContent = `全选（${filtered.length}）`;
+  }
   const inv = $("selInvert");
   if (inv) inv.disabled = filtered.length === 0;
   const none = $("selNone");
@@ -901,23 +905,23 @@ document.addEventListener("keydown", (e) => {
   // 这四个键可由用户在「设置」里改；SIS_KEYS 没加载时按默认值工作。
   const K = window.SIS_KEYS;
   const key = (name, fallback) => (K ? K.matches(name, e) : fallback);
-  if (!typing && !cmOpen && key("help", e.key === "?")) {
+  if (!typing && !cmOpen && !updOpen && key("help", e.key === "?")) {
     e.preventDefault();
     if ($("kbdHelp")) $("kbdHelp").hidden = helpOpen;
     return;
   }
-  if (!typing && !cmOpen && key("focusSearch", false)) {
+  if (!typing && !cmOpen && !updOpen && key("focusSearch", false)) {
     e.preventDefault();
     $("search").focus();
     return;
   }
-  if (!typing && !cmOpen && key("selectAll", false)) {
+  if (!typing && !cmOpen && !updOpen && key("selectAll", false)) {
     e.preventDefault();
     const cb = $("selectAll");
     if (cb) cb.click();
     return;
   }
-  if (key("refreshState", false)) {
+  if (!updOpen && key("refreshState", false)) {
     e.preventDefault();
     loadStatus();
     return;

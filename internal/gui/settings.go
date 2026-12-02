@@ -168,6 +168,8 @@ type settingsPayload struct {
 	Defaults  Settings          `json:"defaults"`
 	Paths     map[string]string `json:"paths"`
 	Version   string            `json:"version"`
+	Commit    string            `json:"commit"`
+	Date      string            `json:"date"`
 	Platform  string            `json:"platform"`
 	Shortcuts []shortcutDoc     `json:"shortcutDocs"`
 }
@@ -214,6 +216,8 @@ func (s *server) settingsPayload() settingsPayload {
 		Defaults:  DefaultSettings(),
 		Paths:     paths,
 		Version:   s.opts.Version,
+		Commit:    s.opts.Commit,
+		Date:      s.opts.Date,
 		Platform:  runtime.GOOS,
 		Shortcuts: shortcutDocsList(),
 	}

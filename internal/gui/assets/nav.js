@@ -25,7 +25,7 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    body.appnav-on { padding-top: ${NAV_H}px !important; }
+    body.appnav-on { padding-top: ${NAV_H}px !important; --nav-h: ${NAV_H}px; }
     .appnav {
       position: fixed; inset: 0 0 auto 0; height: ${NAV_H}px; z-index: 60;
       display: flex; align-items: center; gap: 20px;
