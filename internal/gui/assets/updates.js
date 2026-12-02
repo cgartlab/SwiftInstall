@@ -1,18 +1,27 @@
 // 检查更新：列出「哪个软件、从什么版本到什么版本」，并且真的能更新。
 //
-// 以前点一下只弹一句「36 个软件有更新：7-Zip、Android Platform Tools…」：
-// 既没有版本号，也不能更新，用户看不出这个功能有什么用。这里把它做成一个
-// 面板：逐条显示当前版本 → 可用版本，勾选后直接升级，复用与安装同一套 SSE。
+// 批量选择按 PatternFly 的 bulk selection 与常见的批量操作实践做：
+//  · 表头勾选框三态（空 / 半选 / 全选），**半选时点击变全选**而不是清空；
+//  · 选项里把数字说出来（「全选 37」），不隐藏真正的作用范围；
+//  · 有筛选时，全选只作用于当前筛选，计数与按钮文案跟着实时变；
+//  · 支持 Shift+点击选区间；
+//  · 选择存在应用状态里，不依赖 DOM。
 (() => {
   if (typeof window.__siUpdatesLoaded !== "undefined") return;
   window.__siUpdatesLoaded = true;
 
   const $u = (id) => document.getElementById(id);
-  let entries = [];
+
+  let entries = [];        // 全部可更新项
+  let selected = new Set(); // 选中的 id（应用状态，不是 DOM）
+  let filter = "all";      // all | in | out
+  let anchor = -1;         // Shift+点击的锚点（在当前可见列表里的下标）
+  let running = false;
+
+  const visible = () =>
+    entries.filter((e) => (filter === "all" ? true : filter === "in" ? e.inManifest : !e.inManifest));
 
   async function openUpdates() {
-    const appUpd = $u("checkAppUpdate");
-    if (appUpd) appUpd.addEventListener("click", checkAppUpdate);
     const btn = $u("checkUpdates");
     const orig = btn ? btn.innerHTML : "";
     if (btn) {
@@ -25,28 +34,27 @@
         toast("检查更新失败：" + r.error);
         return;
       }
-      entries = (r.entries || []).map((e) => ({
+      const list = (r.entries || []).map((e) => ({
         id: e.id,
         name: e.name || "",
         version: e.version || "",
         available: e.available || "",
         inManifest: !!e.inManifest,
-        selected: !!e.inManifest,
       }));
       // 老后端只回一串 ID：没有版本也照实显示，不编造版本号。
-      if (!entries.length && (r.outdated || []).length) {
-        entries = r.outdated.map((id) => ({
-          id,
-          name: "",
-          version: "",
-          available: "",
-          inManifest: true,
-          selected: true,
-        }));
-      }
+      entries = list.length
+        ? list
+        : (r.outdated || []).map((id) => ({ id, name: "", version: "", available: "", inManifest: true }));
+
+      // 默认只选清单内的（那才是这个产品该管的范围）；清单外默认不勾。
+      selected = new Set(entries.filter((e) => e.inManifest).map((e) => e.id));
+      filter = "all";
+      anchor = -1;
+
       render();
       $u("updOverlay").hidden = false;
       $u("updClose").focus();
+      bindOnce();
     } catch (e) {
       toast("检查更新出错：" + errText(e));
     } finally {
@@ -64,30 +72,60 @@
     prog.hidden = true;
     prog.innerHTML = "";
 
+    const inCount = entries.filter((e) => e.inManifest).length;
+    const outCount = entries.length - inCount;
+    const chips = $u("updFilters").querySelectorAll("button");
+    chips[0].querySelector("b").textContent = entries.length;
+    chips[1].querySelector("b").textContent = inCount;
+    chips[2].querySelector("b").textContent = outCount;
+    chips.forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
+    // 清单外为 0 时那个筛选点了也没内容，直接禁用。
+    chips[2].disabled = outCount === 0;
+
     if (!entries.length) {
+      $u("updToolbar").hidden = true;
       list.innerHTML = `<div class="upd-empty">这台机器上的软件都已是最新版本。</div>`;
       $u("updSub").textContent = "没有发现可更新的软件";
       $u("updRun").hidden = true;
       syncSummary();
       return;
     }
+    $u("updToolbar").hidden = false;
     $u("updRun").hidden = false;
 
-    const inManifest = entries.filter((e) => e.inManifest).length;
-    $u("updSub").textContent =
-      `共 ${entries.length} 项可更新` +
-      (inManifest ? `，其中 ${inManifest} 项在你当前清单里` : "（均不在当前清单里）");
+    $u("updSub").textContent = `共 ${entries.length} 项可更新，其中 ${inCount} 项在你当前清单里`;
 
-    for (const e of entries) {
+    const items = visible();
+    if (!items.length) {
+      list.innerHTML = `<div class="upd-empty">这个筛选下没有可更新项。</div>`;
+      syncSummary();
+      return;
+    }
+
+    items.forEach((e, idx) => {
       const row = document.createElement("label");
       row.className = "upd-row";
+      row.dataset.id = e.id;
 
       const cb = document.createElement("input");
       cb.type = "checkbox";
-      cb.checked = e.selected;
-      cb.addEventListener("change", () => {
-        e.selected = cb.checked;
-        syncSummary();
+      cb.checked = selected.has(e.id);
+      cb.addEventListener("click", (ev) => {
+        // Shift+点击：选中从锚点到这里的区间（批量列表的基本期待）。
+        if (ev.shiftKey && anchor >= 0) {
+          ev.preventDefault();
+          const [a, b] = anchor < idx ? [anchor, idx] : [idx, anchor];
+          const want = !selected.has(e.id);
+          for (let i = a; i <= b; i++) {
+            if (want) selected.add(items[i].id);
+            else selected.delete(items[i].id);
+          }
+        } else {
+          if (cb.checked) selected.add(e.id);
+          else selected.delete(e.id);
+        }
+        anchor = idx;
+        refreshRows();
       });
 
       const icon = document.createElement("span");
@@ -114,60 +152,161 @@
 
       const ver = document.createElement("span");
       ver.className = "upd-ver";
-      if (e.version && e.available) {
-        ver.textContent = `${e.version} → ${e.available}`;
-      } else if (e.available) {
-        ver.textContent = `→ ${e.available}`;
-      } else {
-        ver.textContent = "";
-        ver.hidden = true;
-      }
+      if (e.version && e.available) ver.textContent = `${e.version} → ${e.available}`;
+      else if (e.available) ver.textContent = `→ ${e.available}`;
+      else ver.hidden = true;
 
       const tag = document.createElement("span");
-      tag.className = "upd-tag";
+      tag.className = "upd-tag" + (e.inManifest ? "" : " out");
       tag.textContent = e.inManifest ? "清单内" : "清单外";
-      if (!e.inManifest) tag.classList.add("out");
 
       row.append(cb, icon, name, ver, tag);
       list.appendChild(row);
-    }
+    });
+
+    // 用 refreshRows 收尾：它会同步表头勾选框的三态（半选也是状态之一）。
+    refreshRows();
+  }
+
+  // refreshRows 只改勾选状态与计数，不重建 DOM（避免闪一下、也保住滚动位置）。
+  function refreshRows() {
+    const items = visible();
+    $u("updList").querySelectorAll(".upd-row").forEach((row) => {
+      const cb = row.querySelector('input[type="checkbox"]');
+      if (cb) cb.checked = selected.has(row.dataset.id);
+    });
+    const m = $u("updMaster");
+    const sel = items.filter((e) => selected.has(e.id)).length;
+    m.checked = items.length > 0 && sel === items.length;
+    m.indeterminate = sel > 0 && sel < items.length;
     syncSummary();
   }
 
   function syncSummary() {
-    const n = entries.filter((e) => e.selected).length;
-    $u("updSum").textContent = n ? `已选 ${n} 项` : "未选择";
-    $u("updRun").disabled = n === 0;
+    const items = visible();
+    const selVisible = items.filter((e) => selected.has(e.id)).length;
+    const selAll = entries.filter((e) => selected.has(e.id)).length;
+
+    // 数字说清楚：选了当前筛选里的几个、总共几个。
+    $u("updCount").textContent =
+      selAll === 0 ? `已选 0 / 共 ${entries.length}` : `已选 ${selAll} / 共 ${entries.length}` +
+        (selAll !== selVisible ? `（当前筛选 ${selVisible}）` : "");
+
+    const allBtn = $u("updAll");
+    allBtn.textContent = items.length ? `全选 ${items.length}` : "全选";
+    allBtn.disabled = running || items.length === 0 || selVisible === items.length;
+
+    $u("updNone").disabled = running || selAll === 0;
+    $u("updInvert").disabled = running || items.length === 0;
+
+    const run = $u("updRun");
+    run.disabled = running || selAll === 0;
+    run.textContent = selAll ? `更新 ${selAll} 项` : "更新所选";
+    $u("updSum").textContent = selAll ? `已选 ${selAll} 项` : "未选择";
+  }
+
+  let bound = false;
+  function bindOnce() {
+    if (bound) return;
+    bound = true;
+
+    $u("updMaster").addEventListener("click", (ev) => {
+      const items = visible();
+      const selVisible = items.filter((e) => selected.has(e.id)).length;
+      // 半选时点击：按规范是「全选」，而不是清空。
+      const wantSelect = !(selVisible === items.length && items.length > 0);
+      items.forEach((e) => (wantSelect ? selected.add(e.id) : selected.delete(e.id)));
+      if (ev.shiftKey) anchor = items.length - 1;
+      refreshRows();
+    });
+
+    $u("updAll").addEventListener("click", () => {
+      visible().forEach((e) => selected.add(e.id));
+      refreshRows();
+    });
+    $u("updNone").addEventListener("click", () => {
+      selected.clear();
+      refreshRows();
+    });
+    $u("updInvert").addEventListener("click", () => {
+      visible().forEach((e) => {
+        if (selected.has(e.id)) selected.delete(e.id);
+        else selected.add(e.id);
+      });
+      refreshRows();
+    });
+
+    $u("updFilters").addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-f]");
+      if (!b || b.disabled) return;
+      filter = b.dataset.f;
+      anchor = -1;
+      render();
+    });
+
+    $u("updClose").addEventListener("click", () => {
+      if (running) return; // 更新中不许关，关掉会断掉进度流
+      $u("updOverlay").hidden = true;
+    });
+    $u("updOverlay").addEventListener("click", (e) => {
+      if (e.target === $u("updOverlay") && !running) $u("updOverlay").hidden = true;
+    });
+    $u("updRun").addEventListener("click", runUpdates);
+
+    // 键盘：A 全选当前筛选、I 反选、Esc 关闭。
+    document.addEventListener("keydown", (e) => {
+      if ($u("updOverlay").hidden || running) return;
+      const tag = (e.target && e.target.tagName || "").toLowerCase();
+      if (tag === "input" && e.target.type === "text") return;
+      if (e.key === "Escape") {
+        $u("updOverlay").hidden = true;
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "a") {
+        e.preventDefault();
+        visible().forEach((x) => selected.add(x.id));
+        refreshRows();
+      } else if (k === "i") {
+        e.preventDefault();
+        visible().forEach((x) => {
+          if (selected.has(x.id)) selected.delete(x.id);
+          else selected.add(x.id);
+        });
+        refreshRows();
+      }
+    });
   }
 
   async function runUpdates() {
-    const ids = entries.filter((e) => e.selected).map((e) => e.id);
+    const ids = entries.filter((e) => selected.has(e.id)).map((e) => e.id);
     if (!ids.length) {
       toast("先勾选要更新的软件");
       return;
     }
+    const outside = entries.filter((e) => selected.has(e.id) && !e.inManifest).length;
     const ok = await askConfirm({
       title: `更新 ${ids.length} 项软件`,
-      sub: "逐个升级到最新版本",
+      sub: outside ? `其中 ${outside} 项不在你的清单里` : "全部在当前清单内",
       body:
         "更新会依次执行，单个软件通常 10–60 秒，期间请不要关闭窗口。" +
         (ids.length > 12 ? `（列表只显示前 12 项，共 ${ids.length} 项）` : ""),
       items: ids.slice(0, 12).map(displayNameOf),
-      ok: "开始更新",
+      ok: `开始更新 ${ids.length} 项`,
     });
     if (!ok) return;
 
+    running = true;
     const prog = $u("updProgress");
     prog.hidden = false;
     prog.innerHTML = "";
     $u("updRun").disabled = true;
     $u("updClose").disabled = true;
     $u("updSub").textContent = "正在更新…";
+    syncSummary();
 
-    const es = new EventSource(
-      `/api/run?action=upgrade&ids=${encodeURIComponent(ids.join(","))}`
-    );
-    let done = 0;
+    const es = new EventSource(`/api/run?action=upgrade&ids=${encodeURIComponent(ids.join(","))}`);
     let total = ids.length;
 
     es.addEventListener("start", (ev) => {
@@ -178,17 +317,13 @@
 
     es.addEventListener("progress", (ev) => {
       const d = JSON.parse(ev.data);
-      done = d.index || done + 1;
-      $u("updSub").textContent = `正在更新… ${done} / ${total}`;
+      $u("updSub").textContent = `正在更新… ${d.index} / ${total}`;
       const row = document.createElement("div");
       row.className = "upd-prow " + (d.status || "");
       const label = d.name || displayNameOf(d.id);
       const mark =
         d.status === "success" ? "✓" : d.status === "failed" ? "✕" : d.status === "needs_reboot" ? "⟳" : "…";
-      row.innerHTML =
-        `<span class="upd-pmark">${mark}</span>` +
-        `<span class="upd-pname"></span>` +
-        `<span class="upd-pmsg"></span>`;
+      row.innerHTML = `<span class="upd-pmark">${mark}</span><span class="upd-pname"></span><span class="upd-pmsg"></span>`;
       row.querySelector(".upd-pname").textContent = label;
       row.querySelector(".upd-pmsg").textContent =
         d.status === "failed" ? d.error || "更新失败" : d.status === "needs_reboot" ? "需要重启" : "";
@@ -199,6 +334,7 @@
     es.addEventListener("done", (ev) => {
       const d = JSON.parse(ev.data);
       es.close();
+      running = false;
       $u("updRun").disabled = false;
       $u("updClose").disabled = false;
       const parts = [];
@@ -220,68 +356,16 @@
 
     es.onerror = () => {
       es.close();
+      running = false;
       $u("updRun").disabled = false;
       $u("updClose").disabled = false;
       $u("updSub").textContent = "更新中断：连接已断开";
     };
   }
 
-  // 检查程序自身的更新：与「检查更新」（装软件的版本）是两件事，
-  // 分开命名，避免用户以为是在检查已装软件的更新。
-  async function checkAppUpdate() {
-    const btn = $u("checkAppUpdate");
-    const orig = btn ? btn.textContent : "";
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "检查中…";
-    }
-    try {
-      const res = await fetch("/api/update-check").then((r) => r.json());
-      if (res.error) {
-        toast("检查失败：" + res.error);
-        return;
-      }
-      if (!res.hasUpdate) {
-        toast(`已是最新版本（${res.current}）。`);
-        return;
-      }
-      const ok = await askConfirm({
-        title: `发现新版本 ${res.latest}`,
-        sub: `当前 ${res.current}`,
-        body: (res.notes ? res.notes + "\n\n" : "") + "下载并替换程序后需要重新打开 SwiftInstall。",
-        ok: "下载并更新",
-      });
-      if (!ok) return;
-      toast("正在下载更新…");
-      const apply = await fetch("/api/update/apply", { method: "POST" }).then((r) => r.json());
-      if (!apply.ok) {
-        toast((apply.error || "更新失败") + (apply.hint ? " " + apply.hint : ""));
-        return;
-      }
-      toast(`已更新到 ${apply.latest}，请重新打开 SwiftInstall。`);
-    } catch (e) {
-      toast("检查失败：" + (e && e.message ? e.message : e));
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = orig;
-      }
-    }
-  }
-
   function bind() {
     const btn = $u("checkUpdates");
     if (btn) btn.addEventListener("click", openUpdates);
-    const close = $u("updClose");
-    if (close) close.addEventListener("click", () => ($u("updOverlay").hidden = true));
-    const run = $u("updRun");
-    if (run) run.addEventListener("click", runUpdates);
-    const ov = $u("updOverlay");
-    if (ov) {
-      ov.addEventListener("click", (e) => {
-        if (e.target === ov) ov.hidden = true;
-      });
-    }
   }
 
   if (document.readyState === "loading") {

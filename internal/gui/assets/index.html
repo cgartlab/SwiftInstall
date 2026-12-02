@@ -65,8 +65,12 @@
           </button>
           <label class="selectall">
             <input type="checkbox" id="selectAll">
-            <span>全选</span>
+            <span id="selectAllLabel">全选</span>
           </label>
+          <!-- 清单列表的批量选择与「检查更新」面板保持一致：
+               说了数字、能反选、能清空。 -->
+          <button class="mini" id="selInvert" title="把当前筛选下的选中状态反转">反选</button>
+          <button class="mini" id="selNone" title="清空选择">清空</button>
         </div>
       </div>
 
@@ -92,6 +96,30 @@
         <div class="panel-title" id="updTitle">检查更新</div>
         <div class="panel-sub" id="updSub"></div>
       </div>
+
+      <!--
+        批量选择工具条。参考 PatternFly 的 bulk selection：
+        ① 表头勾选框三态（空 / 半选 / 全选），半选时点击变全选；
+        ② 选项里把数字说出来（「全选 37」而不是「全选」）；
+        ③ 筛选会改变可选范围，计数跟着实时变。
+      -->
+      <div class="upd-toolbar" id="updToolbar">
+        <label class="upd-master">
+          <input type="checkbox" id="updMaster" aria-label="全选 / 取消全选" />
+          <span id="updCount">已选 0 / 共 0</span>
+        </label>
+        <div class="upd-tools">
+          <button class="mini" id="updAll" title="选中当前筛选下的全部">全选</button>
+          <button class="mini" id="updInvert" title="把当前筛选下的选中状态反转">反选</button>
+          <button class="mini" id="updNone" title="清空全部选择">清空</button>
+        </div>
+        <div class="upd-filters" id="updFilters" role="group" aria-label="筛选可更新项">
+          <button data-f="all" class="on">全部 <b>0</b></button>
+          <button data-f="in">清单内 <b>0</b></button>
+          <button data-f="out">清单外 <b>0</b></button>
+        </div>
+      </div>
+
       <div class="upd-body">
         <div id="updList" class="upd-list"></div>
         <div id="updProgress" class="upd-progress" hidden></div>

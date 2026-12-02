@@ -504,9 +504,17 @@ function updateActions() {
 
 function syncSelectAll(filtered) {
   const all = filtered.length > 0 && filtered.every((p) => state.selected.has(p.id));
+  const picked = filtered.filter((p) => state.selected.has(p.id)).length;
   $("selectAll").checked = all;
   $("selectAll").indeterminate =
     !all && filtered.some((p) => state.selected.has(p.id));
+  // 数字要说出来：全选/取消全选在筛选后作用范围会变，用户得看得见。
+  const label = $("selectAllLabel");
+  if (label) label.textContent = picked ? `已选 ${picked} / ${filtered.length}` : `全选（${filtered.length}）`;
+  const inv = $("selInvert");
+  if (inv) inv.disabled = filtered.length === 0;
+  const none = $("selNone");
+  if (none) none.disabled = state.selected.size === 0;
 }
 
 function syncSelectAllCurrent() {
@@ -527,6 +535,20 @@ function currentFiltered() {
 
 /* ---------------- selection / filter ---------------- */
 
+// 反选与清空：与「检查更新」面板同一套语义（作用于当前筛选）。
+$("selInvert").addEventListener("click", () => {
+  for (const p of currentFiltered()) {
+    if (state.selected.has(p.id)) state.selected.delete(p.id);
+    else state.selected.add(p.id);
+  }
+  updateStats();
+  render();
+});
+$("selNone").addEventListener("click", () => {
+  state.selected.clear();
+  updateStats();
+  render();
+});
 $("selectAll").addEventListener("change", (e) => {
   const filtered = currentFiltered();
   if (e.target.checked) filtered.forEach((p) => state.selected.add(p.id));
