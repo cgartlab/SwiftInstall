@@ -11,22 +11,35 @@ settings:
 packages:
   # iCloud
   - id: 9pktq5699m62
+    category: Tools
 
   # Dev 开发
   - id: Gyan.FFmpeg
+    category: Tools
   - id: Filosottile.Mkcert
+    category: Dev
   - id: Genymobile.Scrcpy
+    category: Tools
   - id: Git.Git
+    category: Dev
   - id: OpenJS.NodeJS
+    category: Dev
   - id: GitHub.GitHubDesktop
+    category: Dev
   - id: Google.PlatformTools
+    category: Dev
   - id: Microsoft.PowerShell
+    category: Dev
   - id: Microsoft.VisualStudioCode
+    category: Dev
   - id: Microsoft.WindowsTerminal
+    category: Dev
   - id: JanDeDobbeleer.OhMyPosh
+    category: Dev
   - id: Okibcn.Nano
     category: Dev
   - id: Python.Python
+    category: Dev
   - id: Ndd.Notepad--
     category: Dev
   - id: Nepnep.Neofetch-Win
