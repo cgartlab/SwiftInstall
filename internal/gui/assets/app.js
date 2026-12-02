@@ -686,7 +686,14 @@ function displayNameOf(id) {
   // 驼峰拆开，不要把 calibre.calibre 这种原始 ID 直接甩给用户。
   const segs = String(id).split(/[.\/]/).filter(Boolean);
   const last = segs.length ? segs[segs.length - 1] : String(id);
-  const pretty = last.replace(/[-_]/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+  // 连字符保留（CPU-Z 不该变成 CPU Z），只拆驼峰与下划线；
+  // 连续大写后接小写也要断开（OBSStudio → OBS Studio）。
+  const pretty = String(last)
+    .replace(/_/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
   return pretty || String(id);
 }
 
@@ -889,6 +896,8 @@ document.addEventListener("keydown", (e) => {
   const active = document.activeElement;
   const onControl = active && active !== document.body && !(active.classList && active.classList.contains("row"));
   const helpOpen = $("kbdHelp") && !$("kbdHelp").hidden;
+  // 检查更新弹层也是模态：它开着的时候，j / k / 空格 / Enter 不能再去动背后的列表。
+  const updOpen = $("updOverlay") && !$("updOverlay").hidden;
   // 这四个键可由用户在「设置」里改；SIS_KEYS 没加载时按默认值工作。
   const K = window.SIS_KEYS;
   const key = (name, fallback) => (K ? K.matches(name, e) : fallback);
@@ -913,7 +922,7 @@ document.addEventListener("keydown", (e) => {
     loadStatus();
     return;
   }
-  if (typing || cmOpen || helpOpen) return; // never act behind an open help/palette
+  if (typing || cmOpen || helpOpen || updOpen) return; // never act behind an open dialog
   if (kbIndex < 0 && onControl) return; // let buttons/links keep their native keys
   if (e.key === "g") { const now = Date.now(); if (now - lastG < 600) { e.preventDefault(); setKb(0); lastG = 0; return; } lastG = now; return; }
   if (e.key === "G") { e.preventDefault(); const rows = visibleRows(); if (rows.length) setKb(rows.length - 1); return; }

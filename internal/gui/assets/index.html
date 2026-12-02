@@ -39,7 +39,7 @@
 
       <div class="side-actions">
         <button id="openLLM" class="sidebtn">AI / LLM 设置</button>
-        <button id="checkAppUpdate" class="sidebtn">检查程序更新</button>
+        <button id="checkAppUpdate" class="sidebtn" title="更新 SwiftInstall 本体，不涉及已装软件">检查 SwiftInstall 更新</button>
         <button id="refresh" class="sidebtn iconbtn" title="重新检测安装状态" aria-label="重新检测状态">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
         </button>
@@ -59,9 +59,9 @@
         <div class="bar-right">
           <button class="btn ghost" id="kbdBtn" title="快捷键（?）" aria-label="键盘快捷键帮助">?</button>
           <button class="btn ghost" id="cmdkBtn" onclick="window.__cmdkOpen&&window.__cmdkOpen()" title="命令面板（Ctrl+K）" aria-label="打开命令面板">Ctrl K</button>
-          <button id="checkUpdates" class="btn ghost" title="检查已安装软件的更新" aria-label="检查已安装软件的更新">
+          <button id="checkUpdates" class="btn ghost" title="列出可升级的已装软件（不涉及 SwiftInstall 本体）" aria-label="更新已安装软件">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
-            检查更新
+            更新软件
           </button>
           <label class="selectall">
             <input type="checkbox" id="selectAll">

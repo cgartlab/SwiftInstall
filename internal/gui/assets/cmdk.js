@@ -45,7 +45,9 @@
     { t: "环境体检", d: "扫描已装软件，看该装 / 该换什么", run: function () { location.href = "/audit"; } },
     { t: "软件清单", d: "浏览精选免费 / 开源清单", run: function () { location.href = "/toollists"; } },
     { t: "逐条决策这些平替", d: "用平替滑卡逐条决定（当前平台默认清单）", run: function () { location.href = "/swap"; } },
+    { t: "软件库", d: "搜索 winget / npm / GitHub 并直接安装", run: function () { location.href = "/store"; } },
     { t: "系统自检", d: "看包管理器 / 清单新鲜度 / AI 配置", run: function () { location.href = "/health"; } },
+    { t: "设置", d: "主题 / 安装行为 / 快捷键 / 路径", run: function () { location.href = "/settings"; } },
     { t: "回到主界面", d: "返回清单管理", run: function () { location.href = "/"; } },
     { t: "回到顶部", d: "滚动到页面顶部", run: function () { close(); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     { t: "刷新", d: "重新加载页面", run: function () { location.reload(); } }

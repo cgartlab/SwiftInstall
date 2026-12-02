@@ -29,6 +29,14 @@ var (
 	reQueryKey = regexp.MustCompile(`(?i)([?&](?:api[-_]?key|key|token|access[-_]?token|secret)=)[^&\s]+`)
 	reBearer   = regexp.MustCompile(`(?i)(bearer\s+)\S+`)
 	reSkKey    = regexp.MustCompile(`\b(sk|pk|ak)-[A-Za-z0-9_\-]{8,}`)
+
+	// 命令行参数里的凭据。`sis llm set --api-key xxx` 会被整条 argv 记进日志，
+	// 而 xxx 不一定带 sk- 前缀（有的供应商给的是随机十六进制），所以必须按
+	// **参数名**脱敏，不能只靠值的形状。
+	reFlagSecret = regexp.MustCompile(`(?i)(--?(?:api[-_]?key|apikey|key|token|access[-_]?token|password|passwd|secret|auth|authorization)(?:=|\s+))("[^"]*"|'[^']*'|[^\s"']+)`)
+
+	// key=value / key: value 形式（配置文件回显、错误信息里带出来的整行）。
+	reKVSecret = regexp.MustCompile(`(?i)(\b(?:api[-_]?key|apikey|token|access[-_]?token|password|passwd|secret|authorization)\b\s*[=:]\s*)("[^"]*"|'[^']*'|[^\s,"']+)`)
 )
 
 // Redact scrubs credentials out of a line of text that came from somewhere that
@@ -43,6 +51,8 @@ func Redact(s string) string {
 	}
 	s = reQueryKey.ReplaceAllString(s, "${1}••••")
 	s = reBearer.ReplaceAllString(s, "${1}••••")
+	s = reFlagSecret.ReplaceAllString(s, "${1}••••")
+	s = reKVSecret.ReplaceAllString(s, "${1}••••")
 	s = reSkKey.ReplaceAllStringFunc(s, func(m string) string { return Secret(m) })
 	return s
 }

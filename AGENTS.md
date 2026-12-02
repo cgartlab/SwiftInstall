@@ -86,11 +86,16 @@ WebView2-missing fallback, macOS/Linux desktop artifacts, signing and updates.
 Earlier waves also shipped `internal/config`, `internal/proxy` and the
 `config`/`mirror` subcommands. They were deleted as dead weight — `sis` is
 flag-driven, with no config file governing CLI behaviour.
-Three pieces of persistence exist because the user explicitly asked for them:
+Four pieces of persistence exist because the user explicitly asked for them:
 `internal/preset` (named manifest files), `internal/mirror` (China mirror
 config: one managed env file + shell-rc marker block, `sis mirror restore`
-removes it), and `internal/log` (re-added in 0.5.0 for diagnostics; it writes
-one rotated file under the OS log directory and nothing else). Do not
+removes it), `internal/log` (re-added in 0.5.0 for diagnostics; it writes
+one rotated file under the OS log directory and nothing else), and the GUI's
+`%APPDATA%\sis\gui.json` (theme, shortcuts, install-behaviour defaults — the
+window's preferences must survive a restart, and `sis web` changes port on
+every run so localStorage is per-origin and useless here; only
+`internal/gui/settings.go` reads or writes it, and it never affects CLI
+behaviour). Do not
 reintroduce config files, proxy state or other hidden persistence without a
 concrete need.
 

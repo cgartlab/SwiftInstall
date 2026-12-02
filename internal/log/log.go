@@ -315,11 +315,17 @@ func (st *state) format(l Level, msg string, kv []any) string {
 
 // Textify renders a value for the text log: values with spaces are quoted, so a
 // path or message stays one field and the line can be read field by field.
+//
+// 这里是所有文本日志的唯一出口，所以凭据脱敏放在这里做：调用方把 `--api-key`
+// 这类参数原样传进来（`argv="llm set --api-key xxx"`）时，也能在落盘前被抹掉。
+// 之前只有 `Var()` 脱敏，而 `Info(...)` 走的是 Textify，于是明文进了日志、
+// 也进了 `sis logs --bundle` 生成的反馈包。
 func Textify(v any) string {
 	switch t := v.(type) {
 	case nil:
 		return "-"
 	case string:
+		t = Redact(t)
 		if t == "" {
 			return `""`
 		}

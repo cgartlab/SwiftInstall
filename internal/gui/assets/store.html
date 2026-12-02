@@ -500,10 +500,39 @@
   }
 
   function renderResults(term) {
-    const hits = S.hits.slice().sort((a, b) => {
-      const d = (SRC_ORDER[a.source] ?? 9) - (SRC_ORDER[b.source] ?? 9);
-      return d !== 0 ? d : String(a.name).localeCompare(String(b.name));
-    });
+    // 相关度优先，来源与名称只做同分时的次序。
+    //
+    // 以前只按来源+名称排：搜 "chrome" 时真 Chrome 排第 5，上面全是
+    // Browser Tamer / Dichromate 这种八竿子打不着的，用户很难判断该点哪个。
+    const q = String(term || "").trim().toLowerCase();
+    const rank = (h) => {
+      const name = String(h.name || "").toLowerCase();
+      const id = String(h.id || "").toLowerCase();
+      if (!q) return 3;
+      if (name === q || id === q) return 0;
+      if (name.startsWith(q)) return 1;
+      if (id.endsWith("." + q) || id.endsWith("/" + q)) return 1;
+      if (name.includes(q) || id.includes(q)) return 2;
+      return 3;
+    };
+    const seen = new Set();
+    const hits = S.hits
+      .slice()
+      .sort((a, b) => {
+        const ra = rank(a);
+        const rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        const d = (SRC_ORDER[a.source] ?? 9) - (SRC_ORDER[b.source] ?? 9);
+        return d !== 0 ? d : String(a.name).localeCompare(String(b.name));
+      })
+      // 同名多版本（OpenJS.Electron.33/34/35/36 都叫 Electron）折叠成一条，
+      // 否则列表里会出现四行一模一样的结果，用户不知道该点哪个。
+      .filter((h) => {
+        const key = String(h.source) + "|" + String(h.name).toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     const counts = {};
     for (const h of hits) counts[h.source] = (counts[h.source] || 0) + 1;
     const parts = ["winget", "brew", "npm", "github"]
@@ -820,7 +849,7 @@
       const isSkip = it.action === "skip" || it.installed === true;
       h += '<li class="' + (isSkip ? "skip" : "") + '">' +
         '<span class="led"></span>' +
-        '<span class="nm">' + esc(displayOf(it.id)) + "</span>" +
+        '<span class="nm">' + esc(it.id === item.id && item.name ? item.name : displayOf(it.id)) + "</span>" +
         '<span class="lb">' + esc(it.label || (isSkip ? "跳过·已装" : "待安装")) + "</span>" +
         "</li>";
     }
@@ -861,7 +890,7 @@
     if (!items || !items.length) { list.innerHTML = ""; return; }
     list.innerHTML = items.map((it) =>
       '<li data-id="' + esc(it.id) + '"><span class="led"></span>' +
-      '<span class="nm">' + esc(displayOf(it.id)) + "</span>" +
+      '<span class="nm">' + esc(it.id === item.id && item.name ? item.name : displayOf(it.id)) + "</span>" +
       '<span class="lb">' + esc(it.label || "等待中") + "</span></li>"
     ).join("");
   }

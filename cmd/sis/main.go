@@ -40,14 +40,26 @@ func main() {
 }
 
 // isDesktopLaunch 判断这次启动是不是「打开桌面窗口」。
+//
+// 判定必须严格：只有 `sis app` / `sis gui`（子命令就是第一个参数）才算。
+// 之前是「参数里出现 app/gui 就算」，于是 `sis --preset app list` 被误判成开
+// 窗口——终端一个字都不输出，用户以为命令坏了。
+//
+// `--help` / `-h` 一律不算：帮助必须打到终端，重定向到文件等于没有帮助。
 func isDesktopLaunch() bool {
-	for _, a := range os.Args[1:] {
-		if a == "app" || a == "gui" {
-			return true
-		}
-		if len(a) > 0 && a[0] != '-' {
+	args := os.Args[1:]
+	if len(args) == 0 {
+		return false
+	}
+	for _, a := range args {
+		switch a {
+		case "--help", "-h", "help", "--version", "-v":
 			return false
 		}
+	}
+	switch args[0] {
+	case "app", "gui":
+		return true
 	}
 	return false
 }

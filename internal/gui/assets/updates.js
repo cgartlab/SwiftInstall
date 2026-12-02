@@ -18,6 +18,15 @@
   let anchor = -1;         // Shift+点击的锚点（在当前可见列表里的下标）
   let running = false;
 
+  // realVersion 判断一个字符串是不是真的版本号。
+  // 「至少含数字」是最省事也最准的门槛：Unknown、2.55.0.3 都没有数字。
+  function realVersion(v) {
+    const s = String(v || "").trim();
+    if (!s) return "";
+    if (/^unknown$/i.test(s)) return "";
+    if (!/\d/.test(s)) return "";
+    return s;
+  }
   const visible = () =>
     entries.filter((e) => (filter === "all" ? true : filter === "in" ? e.inManifest : !e.inManifest));
 
@@ -152,9 +161,14 @@
 
       const ver = document.createElement("span");
       ver.className = "upd-ver";
-      if (e.version && e.available) ver.textContent = `${e.version} → ${e.available}`;
-      else if (e.available) ver.textContent = `→ ${e.available}`;
-      else ver.hidden = true;
+      // winget 有时给不出真版本：`Unknown`，或者干脆把内部标识当版本
+      // （2.55.0.3 → 5.3.5.0）。照原样显示等于给用户看乱码。
+      const from = realVersion(e.version);
+      const to = realVersion(e.available);
+      if (from && to) ver.textContent = `${from} → ${to}`;
+      else if (to) ver.textContent = `可更新到 ${to}`;
+      else if (from) ver.textContent = `当前 ${from}`;
+      else ver.textContent = "有可用更新";
 
       const tag = document.createElement("span");
       tag.className = "upd-tag" + (e.inManifest ? "" : " out");
@@ -363,9 +377,36 @@
     };
   }
 
+  // 侧栏的「检查程序更新」是查 SwiftInstall 本体（不是已装软件）。
+  // 之前这个按钮只出现在 HTML 里，没有绑定任何处理——点了完全没反应。
+  async function checkAppUpdate() {
+    const btn = $u("checkAppUpdate");
+    const orig = btn ? btn.textContent : "";
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "检查中…";
+    }
+    try {
+      const r = await fetch("/api/update-check").then((r) => r.json());
+      if (r.error) toast("检查失败：" + r.error);
+      else if (r.hasUpdate) toast(`有新版本 ${r.latest}，到「设置 → 更新」里下载`);
+      else if (r.warning) toast(r.warning);
+      else toast("SwiftInstall 已是最新版本");
+    } catch (e) {
+      toast("检查失败：" + errText(e));
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+  }
+
   function bind() {
     const btn = $u("checkUpdates");
     if (btn) btn.addEventListener("click", openUpdates);
+    const app = $u("checkAppUpdate");
+    if (app) app.addEventListener("click", checkAppUpdate);
   }
 
   if (document.readyState === "loading") {

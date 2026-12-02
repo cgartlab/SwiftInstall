@@ -194,10 +194,14 @@ func (s *server) settingsPayload() settingsPayload {
 	if p, err := SettingsPath(); err == nil {
 		paths["settings"] = p
 	}
-	if src := s.currentSource(); src != "" && !strings.HasPrefix(src, "preset:") {
-		paths["manifest"] = src
-	} else if src != "" {
-		paths["manifest"] = src
+	// 预设是内置模板，没有磁盘路径；把它当成路径显示会误导用户去「复制一个
+	// 不存在的文件路径」，所以单独列成「当前来源」。
+	if src := s.currentSource(); src != "" {
+		if strings.HasPrefix(src, "preset:") {
+			paths["source"] = "内置预设 · " + strings.TrimPrefix(src, "preset:")
+		} else {
+			paths["manifest"] = src
+		}
 	}
 	if p := loggerPath(); p != "" {
 		paths["logs"] = p

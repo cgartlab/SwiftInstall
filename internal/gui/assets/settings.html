@@ -58,6 +58,19 @@
   .btn-primary:hover { filter: brightness(1.06); }
 
   .saved { font-size: 11.5px; color: var(--moss); opacity: 0; transition: opacity .2s; }
+  /* 与应用内其它弹层一致：不用浏览器原生的 confirm / alert。 */
+  .dlg { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--scrim, #0b0b0a) 45%, transparent); backdrop-filter: blur(4px); }
+  .dlg[hidden] { display: none; }
+  .dlg-box { width: min(420px, calc(100vw - 40px)); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
+  .dlg-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .dlg-sub { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .dlg-foot button { height: 30px; padding: 0 14px; border-radius: 8px; font-size: 12.5px;
+    font-family: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
+  .dlg-foot button.primary { background: var(--moss); border-color: var(--moss); color: #fff; }
+  .dlg-foot button.danger { background: var(--red, #A24B3B); border-color: var(--red, #A24B3B); color: #fff; }
   .saved.on { opacity: 1; }
 </style>
 </head>
@@ -155,6 +168,17 @@
   <p class="saved" id="saved">已保存</p>
 </div>
 
+<div class="dlg" id="dlg" hidden>
+  <div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dlg-title" id="dlgTitle"></div>
+    <div class="dlg-sub" id="dlgSub"></div>
+    <div class="dlg-foot">
+      <button id="dlgCancel">取消</button>
+      <button id="dlgOk" class="primary">确定</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   const $ = (s) => document.querySelector(s);
@@ -201,10 +225,12 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).then((r) => r.json());
-    if (!res.ok) { alert(res.error || "保存失败"); return; }
+    if (!res.ok) { toast(res.error || "保存失败"); return; }
     cfg = Object.assign(res.settings, { _paths: cfg._paths, _version: cfg._version, _platform: cfg._platform });
     // 主题要立刻反映到当前页面：服务端注入只对下一次加载有效。
     applyTheme(cfg.theme);
+    // 快捷键可能因为「交换」连带改了另一个动作，列表要跟着重画。
+    if (patch && patch.shortcuts) render();
     flashSaved();
   }
 
@@ -263,7 +289,7 @@
 
     // 路径
     const paths = cfg._paths || {};
-    const names = { settings: "设置文件", manifest: "当前清单", logs: "运行日志", icons: "图标缓存" };
+    const names = { source: "当前来源", manifest: "当前清单", settings: "设置文件", logs: "运行日志", icons: "图标缓存" };
     const box = $("#pathList");
     box.innerHTML = "";
     for (const [k, title] of Object.entries(names)) {
@@ -302,7 +328,7 @@
     codeEl.textContent = "按下组合键…";
     codeEl.classList.add("rec");
     btn.disabled = true;
-    const onKey = (e) => {
+    const onKey = async (e) => {
       e.preventDefault();
       e.stopPropagation();
       if (e.key === "Escape") {
@@ -310,9 +336,35 @@
       } else {
         const combo = normalise(e);
         if (!combo) return; // 只按了修饰键，继续等
-        codeEl.textContent = combo;
-        const shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, cfg.shortcuts, { [key]: combo });
-        save({ shortcuts });
+        // 冲突检测：同一个组合绑到两个动作上，后绑的那个会静默失效。
+        // 这里问一句，然后**交换**而不是覆盖——两个动作都还有键可用。
+        const taken = Object.keys(ACTIONS).find(
+          (k) => k !== key && (cfg.shortcuts[k] || DEFAULT_SHORTCUTS[k]) === combo
+        );
+        if (taken) {
+          const okSwap = await askDialog({
+            title: `「${combo}」已被占用`,
+            sub: `这个组合现在是「${ACTIONS[taken].label}」的快捷键。要用它替换吗？两个动作的键会互换，不会有一个失效。`,
+            ok: "交换",
+          });
+          if (!okSwap) {
+            codeEl.textContent = old;
+            codeEl.classList.remove("rec");
+            btn.disabled = false;
+            document.removeEventListener("keydown", onKey, true);
+            return;
+          }
+          const shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, cfg.shortcuts, {
+            [key]: combo,
+            [taken]: old,
+          });
+          codeEl.textContent = combo;
+          save({ shortcuts });
+        } else {
+          codeEl.textContent = combo;
+          const shortcuts = Object.assign({}, DEFAULT_SHORTCUTS, cfg.shortcuts, { [key]: combo });
+          save({ shortcuts });
+        }
       }
       codeEl.classList.remove("rec");
       btn.disabled = false;
@@ -333,6 +385,53 @@
     if (k.length === 1) k = k.toUpperCase();
     parts.push(k);
     return parts.join("+");
+  }
+
+  // 应用内确认弹层（替换原生 confirm）。danger 时默认焦点在「取消」。
+  function askDialog(opts) {
+    return new Promise((resolve) => {
+      const dlg = $("#dlg");
+      $("#dlgTitle").textContent = opts.title || "确认";
+      $("#dlgSub").textContent = opts.sub || "";
+      const ok = $("#dlgOk");
+      ok.textContent = opts.ok || "确定";
+      ok.className = opts.danger ? "danger" : "primary";
+      dlg.hidden = false;
+      (opts.danger ? $("#dlgCancel") : ok).focus();
+      const done = (v) => {
+        dlg.hidden = true;
+        $("#dlgOk").removeEventListener("click", onOk);
+        $("#dlgCancel").removeEventListener("click", onNo);
+        document.removeEventListener("keydown", onKey, true);
+        resolve(v);
+      };
+      const onOk = () => done(true);
+      const onNo = () => done(false);
+      const onKey = (e) => {
+        if (e.key === "Escape") { e.preventDefault(); done(false); }
+        else if (e.key === "Enter" && document.activeElement !== $("#dlgCancel")) { e.preventDefault(); done(true); }
+      };
+      $("#dlgOk").addEventListener("click", onOk);
+      $("#dlgCancel").addEventListener("click", onNo);
+      document.addEventListener("keydown", onKey, true);
+    });
+  }
+
+  function toast(msg) {
+    let el = document.getElementById("siToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "siToast";
+      el.style.cssText =
+        "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:300;" +
+        "background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:9px;" +
+        "font-size:12.5px;opacity:0;transition:opacity .18s;pointer-events:none;max-width:80vw";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => (el.style.opacity = "0"), 2200);
   }
 
   // 事件绑定
@@ -396,9 +495,15 @@
   });
 
   $("#resetAll").addEventListener("click", async () => {
-    if (!confirm("把这一页的所有设置还原成默认值？")) return;
+    const sure = await askDialog({
+      title: "恢复默认设置",
+      sub: "主题、安装行为、快捷键都会回到初始值。这个操作不能撤销。",
+      ok: "恢复默认",
+      danger: true,
+    });
+    if (!sure) return;
     const r = await fetch("/api/settings/reset", { method: "POST" }).then((r) => r.json());
-    if (!r.ok) { alert(r.error || "恢复失败"); return; }
+    if (!r.ok) { toast(r.error || "恢复失败"); return; }
     await load();
     flashSaved();
   });
