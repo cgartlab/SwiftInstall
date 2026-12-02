@@ -542,19 +542,22 @@
 
     if (!hits.length) {
       $("#resList").innerHTML = "";
-      // 搜索时精选清单是隐藏的，只写「换个词」会让用户卡住。
-      $("#resState").innerHTML = '<div class="st-state">没有找到与「' + esc(term) + '」匹配的软件。' +
-        '<div class="hint">换个更短的词，或用英文名（如 chrome / git）。</div>' +
-        '<button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>';
-      const back = $("#backToDiscover");
-      if (back) back.addEventListener("click", () => { $("#search").value = ""; showDiscover(); });
+      // 搜索时精选清单是隐藏的，只写「换个词」会让用户卡在原地——
+      // 这里给一条明确的退路，而不是让文案指向一个看不见的区域。
       $("#resState").className = "st-state";
       $("#resState").innerHTML =
         '没有找到与 “' + esc(term) + '” 匹配的软件。<div class="hint">' +
-        "换个更短的词试试（例如 “7z” 而不是 “7zip 解压包”），或者用英文名。</div>";
+        "换个更短的词试试（例如 “7z” 而不是 “7zip 解压包”），或者用英文名。</div>" +
+        '<button class="st-b" type="button" id="backToDiscover">返回精选清单</button>';
+      const back = $("#backToDiscover");
+      if (back) {
+        back.addEventListener("click", () => {
+          $("#search").value = "";
+          showDiscover(true);
+        });
+      }
       return;
     }
-    $("#resState").className = "st-state";
     $("#resState").innerHTML = "";
     $("#resList").innerHTML = hits.map((h) => hitRowHTML(h, S.hits.indexOf(h))).join("");
     enrichPurposes();
@@ -655,7 +658,15 @@
       }
       st.className = "st-state err";
       st.innerHTML = "搜索失败：" + esc(errText(e)) +
-        '<div class="hint">可能是 winget 或网络暂时没响应，稍后再试；下面的精选清单仍然可以安装。</div>';
+        '<div class="hint">可能是 winget 或网络暂时没响应，稍后再试。</div>' +
+        '<button class="st-b" type="button" id="backToDiscover">返回精选清单</button>';
+      const backErr = $("#backToDiscover");
+      if (backErr) {
+        backErr.addEventListener("click", () => {
+          $("#search").value = "";
+          showDiscover(true);
+        });
+      }
     } finally {
       if (my === S.seq) {
         $("#spin").hidden = true;
@@ -891,12 +902,18 @@
     if (lb) lb.textContent = text;
   }
 
-  function pgRenderItems(items) {
+  // pgRenderItems 只负责画进度列表；「这条软件叫什么」由调用方算好传进来。
+  //
+  // 之前为了修「搜索结果叫 Browser Tamer、确认层叫 bt」，在这里直接引用了
+  // runInstall 的形参 item —— 那个变量在这个作用域里不存在，点「开始安装」就抛
+  // ReferenceError，进度层永远不出现（功能整个不可用）。
+  function pgRenderItems(items, nameOf) {
     const list = $("#pgList");
     if (!items || !items.length) { list.innerHTML = ""; return; }
+    const label = typeof nameOf === "function" ? nameOf : displayOf;
     list.innerHTML = items.map((it) =>
       '<li data-id="' + esc(it.id) + '"><span class="led"></span>' +
-      '<span class="nm">' + esc(it.id === item.id && item.name ? item.name : displayOf(it.id)) + "</span>" +
+      '<span class="nm">' + esc(label(it)) + "</span>" +
       '<span class="lb">' + esc(it.label || "等待中") + "</span></li>"
     ).join("");
   }
@@ -913,10 +930,14 @@
     $("#pgInfo").textContent = "安装进行中，请先不要关掉这个页面。";
     $("#pgDone").hidden = true;
     $("#pgX").hidden = true;
-    pgRenderItems((plan.items || []).map((it) => ({
-      id: it.id,
-      label: (it.action === "skip" || it.installed) ? "跳过·已装" : "等待中",
-    })));
+    pgRenderItems(
+      (plan.items || []).map((it) => ({
+        id: it.id,
+        label: (it.action === "skip" || it.installed) ? "跳过·已装" : "等待中",
+      })),
+      // 同一条目沿用搜索结果的显示名（Browser Tamer 不要变成 bt）。
+      (it) => (it.id === item.id && item.name ? item.name : displayOf(it.id))
+    );
     openOverlay(pg, $("#pgPanel"));
 
     const url = "/api/run?action=install&ids=" + encodeURIComponent(item.id) +

@@ -47,6 +47,7 @@ func Execute(version, commit, date string) error {
 // 只对桌面构建与 app/gui 启动关闭：纯 CLI 构建被双击时，那句提醒仍然有用。
 func disableMousetrapIfDesktop() {
 	if desktop.Available() || launchedForDesktop(os.Args[1:]) {
+
 		cobra.MousetrapHelpText = ""
 	}
 }
@@ -149,6 +150,23 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 		SilenceErrors: true,
 	}
 
+	// cobra 的 help 子命令对未知主题会打英文 "Unknown help topic"，且退出码为 0。
+	// 这里换成与其它错误一致的中文提示，并给出下一步。
+	cmd.SetHelpCommand(&cobra.Command{
+		Use:   "help [command]",
+		Short: "查看任意命令的帮助",
+		Long:  "查看任意命令的帮助。",
+		RunE: func(c *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return c.Root().Help()
+			}
+			target, _, err := c.Root().Find(args)
+			if target == nil || err != nil || target == c.Root() {
+				return fmt.Errorf("没有这个命令：%s（用 sis --help 查看全部命令）", args[0])
+			}
+			return target.Help()
+		},
+	})
 	// Validate --format early so a typo (e.g. "jsn") fails loudly instead of
 	// silently falling back to the table renderer.
 	cmd.PersistentPreRunE = func(c *cobra.Command, args []string) error {

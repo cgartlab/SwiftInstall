@@ -74,12 +74,19 @@ func runSearch(cmd *cobra.Command, args []string) error {
 			Kind      string `json:"kind,omitempty"`
 			Installed bool   `json:"installed"`
 		}
+		// --limit 必须对两种格式一视同仁：以前只在表格里裁剪，JSON 照样吐全部
+		// （实测 --limit 3 返回 418 条），脚本消费方拿到的和命令行看到的不是一回事。
+		shown := hits
+		if limit > 0 && len(hits) > limit {
+			shown = hits[:limit]
+		}
 		out := struct {
-			Query string `json:"query"`
-			Total int    `json:"total"`
-			Hits  []hit  `json:"hits"`
-		}{Query: query, Total: len(hits), Hits: make([]hit, 0, len(hits))}
-		for _, h := range hits {
+			Query    string `json:"query"`
+			Total    int    `json:"total"`
+			Returned int    `json:"returned"`
+			Hits     []hit  `json:"hits"`
+		}{Query: query, Total: len(hits), Returned: len(shown), Hits: make([]hit, 0, len(shown))}
+		for _, h := range shown {
 			out.Hits = append(out.Hits, hit{Name: h.Name, Kind: h.Kind, Installed: installed[h.Name]})
 		}
 		printJSON(out)
