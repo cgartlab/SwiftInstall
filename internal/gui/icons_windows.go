@@ -502,7 +502,13 @@ func startMenuIconPaths(id string) []string {
 }
 
 // blankIcon 判断提取结果是不是一整块纯色（典型的「取错了资源」）。
-// 宁可回退字母块，也不要在列表里显示一个黑方块。
+//
+// 只拒「几乎没有内容」的图：不透明像素里几乎没有彩色就判定失败，宁可回退到
+// 图标库或字母块，也不要在列表里摆一个纯色方块。
+//
+// 刻意**不**拒「双色图标」：很多官方图标本来就是黑白两色（mkcert 是黑底白钥匙、
+// Unity 是纯色 U 标），把它们一并拒掉会让命中从 46 掉到 36——用户要的是
+// 「用原本的官方图标」，而不是「我觉得好看才算」。
 func blankIcon(data []byte) bool {
 	img, err := png.Decode(bytes.NewReader(data))
 	if err != nil {

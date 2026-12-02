@@ -92,11 +92,12 @@
     max-width: 64ch; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .st-why { font-size: 12.5px; color: var(--faint); margin-top: 4px; line-height: 1.55; max-width: 64ch; }
 
-  .st-ic { position: relative; width: 38px; height: 38px; border-radius: 9px; display: grid;
-    place-items: center; overflow: hidden; flex: none; background: var(--tile); border: 1px solid var(--line-2); }
-  .st-ic img { width: 24px; height: 24px; object-fit: contain; display: block; }
+  /* 真实图标直接用官方原图；只有拿不到图标时的字母占位才有色块底。 */
+  .st-ic { position: relative; width: 38px; height: 38px; display: grid;
+    place-items: center; flex: none; }
+  .st-ic img { width: 34px; height: 34px; object-fit: contain; display: block; }
   .st-ic .l { display: none; font-size: 15px; font-weight: 700; color: #fff; }
-  .st-ic.plain { background: var(--c, #7A4E7E); border-color: transparent; }
+  .st-ic.plain { border-radius: 9px; background: var(--c, #7A4E7E); }
   .st-ic.plain .l { display: block; }
 
   .st-tag { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; padding: 1px 7px;
