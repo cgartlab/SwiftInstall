@@ -451,7 +451,7 @@
           <h4>执行 · 把它装好</h4>
           <div class="cap"><span class="cmd">sis install</span><span class="d">按清单批量安装，失败不中断；已装的自动跳过，支持 <b>试运行</b>预览</span></div>
           <div class="cap"><span class="cmd">sis uninstall</span><span class="d">按清单批量卸载（需要 <span class="mono">--yes</span> 确认，防误删）</span></div>
-          <div class="cap"><span class="cmd">检查更新</span><span class="d">图形界面顶部按钮：逐条列出「当前版本 → 可用版本」，勾选后直接升级已装软件</span></div>
+          <div class="cap"><span class="cmd">检查更新</span><span class="d">图形界面顶部按钮：逐条列出「当前版本 → 可用版本」；<b>三态全选、反选、按「清单内 / 清单外」筛选后再全选</b>，勾选后一次升级多项</span></div>
           <div class="cap"><span class="cmd">sis gui</span><span class="d">打开图形界面：浏览、勾选、一键装/卸，实时进度，命令面板</span></div>
           <div class="cap"><span class="cmd">sis app</span><span class="d">打开<b>桌面窗口</b>（用系统自带 webview 渲染，不打包浏览器）</span></div>
           <div class="cap"><span class="cmd">sis shortcut</span><span class="d">创建开始菜单与桌面快捷方式；装完找不到入口时用这条</span></div>
@@ -467,6 +467,7 @@
           <div class="cap"><span class="cmd">sis llm</span><span class="d">配置 AI（兼容 OpenAI / DeepSeek / 通义 / Kimi / Ollama 等），供 explain 使用</span></div>
           <div class="cap"><span class="cmd">sis residue</span><span class="d">查看已卸载软件留下的目录（默认只报告；加 <span class="mono">--purge</span> 并输入「删除残留」才会删）</span></div>
           <div class="cap"><span class="cmd">sis logs</span><span class="d">查看运行日志，或打包一份用于反馈</span></div>
+          <div class="cap"><span class="cmd">/settings 设置</span><span class="d">改主题（跟随系统 / 浅色 / 深色）、安装行为、快捷键（可录制）、清空图标缓存</span></div>
         </div>
       </div>
     </div>
@@ -476,8 +477,8 @@
   <section class="section" id="gui">
     <div class="wrap">
       <p class="kicker">它看起来是这样</p>
-      <h2 class="s-title">像一本软件图鉴，而不是一个设置面板</h2>
-      <p class="s-sub">图形界面把"体检、软件库、清单、平替、更新、分享、自检"都做成了可读、可点的页面——下面都是真实截图。</p>
+      <h2 class="s-title">像一本软件图鉴，而不是一堆设置开关</h2>
+      <p class="s-sub">图形界面把"体检、软件库、清单、平替、更新、设置、分享、自检"都做成了可读、可点的页面——<b>五个区域共用一条分段导航</b>（安装清单 / 软件库 / 环境体检 / 系统自检 / 设置），当前所在会浮起成一张卡片。下面都是真实截图。</p>
 
       <div class="gallery">
         <figure class="plate wide">
@@ -506,7 +507,11 @@
         </figure>
         <figure class="plate wide">
           <img src="docs/screenshots/gui-updates.png" alt="检查更新：逐条列出当前版本与可用版本，可勾选后直接升级" loading="lazy" />
-          <figcaption class="plate-cap"><span class="no">图版 07</span><span class="t">检查更新：不再只提示「有更新」，而是逐条给出当前版本 → 可用版本，勾选后直接升级。</span></figcaption>
+          <figcaption class="plate-cap"><span class="no">图版 07</span><span class="t">检查更新：逐条给出当前版本 → 可用版本；三态全选 / 反选 / 按「清单内 / 清单外」筛选后再全选，一次升级多项。</span></figcaption>
+        </figure>
+        <figure class="plate wide">
+          <img src="docs/screenshots/gui-settings.png" alt="设置页：外观（主题）、安装行为、快捷键、更新、关于、路径与缓存" loading="lazy" />
+          <figcaption class="plate-cap"><span class="no">图版 08</span><span class="t">设置：主题跟随系统 / 浅色 / 深色，安装行为与快捷键（可录制），路径与缓存（图标可清空重取）。</span></figcaption>
         </figure>
       </div>
     </div>
