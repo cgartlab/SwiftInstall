@@ -527,7 +527,11 @@
     btn.disabled = true;
     const r = await fetch("/api/settings/clear-icons", { method: "POST" }).then((r) => r.json());
     btn.textContent = r.ok ? "已清空 " + r.removed + " 个" : "清空失败";
-    if (r.ok) window.__iconCacheV = Date.now();
+    if (r.ok) {
+      // 版本号写进 localStorage（同源跨页面共享）：三个页面的图标 URL 都带它，
+      // 版本一变 URL 就变，浏览器 7 天 HTTP 缓存自然失效，云端更新的图标能立刻拿到。
+      try { localStorage.setItem("sis.iconCacheV", String(Date.now())); } catch (_) {}
+    }
     setTimeout(() => { btn.disabled = false; btn.textContent = "清空"; }, 2000);
   });
 

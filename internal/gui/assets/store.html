@@ -396,9 +396,22 @@
   // 它既不是 404，也不会触发 onerror，直接贴上去就是一个空方块。
   // 只有 viewBox 没有宽高的正常 SVG 在 Chromium 里 naturalWidth 是 0，
   // 会照常按 CSS 尺寸渲染，所以「恰好 1x1」才是占位图。
+
+  // 图标 URL 带缓存版本号：设置页「清空图标缓存」会把版本号写进 localStorage，
+  // 这里读它拼进 URL。版本一变 URL 就变，浏览器 7 天 HTTP 缓存自然失效，
+  // 云端更新的图标能立刻拿到（否则清了服务端磁盘、浏览器还显示旧图）。
+  function iconCacheV() {
+    try { return localStorage.getItem("sis.iconCacheV") || "0"; }
+    catch (_) { return "0"; }
+  }
+  function iconURL(id, name) {
+    return "/api/icon?v=" + iconCacheV() +
+      "&id=" + encodeURIComponent(id) +
+      "&name=" + encodeURIComponent(name || "");
+  }
   function iconHTML(id, title) {
     const letter = esc((title || "?").trim().charAt(0).toUpperCase() || "?");
-    const src = "/api/icon?id=" + encodeURIComponent(id || "") + "&name=" + encodeURIComponent(title || "");
+    const src = iconURL(id || "", title || "");
     const drop = "this.parentNode.classList.add('plain');this.remove()";
     return '<span class="st-ic" style="--c:' + tileColor(title || id) + '">' +
       '<span class="l" aria-hidden="true">' + letter + "</span>" +

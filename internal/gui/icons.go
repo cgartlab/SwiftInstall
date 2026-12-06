@@ -50,6 +50,8 @@ var iconAliases = map[string][]string{
 	"icloud":                  {"icloud"},
 	"mkcert":                  {"mkcert"},
 	"scrcpy":                  {"scrcpy"},
+	// Android Platform Tools 在 dashboard-icons 里叫 android，slug 推导推不出来。
+	"platformtools":           {"android"},
 	"git":                     {"git"},
 	"ffmpeg":                  {"ffmpeg"},
 	"python":                  {"python"},

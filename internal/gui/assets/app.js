@@ -71,6 +71,23 @@ function monoText(id) {
 // 三级：内置的少量本地图标（最快、离线可用）→ /api/icon（服务端下载并缓存到
 // 磁盘，来自开源图标库）→ 字母色块（最后的兜底）。
 // 以前一律用字母色块：一屏几十个彩色首字母，既认不出是什么软件，也不好看。
+// 图标 URL 统一带缓存版本号。
+//
+// /api/icon 的响应是 max-age 7 天：设置页「清空图标缓存」只清了服务端磁盘，
+// 浏览器的 HTTP 缓存还会让用户看到旧图，等于云端更新了本地也拿不到。
+// 清空时把版本号写进 localStorage（同源跨页面共享），这里读它拼进 URL，
+// 版本一变 URL 就变，浏览器缓存自然失效。
+function iconCacheV() {
+  try { return localStorage.getItem("sis.iconCacheV") || "0"; }
+  catch (_) { return "0"; }
+}
+
+function iconURL(id, name) {
+  return "/api/icon?v=" + iconCacheV() +
+    "&id=" + encodeURIComponent(id) +
+    "&name=" + encodeURIComponent(name || "");
+}
+
 function makeIcon(p) {
   const icon = document.createElement("span");
   icon.className = "pkg-icon";
@@ -96,7 +113,7 @@ function makeIcon(p) {
   });
   img.src = slug
     ? `/icons/${slug}.svg`
-    : `/api/icon?id=${encodeURIComponent(p.id)}&name=${encodeURIComponent(p.name || "")}`;
+    : iconURL(p.id, p.name);
   icon.appendChild(img);
   return icon;
 }
