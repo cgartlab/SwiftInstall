@@ -78,6 +78,19 @@ type server struct {
 	// 一旦那个预设被删掉，就要能退回这里——否则界面会停在「来源: preset: 已删除的名字」。
 	baseManifest *manifest.Manifest
 	baseSource   string
+
+	// statusMu 守护下面的已安装状态缓存。
+	//
+	// 为什么缓存：/api/status 每次都要跑一遍 winget 全量扫描（实测 1.6 秒）。
+	// 多页架构下每次导航都会调它，于是「切个页等两秒」——用户感觉图标和数据
+	// 在重新载入。缓存后同一份数据 60 秒内复用，切页即时。
+	//
+	// 失效：装/卸完成、或清单数据源切换时主动清掉；另外带 60 秒 TTL 兜底
+	// （覆盖用户在别处装/卸软件的情况）。想强制刷新就等 TTL 过期或触发一次 run。
+	statusMu      sync.Mutex
+	statusCache   map[string]bool
+	statusCacheAt time.Time
+	statusSource  string // 缓存对应的数据源，换源即失效
 }
 
 // currentManifest returns the manifest currently loaded in the session.
@@ -300,13 +313,43 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 
-	installed := map[string]bool{}
+	src := s.currentSource()
+	installed := s.cachedInstalled(ctx, src)
+	if installed == nil {
+		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "无法获取已安装状态"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"installed": installed})
+}
+
+// statusCacheTTL 是已安装状态缓存的存活时间。
+//
+// /api/status 每次都跑一遍 winget 全量扫描（实测 1.6 秒）。多页架构下每次导航
+// 都会调它，不缓存的话「切个页等两秒」，用户感觉数据在重新载入。60 秒内的
+// 重复导航全部即时返回；装/卸完成后会主动失效，所以不会显示过期状态。
+const statusCacheTTL = 60 * time.Second
+
+// cachedInstalled 返回当前清单里每个包的已安装状态，带缓存。
+//
+// 返回 nil 表示获取失败（调用方负责写错误响应）。缓存键包含数据源：用户切换
+// 清单/预设后旧的包 ID 集合不再适用，必须重新扫描。
+func (s *server) cachedInstalled(ctx context.Context, src string) map[string]bool {
+	// 先在 statusMu 之外取 manifest/source：这样临界区里不会嵌套获取 manMu，
+	// 彻底避免「statusMu→manMu」与「manMu→statusMu」的锁序问题。
 	m := s.currentManifest()
+	s.statusMu.Lock()
+	now := time.Now()
+	if s.statusCache != nil && s.statusSource == src && now.Sub(s.statusCacheAt) < statusCacheTTL {
+		defer s.statusMu.Unlock()
+		return s.statusCache
+	}
+	s.statusMu.Unlock()
+
+	installed := map[string]bool{}
 	if provider, ok := s.opts.Backend.(backend.InstalledSetProvider); ok {
 		set, err := provider.InstalledSet(ctx)
 		if err != nil {
-			writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
-			return
+			return nil
 		}
 		for _, p := range m.Packages {
 			installed[p.ID] = backend.IsInstalledIn(set, p.ID)
@@ -315,14 +358,27 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		for _, p := range m.Packages {
 			ok, err := s.opts.Backend.IsInstalled(ctx, p.ID)
 			if err != nil {
-				writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
-				return
+				return nil
 			}
 			installed[p.ID] = ok
 		}
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"installed": installed})
+	// 扫描完成后写缓存。期间可能已有别的请求写入，直接覆盖即可（内容等价）。
+	s.statusMu.Lock()
+	s.statusCache = installed
+	s.statusCacheAt = time.Now()
+	s.statusSource = src
+	s.statusMu.Unlock()
+	return installed
+}
+
+// invalidateStatusCache 在安装/卸载完成后清掉已安装状态缓存，
+// 让下一次 /api/status 反映真实变化。best-effort：清缓存本身不会失败。
+func (s *server) invalidateStatusCache() {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	s.statusCache = nil
 }
 
 // handleAudit runs the first-run environment check: scan installed apps against
@@ -1317,6 +1373,9 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	} else {
 		summary, runErr = eng.Uninstall(runCtx, filtered)
 	}
+	// 装卸改变了本机已安装状态，清掉缓存让下一次 /api/status 反映真实变化。
+	// 否则切页时 60 秒内还会显示旧状态（刚装好的显示「未安装」）。
+	s.invalidateStatusCache()
 
 	if runErr != nil && summary == nil {
 		sse(w, flusher, "done", map[string]any{"error": runErr.Error()})
