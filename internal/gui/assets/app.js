@@ -19,6 +19,7 @@ const state = {
   query: "",
   statusLoaded: false,
   running: false,
+  source: "", // 当前清单来源，作已安装状态缓存的键（换清单/预设后不串台）
 };
 
 /* Package id -> icon slug in the embedded /icons/*.svg set. Packages absent
@@ -162,23 +163,53 @@ async function loadState() {
   try {
     const s = await fetch("/api/state").then((r) => r.json());
     state.packages = s.packages || [];
+    state.source = s.source || "";
     $("backend").textContent = s.backend || "未识别";
     $("source").textContent = s.source || "(未指定清单)";
     render();
+    // 缓存到 sessionStorage：切页时先用它即时渲染，不必等网络
+    try { sessionStorage.setItem("sis.state", JSON.stringify({ source: s.source || "", value: s })); } catch (_) {}
     loadStatus();
   } catch (e) {
+    // 网络失败时退回缓存，至少能把上次的内容画出来
+    let cached = null;
+    try { const raw = sessionStorage.getItem("sis.state"); if (raw) cached = JSON.parse(raw).value; } catch (_) {}
+    if (cached && cached.packages && cached.packages.length) {
+      state.packages = cached.packages;
+      $("backend").textContent = cached.backend || "未识别";
+      $("source").textContent = cached.source || "(未指定清单)";
+      render();
+      loadStatus();
+      return;
+    }
     $("list").innerHTML = `<div class="empty"><div>无法加载清单：${errText(e)}</div></div>`;
   }
 }
 
 async function loadStatus() {
   state.statusLoaded = false;
+  // 先用 sessionStorage 里的上次状态即时渲染，消除「先全显未安装、数据到了
+  // 再翻成已安装」的中间闪烁。装/卸完成后这里会被清空，不会显示旧结果。
+  try {
+    const raw = sessionStorage.getItem("sis.installed");
+    if (raw) {
+      const cached = JSON.parse(raw);
+      if (cached && cached.source === (state.source || "")) {
+        state.installed = cached.installed || {};
+        state.statusLoaded = true;
+        updateStats();
+        render();
+      }
+    }
+  } catch (_) {}
   updateStats();
   render();
   try {
     const r = await fetch("/api/status").then((r) => r.json());
     if (r.error) throw new Error(r.error);
     state.installed = r.installed || {};
+    // 记下数据源并缓存：切页时先用它即时渲染，装卸后服务端会清这个键
+    try { sessionStorage.setItem("sis.installed", JSON.stringify({ source: state.source, installed: state.installed })); } catch (_) {}
     loadSelection(); // 恢复上次勾选（异步，不阻塞首屏）
   } catch (e) {
     console.error("status:", e);
@@ -935,6 +966,9 @@ function run(action, ids) {
       }
     }
     closeBtn.hidden = false;
+    // 装卸改变了本机状态，清掉缓存的已安装表：否则 loadStatus 会先用旧结果
+    // 渲染，刚装好的显示「未安装」。清掉后它直接拉真实状态。
+    try { sessionStorage.removeItem("sis.installed"); } catch (_) {}
     loadStatus();
   });
 
