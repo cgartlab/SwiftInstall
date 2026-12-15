@@ -4,6 +4,11 @@ on:
     types: [opened, synchronize, ready_for_review]
 jobs:
   review:
+    # Dependabot 触发的运行只能读到 Dependabot secrets，读不到仓库普通密钥，
+    # create-github-app-token 会因 app-id 为空直接失败。结果是 review 检查在每一个
+    # Dependabot PR 上恒红，把真正有意义的构建结果淹没（实测 5 个 PR 全中）。
+    # 这里跳过这类 PR；若以后为 Dependabot 配好 ARGUS_FLASH_* 密钥，删掉这行即可。
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
