@@ -36,6 +36,7 @@
 - 失误：默认 Go 模块代理 proxy.golang.org 在本环境超时导致 `go mod download` 卡死 → 规则：CI 与本地构建统一 `GOPROXY=https://goproxy.cn,direct`
 - 失误：文档漏掉新命令 `tui` 或清单 `kind` 字段 → 规则：命令/清单字段变更时同步 README + `docs/CLI_USAGE.md`，必须包含 `sis tui` 与 `kind: formula|cask`
 - 失误：跳过本地校验 → 规则：改 Go 代码后 `go build -o sis.exe ./cmd/sis/` + `go vet ./...` 双跑（见 AGENTS.md「Build」）
+- 失误：`argus-review.yml` 在**每个** Dependabot PR 上恒红（`Input required and not supplied: app-id`）——Dependabot 触发的运行只能读 Dependabot secrets，读不到仓库普通密钥，`create-github-app-token` 直接失败，把真正的构建结果淹没 → 规则：凡依赖仓库 secrets 的 workflow，加 `if: github.event.pull_request.user.login != 'dependabot[bot]'` 跳过 Dependabot PR；若确需为其评审，则单独配置 Dependabot secrets
 
 ## macOS / Homebrew
 
@@ -50,7 +51,7 @@
 
 ## 编辑手法（Agent 自查）
 
-- 失误：用 Node 脚本对 Go 源码做多行字符串替换，String.replace 静默不匹配、正则跨函数吞掉相邻声明，结果 icons.go 里 installedIcon 被拼成一整行重复片段、xesIn 被整段删掉，go build 才发现 → 规则：改 Go/HTML 源码优先用 dit 工具的精确字面量替换；必须用脚本时，先 ssert(内容包含锚点)、改完立刻 gofmt + go build，并在替换前把「起止边界」用行号定位整段重写，不要用跨函数的正则。
+- 失误：用 Node 脚本对 Go 源码做多行字符串替换，String.replace 静默不匹配、正则跨函数吞掉相邻声明，结果 icons.go 里 installedIcon 被拼成一整行重复片段、exesIn 被整段删掉，go build 才发现 → 规则：改 Go/HTML 源码优先用 edit 工具的精确字面量替换；必须用脚本时，先 assert(内容包含锚点)、改完立刻 gofmt + go build，并在替换前把「起止边界」用行号定位整段重写，不要用跨函数的正则。
 - 失误：往 HTML 里插弹层时多写了一个 } 和一层多余 div，页面照样能渲染，只是多出一行字符且 div 不配平，靠肉眼很难发现 → 规则：改完 HTML 立刻数 div 开闭配平（[regex]::Matches）并用 CDP 读 document.body.innerText 确认没有游离字符。
 - 失误：新增页面/脚本后没检查打包路径，-tags packedassets 用的是 zip 而不是目录，漏了文件只有发布版才 404 → 规则：新增 internal/gui/assets/ 下任何文件后，用打包构建逐个请求 /、新路由与新静态文件，确认 200 与 Content-Type。
 - 失误：新增后端模块（settings.go）没写测试就报「完成」，覆盖率 0 → 规则：新增一个 internal/gui/*.go 文件必须同时交 _test.go，覆盖读-写-回退（文件缺失/损坏/非法值）与 HTTP 层，go tool cover 至少确认新函数不是 0%。
