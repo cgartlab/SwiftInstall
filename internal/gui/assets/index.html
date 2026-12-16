@@ -7,6 +7,105 @@
   <title>SwiftInstall</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    /* ------------------------------------------------------------------
+       主界面专用样式。styles.css 是共享层（三个 agent 共用），不在这里改；
+       这里只写共享层覆盖不到、或必须只在本页生效的规则：
+       间距、按下反馈、hover 包裹、焦点环已经在 styles.css 里做过，
+       重复一遍只会让两个文件互相打架。
+       动效只碰 transform / opacity；hover 一律限定精确指针；时长 < 300ms。
+       ------------------------------------------------------------------ */
+
+    /* 工具条在 680–900px 之间会挤：允许换行，宁可折行也不要横向溢出 */
+    .bar { flex-wrap: wrap; row-gap: 8px; }
+    .bar-right { flex-wrap: wrap; row-gap: 8px; justify-content: flex-end; }
+
+    /* BRIEF 三·1：破坏性动作与其它按钮至少隔 12px（共享层是 8px）。
+       本页有「清空选择」「卸载所选」「清除配置」三个危险按钮，都走 .actions。 */
+    .actions { gap: 12px; }
+    .actionbar .actions { gap: 16px; }
+    .cf-foot { gap: 12px; }
+    /* 弹层底栏的长错误文案不许把按钮挤走 */
+    .panel-foot > .summary { flex: 1 1 auto; min-width: 0; }
+    /* 共享层给 .mini 留了 8px 左边距（供顶部工具条用），成组排列时它会让间距不齐 */
+    .bar .mini, .upd-tools .mini { margin-left: 0; }
+
+    /* ---------- 工具区：帮助与命令面板，和流程动作分开 ---------- */
+    .bar-tools { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+    .utilbtn {
+      height: 28px; min-width: 28px; padding: 0 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: 1px solid transparent; border-radius: 8px;
+      background: transparent; color: var(--muted);
+      font: inherit; font-size: 12px; cursor: pointer;
+      transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out),
+                  border-color 120ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .utilbtn:active { transform: scale(.97); }
+    @media (hover: hover) and (pointer: fine) {
+      .utilbtn:hover { color: var(--ink); background: var(--panel-2); border-color: var(--line); }
+      .mini.danger:hover:not(:disabled) {
+        color: var(--red);
+        border-color: color-mix(in srgb, var(--red) 56%, var(--line));
+        background: color-mix(in srgb, var(--red) 8%, var(--tile));
+      }
+    }
+    /* 竖向分隔线：把「工具」「动作」「批量选择」三类分开，不靠间距猜 */
+    .vsep { width: 1px; height: 20px; background: var(--line); flex: none; margin: 0 4px; }
+    .selgroup { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+    .upd-tools { gap: 8px; }
+
+    /* ---------- 破坏性但可恢复的动作（清空勾选）：次要样式 + 危险色 ---------- */
+    .mini.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 32%, var(--line)); }
+    .mini.danger:disabled { color: var(--faint); border-color: var(--line); }
+    /* 与同组其它按钮拉开到 12px（BRIEF 三·1） */
+    .selgroup .mini.danger, .upd-tools .mini.danger { margin-right: 4px; }
+
+    /* ---------- 计数等宽数字：共享层只覆盖了 .stat-n / .selectall / .upd-ver ---------- */
+    #updCount, #updSum, #progSub, #selInfo, .panel-sub { font-variant-numeric: tabular-nums; }
+
+    /* ---------- 长软件名不许把右侧状态挤走 ---------- */
+    /* .pkg-main 的 align-items:stretch 与 .pkg-name 的 min-width:0 已上移到
+       styles.css（共享层）；这里不再重复定义，否则以后改一处会静默失效。 */
+
+    /* ---------- 按钮宽度固定：文案变化（更新 3 项 / 更新所选）不引起重排 ---------- */
+    .actions .btn { min-width: 88px; justify-content: center; }
+    #updAll { min-width: 84px; }
+    #retryFailed { min-width: 112px; }
+
+    /* ---------- 空状态：说清现在是什么情况，并给可点的下一步 ---------- */
+    .empty-title { font-family: var(--serif); font-size: 15px; color: var(--ink); }
+    .empty-acts { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .empty-acts .btn { text-decoration: none; }
+    .findlib { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+    .findhint { font-size: 12px; color: var(--faint); line-height: 1.5; margin: 4px 0 0; }
+
+    /* ---------- 弹层进入：从 .97 起、只动 opacity 与 transform ---------- */
+    @keyframes panel-in {
+      from { opacity: 0; transform: scale(.97) translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes panel-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .panel, .kbd-panel { animation: panel-in 180ms var(--ease-out) both; transform-origin: center; }
+    /* 从触发它的控件方向展开：快捷键帮助在右上角，LLM / 预设面板在左下角 */
+    #kbdHelp .kbd-panel { transform-origin: top right; }
+    #saveOverlay .panel, #llmOverlay .panel { transform-origin: bottom left; }
+    /* 命令面板由键盘打开，不加进入动画（键盘动作不做动效） */
+
+    /* ---------- 焦点可见：这两个输入框自己被设成 outline:0，全局规则打不到 ---------- */
+    #search:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+    #cmdkInput:focus-visible { outline: 2px solid var(--moss); outline-offset: -2px; }
+    .utilbtn:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+
+    /* ---------- 降级：去掉位移与缩放，保留 opacity ---------- */
+    @media (prefers-reduced-motion: reduce) {
+      .panel, .kbd-panel { animation: panel-fade 120ms linear both; }
+      .utilbtn:active { transform: none; }
+    }
+  </style>
 </head>
 <body>
   <div class="app">
@@ -33,59 +132,70 @@
 
       <section class="block">
         <h2 class="block-h">找软件</h2>
-        <a href="/store" class="linkbtn" style="display:inline-flex;align-items:center;gap:6px">＋ 软件库 · 搜索并安装新软件</a>
-        <p style="font-size:11.5px;color:var(--faint);line-height:1.5;margin-top:2px">不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。</p>
+        <a href="/store" class="linkbtn findlib">＋ 打开软件库：搜索并安装新软件</a>
+        <p class="findhint">不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。</p>
       </section>
 
       <div class="side-actions">
         <button id="openLLM" class="sidebtn">AI / LLM 设置</button>
-        <button id="checkAppUpdate" class="sidebtn" title="更新 SwiftInstall 本体，不涉及已装软件">检查 SwiftInstall 更新</button>
-        <button id="refresh" class="sidebtn iconbtn" title="重新检测安装状态" aria-label="重新检测状态">
+        <button id="checkAppUpdate" class="sidebtn" title="只查 SwiftInstall 本体有没有新版本，不影响已装软件">更新 SwiftInstall</button>
+        <button id="refresh" class="sidebtn iconbtn" title="重新检测安装状态" aria-label="重新检测安装状态">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
         </button>
       </div>
     </aside>
 
     <main class="main">
+      <!--
+        顶部工具条按「用户做完这一步会去哪」分组，从左到右：
+          ① 批量选择（作用于下面的列表）：[清空选择] [反选] [全选 N]
+          ② 本页主操作：更新软件（最右）
+          ③ 工具区：帮助与命令面板，用竖线隔开，不与动作混排
+        破坏性的「清空选择」放在组内最左并染危险色，不与主操作相邻。
+      -->
       <div class="bar">
         <div class="filter">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-          <input id="search" type="text" placeholder="过滤当前清单，也可以搜新软件…" autocomplete="off" spellcheck="false">
+          <input id="search" type="text" placeholder="在安装清单里搜索，也可以搜新软件…" autocomplete="off" spellcheck="false" aria-label="搜索软件">
           <label class="srcToggle" title="默认只搜 winget；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）">
             <input type="checkbox" id="searchAllSources">
             <span>也搜 npm / GitHub</span>
           </label>
         </div>
         <div class="bar-right">
-          <button class="btn ghost" id="kbdBtn" title="快捷键（?）" aria-label="键盘快捷键帮助">?</button>
-          <button class="btn ghost" id="cmdkBtn" onclick="window.__cmdkOpen&&window.__cmdkOpen()" title="命令面板（Ctrl+K）" aria-label="打开命令面板">Ctrl K</button>
-          <button id="checkUpdates" class="btn ghost" title="列出可升级的已装软件（不涉及 SwiftInstall 本体）" aria-label="更新已安装软件">
+          <div class="selgroup" role="group" aria-label="批量选择">
+            <button class="mini danger" id="selNone" title="取消当前全部勾选">清空选择</button>
+            <button class="mini" id="selInvert" title="把当前筛选下的勾选状态反转">反选</button>
+            <label class="selectall">
+              <input type="checkbox" id="selectAll">
+              <span id="selectAllLabel">全选</span>
+            </label>
+          </div>
+          <button id="checkUpdates" class="btn" title="列出可升级的已装软件，不涉及 SwiftInstall 本体" aria-label="更新已安装软件">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
             更新软件
           </button>
-          <label class="selectall">
-            <input type="checkbox" id="selectAll">
-            <span id="selectAllLabel">全选</span>
-          </label>
-          <!-- 清单列表的批量选择与「检查更新」面板保持一致：
-               说了数字、能反选、能清空。 -->
-          <button class="mini" id="selInvert" title="把当前筛选下的选中状态反转">反选</button>
-          <button class="mini" id="selNone" title="清空选择">清空</button>
+          <span class="vsep" aria-hidden="true"></span>
+          <div class="bar-tools">
+            <button class="utilbtn" id="kbdBtn" title="键盘快捷键（?）" aria-label="键盘快捷键帮助">?</button>
+            <button class="utilbtn" id="cmdkBtn" onclick="window.__cmdkOpen&&window.__cmdkOpen()" title="命令面板（Ctrl+K）" aria-label="打开命令面板">Ctrl K</button>
+          </div>
         </div>
       </div>
 
       <div id="list" class="list" aria-live="polite"></div>
       <div id="repoResults" class="repo-results" hidden></div>
       <div id="empty" class="empty" hidden>
-        <div>没有匹配的软件</div>
+        <div class="empty-title">没有匹配的软件</div>
       </div>
     </main>
 
     <footer class="actionbar">
-      <div class="selinfo" id="selInfo">已选 <b>0</b></div>
+      <div class="selinfo" id="selInfo">已选 0 / 共 0 项</div>
       <div class="actions">
-        <button id="uninstall" class="btn danger" disabled>卸载所选</button>
-        <button id="install" class="btn primary" disabled>安装所选</button>
+        <button id="uninstall" class="btn danger" disabled title="先勾选要卸载的软件">卸载所选</button>
+        <span class="vsep" aria-hidden="true"></span>
+        <button id="install" class="btn primary" disabled title="先勾选要安装的软件">安装所选</button>
       </div>
     </footer>
   </div>
@@ -93,30 +203,30 @@
   <div id="updOverlay" class="overlay" hidden>
     <div class="panel upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
       <div class="panel-head">
-        <div class="panel-title" id="updTitle">检查更新</div>
+        <div class="panel-title" id="updTitle">更新软件</div>
         <div class="panel-sub" id="updSub"></div>
       </div>
 
       <!--
         批量选择工具条。参考 PatternFly 的 bulk selection：
         ① 表头勾选框三态（空 / 半选 / 全选），半选时点击变全选；
-        ② 选项里把数字说出来（「全选 37」而不是「全选」）；
+        ② 选项里把数字说出来（「全选 37 项」而不是「全选」）；
         ③ 筛选会改变可选范围，计数跟着实时变。
       -->
       <div class="upd-toolbar" id="updToolbar">
         <label class="upd-master">
           <input type="checkbox" id="updMaster" aria-label="全选 / 取消全选" />
-          <span id="updCount">已选 0 / 共 0</span>
+          <span id="updCount">已选 0 / 共 0 项</span>
         </label>
         <div class="upd-tools">
+          <button class="mini danger" id="updNone" title="取消当前全部勾选">清空选择</button>
+          <button class="mini" id="updInvert" title="把当前筛选下的勾选状态反转">反选</button>
           <button class="mini" id="updAll" title="选中当前筛选下的全部">全选</button>
-          <button class="mini" id="updInvert" title="把当前筛选下的选中状态反转">反选</button>
-          <button class="mini" id="updNone" title="清空全部选择">清空</button>
         </div>
         <div class="upd-filters" id="updFilters" role="group" aria-label="筛选可更新项">
           <button data-f="all" class="on">全部 <b>0</b></button>
-          <button data-f="in">清单内 <b>0</b></button>
-          <button data-f="out">清单外 <b>0</b></button>
+          <button data-f="in">安装清单内 <b>0</b></button>
+          <button data-f="out">安装清单外 <b>0</b></button>
         </div>
       </div>
 
@@ -143,8 +253,8 @@
       </div>
       <div class="cf-body" id="cfBody"></div>
       <div class="panel-foot cf-foot">
-        <button class="btn ghost" id="cfCancel">取消</button>
-        <button class="btn primary" id="cfOk">确认</button>
+        <button class="btn" id="cfCancel">取消</button>
+        <button class="btn primary" id="cfOk">继续</button>
       </div>
     </div>
   </div>
@@ -153,7 +263,7 @@
       <div class="panel-head">
         <div>
           <div class="panel-title" id="progTitle">正在安装</div>
-          <div class="panel-sub" id="progSub">0 / 0</div>
+          <div class="panel-sub" id="progSub">已完成 0 / 共 0 项</div>
         </div>
         <div class="panel-badge" id="progBadge"></div>
       </div>
@@ -172,20 +282,20 @@
   </div>
 
   <div id="llmOverlay" class="overlay" hidden>
-    <div class="panel save-panel" role="dialog" aria-modal="true">
-      <div class="panel-title">AI / LLM 设置</div>
-      <div class="search-hint" style="margin:6px 0 12px">配置一个 OpenAI 兼容端点，用于为信息不全的软件/字体生成简介。兼容 OpenAI、DeepSeek、GLM、magpie 网关等。</div>
-      <div id="llmState" class="summary" style="margin:0 0 12px"></div>
-      <label class="llm-l">Base URL</label>
+    <div class="panel save-panel" role="dialog" aria-modal="true" aria-labelledby="llmTitle">
+      <div class="panel-title" id="llmTitle">AI / LLM 设置</div>
+      <div class="search-hint" style="margin: 4px 0 12px">配置一个 OpenAI 兼容端点，用于为信息不全的软件 / 字体生成简介。兼容 OpenAI、DeepSeek、GLM、magpie 网关等。</div>
+      <div id="llmState" class="summary" style="margin: 0 0 12px"></div>
+      <label class="llm-l" for="llmBase">Base URL</label>
       <input id="llmBase" type="text" placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false">
-      <label class="llm-l">Model</label>
+      <label class="llm-l" for="llmModel">Model</label>
       <input id="llmModel" type="text" placeholder="deepseek-chat" autocomplete="off" spellcheck="false">
-      <label class="llm-l">API Key</label>
+      <label class="llm-l" for="llmKey">API Key</label>
       <input id="llmKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
       <div class="panel-foot">
-        <span id="llmError" class="summary" style="color:var(--red)"></span>
+        <span id="llmError" class="summary" style="color: var(--red)"></span>
         <div class="actions">
-          <button id="llmClear" class="btn ghost" title="删除本机保存的配置（API Key 不再留在磁盘上）">清除配置</button>
+          <button id="llmClear" class="btn danger" title="删除本机保存的配置（API Key 不再留在磁盘上）">清除配置</button>
           <button id="llmCancel" class="btn">取消</button>
           <button id="llmSave" class="btn primary">保存</button>
         </div>
@@ -194,12 +304,12 @@
   </div>
 
   <div id="saveOverlay" class="overlay" hidden>
-    <div class="panel save-panel" role="dialog" aria-modal="true">
-      <div class="panel-title">保存为预设</div>
-      <div class="search-hint" style="margin:6px 0 12px">把当前清单（含搜索添加的软件）保存为预设，随时切换加载。</div>
+    <div class="panel save-panel" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+      <div class="panel-title" id="saveTitle">保存为预设</div>
+      <div class="search-hint" style="margin: 4px 0 12px">把当前安装清单（含搜索时加入的软件）保存为预设，随时切换加载。</div>
       <input id="saveName" type="text" placeholder="预设名称，例如：我的常用软件" autocomplete="off" spellcheck="false">
       <div class="panel-foot">
-        <span id="saveError" class="summary" style="color:var(--red)"></span>
+        <span id="saveError" class="summary" style="color: var(--red)"></span>
         <div class="actions">
           <button id="saveCancel" class="btn">取消</button>
           <button id="saveConfirm" class="btn primary">保存</button>
@@ -224,9 +334,9 @@
   </div>
   <div id="cmdk" class="cmdk" hidden>
     <div class="cmdk-box" role="dialog" aria-modal="true" aria-label="命令面板">
-      <input id="cmdkInput" class="cmdk-input" type="text" placeholder="搜索命令…（体检 / 软件清单 / 逐条决策）" autocomplete="off" spellcheck="false">
+      <input id="cmdkInput" class="cmdk-input" type="text" placeholder="搜索命令…（环境体检 / 精选清单 / 逐条决策）" autocomplete="off" spellcheck="false">
       <ul id="cmdkList" class="cmdk-list"></ul>
-      <div class="cmdk-foot">↑↓ 选择 · ↵ 执行 · Esc 关闭</div>
+      <div class="cmdk-foot">↑↓ 选择，Enter 执行，Esc 关闭</div>
     </div>
   </div>
 
@@ -238,10 +348,10 @@
     const $=s=>document.querySelector(s);
     let CMDS=[
       {t:"环境体检", d:"扫描已装软件，看该装 / 该换什么", run:()=>location.href="/audit"},
-      {t:"软件清单", d:"浏览精选免费 / 开源清单", run:()=>location.href="/toollists"},
+      {t:"精选清单", d:"浏览精选的免费 / 开源软件", run:()=>location.href="/toollists"},
       {t:"逐条决策这些平替", d:"用平替滑卡逐条决定（当前平台默认清单）", run:()=>location.href="/swap"},
-      {t:"过滤当前清单", d:"聚焦顶部搜索框", run:()=>{ close(); const el=$("#search"); if(el) el.focus(); }},
-      {t:"检查已安装更新", d:"检查已安装软件的更新", run:()=>{ close(); const b=$("#checkUpdates"); if(b) b.click(); }},
+      {t:"在安装清单里搜索", d:"聚焦顶部搜索框", run:()=>{ close(); const el=$("#search"); if(el) el.focus(); }},
+      {t:"更新已安装软件", d:"列出可升级的已装软件，逐项更新", run:()=>{ close(); const b=$("#checkUpdates"); if(b) b.click(); }},
       {t:"刷新状态", d:"重新加载页面", run:()=>location.reload()},
     ];
     // 平台感知：命令面板只列出服务端返回的「当前平台可用」清单。
@@ -256,7 +366,7 @@
     function open(){ ov.hidden=false; inp.value=""; filter(""); inp.focus(); }
     function close(){ ov.hidden=true; }
     function filter(q){ q=(q||"").trim().toLowerCase(); shown=CMDS.filter(c=>!q||(c.t+" "+c.d).toLowerCase().includes(q)); sel=0; paint(); }
-    function paint(){ list.innerHTML=shown.length?shown.map((c,i)=>`<li class="cmdk-item ${i===sel?'on':''}" data-i="${i}"><div><div class="ct">${c.t}</div><div class="cd">${c.d}</div></div><span class="ck">↵</span></li>`).join(""):'<li class="cmdk-empty">没有匹配的命令</li>';
+    function paint(){ list.innerHTML=shown.length?shown.map((c,i)=>`<li class="cmdk-item ${i===sel?'on':''}" data-i="${i}"><div><div class="ct">${c.t}</div><div class="cd">${c.d}</div></div><span class="ck">↵</span></li>`).join(""):'<li class="cmdk-empty">没有匹配的命令。换个关键词，或清空输入框看全部命令。</li>';
       list.querySelectorAll(".cmdk-item").forEach(li=>li.onclick=()=>{sel=+li.dataset.i; exec();}); }
     function exec(){ const c=shown[sel]; if(c){ close(); c.run(); } }
     inp.addEventListener("input",e=>filter(e.target.value));

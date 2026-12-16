@@ -25,13 +25,19 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    body.appnav-on { padding-top: ${NAV_H}px !important; --nav-h: ${NAV_H}px; }
+    /* 导航是固定定位，body 必须让出它的高度。
+       主界面与子页面的让位量不同：主界面的内容区就是导航正下方（.app 自己算高度），
+       子页面则要额外留一点呼吸空间，否则标题会贴着导航底边（share.html 原本
+       body 有 24px 内边距，被统一覆盖后会正好贴边）。 */
+    body.appnav-on { --nav-h: ${NAV_H}px; }
+    body.appnav-main { padding-top: ${NAV_H}px !important; }
+    body.appnav-page { padding-top: calc(var(--nav-h) + 24px) !important; }
     /* 导航是唯一真正「玻璃」的表面：内容从它下面滚过，才有东西可折射。
        其余面板保持实心——玻璃用多了文字会糊，那是可读性问题，不是风格问题。 */
     .appnav {
-      position: fixed; inset: 0 0 auto 0; height: ${NAV_H}px; z-index: 60;
+      position: fixed; inset: 0 0 auto 0; height: ${NAV_H}px; z-index: var(--z-nav, 60);
       display: flex; align-items: center; gap: 20px;
-      padding: 0 22px;
+      padding: 0 24px;
       background: color-mix(in srgb, var(--paper, #f4efe6) 72%, transparent);
       backdrop-filter: blur(18px) saturate(1.6);
       box-shadow: inset 0 1px 0 var(--glass-rim, rgba(255,255,255,.6));
@@ -43,42 +49,49 @@
     @supports (-webkit-app-region: inherit) {
       .appnav { backdrop-filter: url(#sis-liquid) blur(2px) saturate(1.6); }
     }
+    /* 用户关掉透明效果时不做玻璃：模糊在「降低透明度」下只会更糊。 */
+    @media (prefers-reduced-transparency: reduce) {
+      .appnav { background: var(--paper, #f4efe6); backdrop-filter: none; }
+    }
     @media (prefers-color-scheme: dark) {
       .appnav { box-shadow: inset 0 1px 0 var(--glass-rim, rgba(255,255,255,.14)); }
     }
     .appnav .brand {
-      display: flex; align-items: center; gap: 9px;
+      display: flex; align-items: center; gap: 8px;
       font-weight: 600; font-size: 14px; letter-spacing: .012em;
       color: var(--ink, #1c1b17); text-decoration: none;
       white-space: nowrap; flex: none;
     }
+    /* 品牌标用官方原图，圆角 0：favicon 本身就是圆角方块（32px 图里自带 ≈7px
+       圆角，缩到 20px 显示 ≈4.4px）。再叠 5px 的 CSS 圆角会切进原图已经柔化的
+       四角，边缘出现一圈被削掉的硬边——与 .pkg-icon 那条「不裁圆角」规则同源。 */
     .appnav .brand img {
-      width: 20px; height: 20px; display: block; border-radius: 5px;
+      width: 20px; height: 20px; display: block; border-radius: 0;
     }
 
     /* 四个入口是一组控件，不是四段裸文字：同一块浅底 + 均匀间距 + 当前项浮起。 */
     .navseg {
-      display: inline-flex; align-items: center; gap: 3px;
-      padding: 3px;
-      border-radius: 12px;
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px;
+      border-radius: var(--r-card, 12px);
       background: color-mix(in srgb, var(--ink, #1c1b17) 4.5%, transparent);
       border: 1px solid color-mix(in srgb, var(--ink, #1c1b17) 7%, transparent);
     }
+    /* 导航切换是键盘可达的高频动作（Tab + Enter），按 BRIEF 第六节不加位移/缩放：
+       只过渡颜色与背景。按下与悬停都用颜色反馈，动效留给指针的那一侧。 */
     .navseg a {
       display: inline-flex; align-items: center; justify-content: center;
-      height: 30px; padding: 0 15px;
-      border-radius: 9px;
+      height: 30px; padding: 0 16px;
+      border-radius: var(--r-sm, 8px);
       border: 1px solid transparent;
       text-decoration: none;
       font-size: 13px; letter-spacing: .012em;
       color: var(--faint, #6b6659);
-      transition: background-color .16s ease, color .16s ease, box-shadow .16s ease, border-color .16s ease;
+      transition: background-color var(--dur-fast, 180ms) var(--ease-out, cubic-bezier(.23,1,.32,1)),
+                  color var(--dur-fast, 180ms) var(--ease-out, cubic-bezier(.23,1,.32,1)),
+                  border-color var(--dur-fast, 180ms) var(--ease-out, cubic-bezier(.23,1,.32,1));
     }
-    .navseg a:hover {
-      color: var(--ink, #1c1b17);
-      background: color-mix(in srgb, var(--ink, #1c1b17) 6%, transparent);
-    }
-    .navseg a:active { transform: translateY(0.5px); }
+    .navseg a:active { background: color-mix(in srgb, var(--ink, #1c1b17) 9%, transparent); }
     .navseg a:focus-visible {
       outline: 2px solid var(--moss, #2f5d46);
       outline-offset: 2px;
@@ -88,26 +101,38 @@
       font-weight: 600;
       background: var(--paper, #f4efe6);
       border-color: color-mix(in srgb, var(--moss, #2f5d46) 20%, transparent);
-      box-shadow: 0 1px 2.5px color-mix(in srgb, var(--ink, #1c1b17) 14%, transparent);
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--ink, #1c1b17) 14%, transparent);
     }
-    .navseg a.on:hover { color: var(--moss, #2f5d46); }
+    @media (hover: hover) and (pointer: fine) {
+      .navseg a:hover {
+        color: var(--ink, #1c1b17);
+        background: color-mix(in srgb, var(--ink, #1c1b17) 6%, transparent);
+      }
+      .navseg a.on:hover { color: var(--moss, #2f5d46); }
+      @media (prefers-color-scheme: dark) {
+        .navseg a:hover { background: color-mix(in srgb, #fff 8%, transparent); }
+      }
+    }
 
     .appnav .slot { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
     @media (prefers-color-scheme: dark) {
       .appnav { background: color-mix(in srgb, var(--paper, #16140f) 92%, transparent); }
       .navseg { background: color-mix(in srgb, #fff 6%, transparent); border-color: color-mix(in srgb, #fff 9%, transparent); }
-      .navseg a:hover { background: color-mix(in srgb, #fff 8%, transparent); }
       .navseg a.on {
         background: color-mix(in srgb, #fff 15%, var(--paper, #16140f));
         border-color: color-mix(in srgb, var(--moss, #7fb08f) 35%, transparent);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .55);
       }
     }
     @media (max-width: 720px) {
       .appnav { gap: 12px; padding: 0 12px; }
       .appnav .brand span { display: none; }
-      .navseg a { padding: 0 10px; font-size: 12.5px; }
+      /* 五个入口在 375px 宽的手机上放不下：让分段控件自己横向滚，
+         而不是把整页顶出一条横向滚动条。 */
+      .navseg { flex: 0 1 auto; min-width: 0; overflow-x: auto; }
+      .navseg::-webkit-scrollbar { display: none; }
+      .navseg a { padding: 0 12px; font-size: 12.5px; flex: none; }
     }
   `;
   document.head.appendChild(style);
@@ -163,6 +188,8 @@
   header.append(brand, nav, slot);
   document.body.insertBefore(header, document.body.firstChild);
   document.body.classList.add("appnav-on");
+  // 主界面 / 子页面的让位量不同，见样式里 body.appnav-main 与 body.appnav-page 的注释。
+  document.body.classList.add(path === "/" ? "appnav-main" : "appnav-page");
 
   // 迁移：各页面旧的「← 返回」条已被导航取代，隐藏掉避免出现两套入口。
   document.querySelectorAll(".top").forEach((el) => el.remove());

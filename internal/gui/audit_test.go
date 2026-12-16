@@ -118,8 +118,10 @@ func TestToollistsPageEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("toollists.html not embedded: %v", err)
 	}
-	if !bytes.Contains(b, []byte("软件清单")) {
-		t.Error("toollists.html missing marker")
+	// 术语已统一为「精选清单」（见 docs/ui-polish/BRIEF.md 第二节），这里断言
+	// 页面确实被 embed 且带着这条标记——顺便防止以后又把旧称改回去。
+	if !bytes.Contains(b, []byte("精选清单")) {
+		t.Error("toollists.html 缺少「精选清单」标记（页面未 embed，或术语回退成旧称）")
 	}
 }
 

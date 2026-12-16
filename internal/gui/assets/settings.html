@@ -7,45 +7,68 @@
 <link rel="icon" href="/favicon.ico" />
 <link rel="stylesheet" href="/styles.css" />
 <style>
-  .wrap { max-width: 860px; margin: 0 auto; padding: 30px 24px 80px; }
-  .kicker { font-size: 11.5px; letter-spacing: .16em; color: var(--faint); text-transform: uppercase; }
-  h1 { font-family: var(--serif); font-size: 30px; margin: 6px 0 6px; color: var(--ink); font-weight: 500; }
-  .lede { color: var(--muted); font-size: 13.5px; line-height: 1.7; margin: 0 0 26px; }
+  /* 本页只有三档尺寸：控件高 32、卡片圆角 12、控件圆角 8。
+     同一行里的下拉 / 输入框 / 按钮一律 32 高，不出现 28 与 32 混用。 */
+  :root { --ctl-h: 32px; --ease-out: cubic-bezier(.23, 1, .32, 1); }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 24px 80px; }
+  .kicker { font-size: 11.5px; letter-spacing: .06em; color: var(--faint); }
+  h1 { font-family: var(--serif); font-size: 30px; margin: 8px 0 8px; color: var(--ink); font-weight: 500; }
+  .lede { color: var(--muted); font-size: 13.5px; line-height: 1.7; margin: 0 0 24px; }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
   .card h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; color: var(--ink); }
-  .card .hint { font-size: 12px; color: var(--faint); margin: 0 0 14px; line-height: 1.6; }
+  .card .hint { font-size: 12px; color: var(--faint); margin: 0 0 16px; line-height: 1.6; }
 
-  .row { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line-2); }
+  .row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line-2); }
   .row:first-of-type { border-top: 0; }
   .row .label { flex: 1; min-width: 0; }
   .row .label b { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
   .row .label span { display: block; font-size: 11.5px; color: var(--faint); margin-top: 2px; line-height: 1.5; }
 
-  .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 10px;
+  .seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 8px;
     background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
-  .seg button { height: 28px; padding: 0 13px; border: 1px solid transparent; border-radius: 7px;
-    background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; font-family: inherit; }
-  .seg button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .seg button { height: 24px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px;
+    background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; font-family: inherit;
+    transition: color .14s var(--ease-out), background-color .14s var(--ease-out), transform .12s var(--ease-out); }
+  .seg button:active { transform: scale(.97); }
   .seg button.on { background: var(--paper); color: var(--moss); font-weight: 600;
     border-color: color-mix(in srgb, var(--moss) 22%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 
   select, input[type=text], input[type=number] {
-    height: 30px; padding: 0 9px; border-radius: 8px; font-family: inherit; font-size: 12.5px;
+    height: var(--ctl-h); padding: 0 12px; border-radius: 8px; font-family: inherit; font-size: 12.5px;
     border: 1px solid var(--line); background: var(--tile); color: var(--ink);
   }
   input[type=number] { width: 76px; }
   input[type=text] { width: 260px; }
-  select:focus-visible, input:focus-visible { outline: 2px solid var(--moss); outline-offset: 1px; }
+  select:focus-visible, input[type=text]:focus-visible, input[type=number]:focus-visible,
+  input[type=checkbox]:focus-visible, button:focus-visible {
+    outline: 2px solid var(--moss); outline-offset: 2px; border-radius: 4px;
+  }
 
   .key { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px;
-    padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
+    display: inline-block; min-width: 76px; box-sizing: border-box; text-align: center;
+    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
   .key.rec { border-color: var(--moss); color: var(--moss); }
-  button.mini { height: 28px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line);
-    background: var(--tile); color: var(--muted); font-size: 12px; cursor: pointer; font-family: inherit; }
-  button.mini:hover { color: var(--ink); border-color: var(--muted); }
-  button.mini:focus-visible { outline: 2px solid var(--moss); outline-offset: 1px; }
-  button.mini.danger:hover { color: var(--red); border-color: var(--red); }
+  button.mini { height: var(--ctl-h); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--tile); color: var(--muted); font-size: 12px; cursor: pointer; font-family: inherit;
+    transition: color .14s var(--ease-out), border-color .14s var(--ease-out), transform .12s var(--ease-out); }
+  button.mini:active { transform: scale(.97); }
+  button.mini:disabled { opacity: .5; cursor: default; transform: none; }
+  /* 文案会变的按钮固定最小宽度，免得整行跟着抖。 */
+  button.mini.copy { min-width: 72px; }
+  #checkNow { min-width: 112px; }
+  #clearIcons, #resetAll { min-width: 96px; }
+  /* 危险动作：次要样式 + 危险色，不做实心主按钮。 */
+  button.mini.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
+  /* 复选框容器用同一个 .mini：高度也归到 32，和同一行的下拉 / 输入框对齐。 */
+  label.mini { height: var(--ctl-h); border: 1px solid var(--line); border-radius: 8px;
+    background: var(--tile); color: var(--muted); font-size: 12px; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) {
+    .seg button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+    button.mini:hover { color: var(--ink); border-color: var(--muted); }
+    button.mini.danger:hover { color: var(--red); border-color: var(--red);
+      background: color-mix(in srgb, var(--red) 8%, var(--tile)); }
+  }
 
   .path { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px;
     color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -53,11 +76,6 @@
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
 
-  .btn-primary { height: 32px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--moss);
-    background: var(--moss); color: #fff; font-size: 12.5px; cursor: pointer; font-family: inherit; }
-  .btn-primary:hover { filter: brightness(1.06); }
-
-  .saved { font-size: 11.5px; color: var(--moss); opacity: 0; transition: opacity .2s; }
   /* 与应用内其它弹层一致：不用浏览器原生的 confirm / alert。 */
   .dlg { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center;
     background: color-mix(in srgb, var(--scrim, #0b0b0a) 45%, transparent); backdrop-filter: blur(4px); }
@@ -66,19 +84,36 @@
     border-radius: 12px; padding: 20px; box-shadow: var(--shadow); }
   .dlg-title { font-size: 14px; font-weight: 600; color: var(--ink); }
   .dlg-sub { font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
-  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-  .dlg-foot button { height: 30px; padding: 0 14px; border-radius: 8px; font-size: 12.5px;
-    font-family: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
-  .dlg-foot button.primary { background: var(--moss); border-color: var(--moss); color: #fff; }
-  .dlg-foot button.danger { background: var(--red, #A24B3B); border-color: var(--red, #A24B3B); color: #fff; }
-  .saved.on { opacity: 1; }
+  /* 弹层动作行：次要动作在左，主操作在最右；危险动作不实心。 */
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+  .dlg-foot button { height: var(--ctl-h); padding: 0 16px; border-radius: 8px; font-size: 12.5px; min-width: 72px;
+    font-family: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--tile); color: var(--ink);
+    transition: border-color .14s var(--ease-out), background-color .14s var(--ease-out), color .14s var(--ease-out), transform .12s var(--ease-out); }
+  .dlg-foot button:active { transform: scale(.97); }
+  .dlg-foot button.primary { background: var(--moss); border-color: var(--moss); color: var(--on-accent); }
+  .dlg-foot button.danger { background: transparent; border-color: color-mix(in srgb, var(--red, #A24B3B) 45%, var(--line));
+    color: var(--red, #A24B3B); }
+  @media (hover: hover) and (pointer: fine) {
+    .dlg-foot button:hover { border-color: var(--muted); }
+    .dlg-foot button.primary:hover { filter: brightness(1.06); border-color: var(--moss); }
+    .dlg-foot button.danger:hover { border-color: var(--red, #A24B3B); background: color-mix(in srgb, var(--red, #A24B3B) 8%, var(--tile)); }
+  }
+  /* 保存反馈用 toast（页面底部那行「已保存」用户看不到，已移除）。 */
+  .si-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); z-index: 300;
+    background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 8px; font-size: 12.5px;
+    opacity: 0; pointer-events: none; max-width: min(560px, 84vw); line-height: 1.6;
+    transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }
+  .si-toast.on { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) {
+    .si-toast, .seg button, button.mini, .dlg-foot button { transition: none; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="kicker">设置</div>
   <h1>把这个工具调成你顺手的样子</h1>
-  <p class="lede">改动会立即生效并保存到本机（不需要重启）。这里只影响窗口的显示与操作方式，不会改变清单文件里写着的东西。</p>
+  <p class="lede">改动会立即生效并保存到本机（不需要重启）。这里只影响窗口的显示与操作方式，不会改变安装清单里写着的东西。</p>
 
   <section class="card">
     <h2>外观</h2>
@@ -95,11 +130,11 @@
 
   <section class="card">
     <h2>安装行为</h2>
-    <p class="hint">这些是默认值；清单文件里的 <span class="key">settings:</span> 与你手动加的 <span class="key">--proxy</span> 仍然有效，这里的设置优先。</p>
+    <p class="hint">这些是默认值；安装清单里的 <span class="key">settings:</span> 与你手动加的 <span class="key">--proxy</span> 仍然有效，这里的设置优先。</p>
     <div class="row">
       <div class="label"><b>已安装的软件</b><span>重跑安装时怎么处理已经装好的项</span></div>
       <select id="skipExisting" aria-label="已安装的软件怎么处理">
-        <option value="inherit">跟随清单文件</option>
+        <option value="inherit">跟随安装清单</option>
         <option value="skip">跳过（推荐）</option>
         <option value="reinstall">重新安装</option>
       </select>
@@ -126,17 +161,18 @@
 
   <div class="grid2">
     <section class="card">
-      <h2>更新</h2>
+      <h2>更新 SwiftInstall</h2>
+      <p class="hint">这里只检查程序本体的新版本，跟已装软件的升级无关。</p>
       <div class="row">
-        <div class="label"><b>启动时检查程序更新</b><span>只在后台比对版本号，不下载</span></div>
-        <label class="mini" style="display:inline-flex;align-items:center;gap:6px;padding:0 10px">
-          <input type="checkbox" id="autoCheckUpdate" style="width:14px;height:14px;accent-color:var(--moss)" aria-label="启动时检查程序更新" />
+        <div class="label"><b>启动时检查新版本</b><span>只在后台比对版本号，不下载、不安装</span></div>
+        <label class="mini" style="display:inline-flex;align-items:center;gap:8px;padding:0 12px">
+          <input type="checkbox" id="autoCheckUpdate" style="width:14px;height:14px;accent-color:var(--moss)" aria-label="启动时检查新版本" />
           <span id="autoCheckLabel">已开启</span>
         </label>
       </div>
       <div class="row">
-        <div class="label"><b>立即检查</b><span>查看有没有新版本的程序本体</span></div>
-        <button class="mini" id="checkNow">检查</button>
+        <div class="label"><b>立即检查</b><span>比对一次版本号，告诉你有没有新版 SwiftInstall</span></div>
+        <button class="mini" id="checkNow" type="button">检查新版本</button>
       </div>
     </section>
 
@@ -151,10 +187,6 @@
       <div class="row">
         <div class="label"><b>平台</b><span id="aboutPlatform" class="path">…</span></div>
       </div>
-      <div class="row">
-        <div class="label"><b>恢复默认</b><span>把这一页的所有设置还原</span></div>
-        <button class="mini danger" id="resetAll">恢复默认</button>
-      </div>
     </section>
   </div>
 
@@ -162,13 +194,21 @@
     <h2>路径与缓存</h2>
     <p class="hint">这些都只在这台机器上。</p>
     <div id="pathList"></div>
-    <div class="row">
-      <div class="label"><b>清空图标缓存</b><span>图标取错了或想重新下载时用；下次打开会重新获取</span></div>
-      <button class="mini" id="clearIcons">清空</button>
-    </div>
   </section>
 
-  <p class="saved" id="saved">已保存</p>
+  <!-- 危险动作单独一区，离上面的读写操作远一点：两个都是次要 + 危险色，没有实心主按钮。 -->
+  <section class="card">
+    <h2>重置</h2>
+    <p class="hint">下面两个动作会丢掉本机已有的东西，做了不能撤销。</p>
+    <div class="row">
+      <div class="label"><b>清空图标缓存</b><span>图标取错了或想重新下载时用；下次打开会重新获取</span></div>
+      <button class="mini danger" id="clearIcons" type="button">清空图标缓存</button>
+    </div>
+    <div class="row">
+      <div class="label"><b>恢复默认设置</b><span>主题、安装行为、快捷键全部回到初始值</span></div>
+      <button class="mini danger" id="resetAll" type="button">恢复默认设置</button>
+    </div>
+  </section>
 </div>
 
 <div class="dlg" id="dlg" hidden>
@@ -176,8 +216,8 @@
     <div class="dlg-title" id="dlgTitle"></div>
     <div class="dlg-sub" id="dlgSub"></div>
     <div class="dlg-foot">
-      <button id="dlgCancel">取消</button>
-      <button id="dlgOk" class="primary">确定</button>
+      <button id="dlgCancel" type="button">取消</button>
+      <button id="dlgOk" class="primary" type="button">继续</button>
     </div>
   </div>
 </div>
@@ -228,7 +268,12 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).then((r) => r.json());
-    if (!res.ok) { toast(res.error || "保存失败"); return; }
+    // 错误三段：发生了什么 / 为什么 / 怎么办。设置没写进文件时，重启窗口就会丢。
+    if (!res.ok) {
+      toast("设置没保存：" + (res.error || "接口没给原因") +
+        "。改动只在这次打开有效，重启窗口就会丢；请检查设置文件是否可写，或稍后再试一次。");
+      return;
+    }
     cfg = Object.assign(res.settings, { _paths: cfg._paths, _version: cfg._version, _platform: cfg._platform, _commit: cfg._commit, _date: cfg._date });
     // 主题要立刻反映到当前页面：服务端注入只对下一次加载有效。
     applyTheme(cfg.theme);
@@ -293,7 +338,7 @@
 
     // 路径
     const paths = cfg._paths || {};
-    const names = { source: "当前来源", manifest: "当前清单", settings: "设置文件", logs: "运行日志", icons: "图标缓存" };
+    const names = { source: "当前来源", manifest: "当前安装清单", settings: "设置文件", logs: "运行日志", icons: "图标缓存" };
     const box = $("#pathList");
     box.innerHTML = "";
     for (const [k, title] of Object.entries(names)) {
@@ -310,12 +355,18 @@
       p.textContent = paths[k];
       label.append(b, p);
       const btn = document.createElement("button");
-      btn.className = "mini";
+      // copy：文案会在「复制 / 已复制 / 复制失败」之间变，固定宽度免得按钮抖。
+      btn.className = "mini copy";
+      btn.type = "button";
       btn.textContent = "复制";
       btn.addEventListener("click", () => {
         navigator.clipboard.writeText(paths[k]).then(
           () => { btn.textContent = "已复制"; setTimeout(() => (btn.textContent = "复制"), 1200); },
-          () => { btn.textContent = "复制失败"; setTimeout(() => (btn.textContent = "复制"), 1500); }
+          () => {
+            btn.textContent = "复制失败";
+            toast("浏览器拒绝了剪贴板写入。可以选中路径手动复制，或换用新版 Edge / Chrome。");
+            setTimeout(() => (btn.textContent = "复制"), 1500);
+          }
         );
       });
       row.append(label, btn);
@@ -400,10 +451,11 @@
   function askDialog(opts) {
     return new Promise((resolve) => {
       const dlg = $("#dlg");
+      const lastFocus = document.activeElement;
       $("#dlgTitle").textContent = opts.title || "确认";
       $("#dlgSub").textContent = opts.sub || "";
       const ok = $("#dlgOk");
-      ok.textContent = opts.ok || "确定";
+      ok.textContent = opts.ok || "继续";
       ok.className = opts.danger ? "danger" : "primary";
       dlg.hidden = false;
       (opts.danger ? $("#dlgCancel") : ok).focus();
@@ -412,6 +464,9 @@
         $("#dlgOk").removeEventListener("click", onOk);
         $("#dlgCancel").removeEventListener("click", onNo);
         document.removeEventListener("keydown", onKey, true);
+        dlg.removeEventListener("keydown", trap);
+        // 焦点回到触发弹层的那个按钮：键盘用户不该被丢回页面顶部。
+        if (lastFocus && lastFocus.focus && document.contains(lastFocus)) lastFocus.focus();
         resolve(v);
       };
       const onOk = () => done(true);
@@ -432,8 +487,6 @@
       };
       dlg.addEventListener("keydown", trap);
       document.addEventListener("keydown", onKey, true);
-      const cleanupTrap = () => dlg.removeEventListener("keydown", trap);
-      cleanupTrap.onDone = true;
     });
   }
 
@@ -442,16 +495,15 @@
     if (!el) {
       el = document.createElement("div");
       el.id = "siToast";
-      el.style.cssText =
-        "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:300;" +
-        "background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:9px;" +
-        "font-size:12.5px;opacity:0;transition:opacity .18s;pointer-events:none;max-width:80vw";
+      el.className = "si-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
       document.body.appendChild(el);
     }
     el.textContent = msg;
-    el.style.opacity = "1";
+    el.classList.add("on");
     clearTimeout(toast.t);
-    toast.t = setTimeout(() => (el.style.opacity = "0"), 2200);
+    toast.t = setTimeout(() => el.classList.remove("on"), 3200);
   }
 
   // 事件绑定
@@ -495,7 +547,7 @@
       // 非法代理会让下一次安装全部失败，而且用户看不出是这里造成的。
       if (v && !/^(https?|socks5):\/\/[^\s/]+/i.test(v)) {
         e.target.style.borderColor = "var(--red, #A24B3B)";
-        toast("代理地址要写成 http://host:port 或 socks5://host:port，未保存");
+        toast("代理地址没保存：要写成 http://host:port 或 socks5://host:port 这种形式。改好这一项，安装时才会走它。");
         return;
       }
       e.target.style.borderColor = "";
@@ -513,13 +565,17 @@
     btn.textContent = "检查中…";
     try {
       const r = await fetch("/api/update-check").then((r) => r.json());
-      if (r.error) { btn.textContent = "检查失败"; }
+      if (r.error) {
+        btn.textContent = "检查失败";
+        toast("检查失败：" + r.error + "。可能是网络不通或 GitHub 访问不了；稍后再点一次即可。");
+      }
       else if (r.hasUpdate) { btn.textContent = "有新版本 " + r.latest; }
       else { btn.textContent = "已是最新"; }
     } catch (_) {
       btn.textContent = "检查失败";
+      toast("检查失败：没能连上本地服务。确认窗口还开着，然后再点一次。");
     }
-    setTimeout(() => { btn.disabled = false; btn.textContent = "检查"; }, 2600);
+    setTimeout(() => { btn.disabled = false; btn.textContent = "检查新版本"; }, 2600);
   });
 
   $("#clearIcons").addEventListener("click", async (e) => {
@@ -531,20 +587,25 @@
       // 版本号写进 localStorage（同源跨页面共享）：三个页面的图标 URL 都带它，
       // 版本一变 URL 就变，浏览器 7 天 HTTP 缓存自然失效，云端更新的图标能立刻拿到。
       try { localStorage.setItem("sis.iconCacheV", String(Date.now())); } catch (_) {}
+    } else {
+      toast("清空失败：" + (r.error || "接口没给原因") + "。缓存目录可能被占用或不可写；关掉其它窗口后重试。");
     }
-    setTimeout(() => { btn.disabled = false; btn.textContent = "清空"; }, 2000);
+    setTimeout(() => { btn.disabled = false; btn.textContent = "清空图标缓存"; }, 2000);
   });
 
   $("#resetAll").addEventListener("click", async () => {
     const sure = await askDialog({
       title: "恢复默认设置",
       sub: "主题、安装行为、快捷键都会回到初始值。这个操作不能撤销。",
-      ok: "恢复默认",
+      ok: "恢复默认设置",
       danger: true,
     });
     if (!sure) return;
     const r = await fetch("/api/settings/reset", { method: "POST" }).then((r) => r.json());
-    if (!r.ok) { toast(r.error || "恢复失败"); return; }
+    if (!r.ok) {
+      toast("恢复失败：" + (r.error || "接口没给原因") + "。设置文件可能不可写；检查后再试，或者手动删掉设置文件。");
+      return;
+    }
     await load();
     flashSaved();
   });

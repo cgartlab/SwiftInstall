@@ -2,15 +2,26 @@
 
 const $ = (id) => document.getElementById(id);
 
+// esc 把任何要拼进 innerHTML 的外部文本转义掉。
+// 搜索词、后端返回的 error/hint 都是外部输入，直接插进模板串等于把它们当 HTML 执行。
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Windows 键盘上没有 ⌘ 键，把命令面板的标注改成 Ctrl+K；macOS 保持 ⌘K。
 // 写死在 HTML 里对一半用户是错的标注——按钮上写着「⌘K」，他按 Ctrl+K 才是对的。
 function applyModifierLabel() {
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  if (isMac) return;
   const btn = document.getElementById("cmdkBtn");
-  if (btn) btn.textContent = "Ctrl K";
   const kbd = document.getElementById("kbdCmd");
-  if (kbd) kbd.textContent = "Ctrl+K";
+  // 两个平台都要写：HTML 里的默认值只对 Windows 成立，Mac 上写「Ctrl K」是错的。
+  if (btn) btn.textContent = isMac ? "⌘K" : "Ctrl K";
+  if (kbd) kbd.textContent = isMac ? "⌘K" : "Ctrl+K";
 }
 const state = {
   packages: [],
@@ -19,6 +30,7 @@ const state = {
   query: "",
   statusLoaded: false,
   running: false,
+  statusWarned: false, // 安装状态取不到只提醒一次，不刷屏
   source: "", // 当前清单来源，作已安装状态缓存的键（换清单/预设后不串台）
 };
 
@@ -135,7 +147,7 @@ async function handleProtocolImport() {
     target = "";
   }
   if (!target) {
-    toast("这个链接里没有清单地址");
+    toast("这个导入链接里没有清单地址：链接可能被截断了。下一步：回网页重新点一次「导入这份清单」。");
     return;
   }
   toast("正在导入清单…");
@@ -146,12 +158,13 @@ async function handleProtocolImport() {
       body: JSON.stringify({ url: target }),
     }).then((r) => r.json());
     if (!res.ok) {
-      toast((res.error || "导入失败") + (res.hint ? " " + res.hint : ""));
+      toast("导入失败：" + (res.error || "服务端拒绝了这份清单") +
+        (res.hint ? "。" + res.hint : "。下一步：确认链接能直接下载到文件，再重试一次。"));
       return;
     }
     toast(`已导入「${res.name}」，共 ${res.count} 款。去「软件库」查看。`);
   } catch (e) {
-    toast("导入失败：" + errText(e));
+    toast("导入失败：" + errText(e) + "。下一步：检查网络后重试，或改用「软件库」手动添加。");
   }
 }
 
@@ -165,7 +178,7 @@ async function loadState() {
     state.packages = s.packages || [];
     state.source = s.source || "";
     $("backend").textContent = s.backend || "未识别";
-    $("source").textContent = s.source || "(未指定清单)";
+    $("source").textContent = s.source || "（未指定安装清单）";
     render();
     // 缓存到 sessionStorage：切页时先用它即时渲染，不必等网络
     try { sessionStorage.setItem("sis.state", JSON.stringify({ source: s.source || "", value: s })); } catch (_) {}
@@ -177,12 +190,23 @@ async function loadState() {
     if (cached && cached.packages && cached.packages.length) {
       state.packages = cached.packages;
       $("backend").textContent = cached.backend || "未识别";
-      $("source").textContent = cached.source || "(未指定清单)";
+      $("source").textContent = cached.source || "（未指定安装清单）";
       render();
       loadStatus();
       return;
     }
-    $("list").innerHTML = `<div class="empty"><div>无法加载清单：${errText(e)}</div></div>`;
+    // 空列表分不清是「清单是空的」还是「根本没加载出来」，所以这里单独说清楚，
+    // 并给两个能点的下一步：重试，或者去看后端到底活着没有。
+    $("list").innerHTML =
+      '<div class="empty">' +
+      '<div class="empty-title">安装清单没加载出来</div>' +
+      '<div class="empty-sub">原因：' + esc(errText(e)) + '。下一步：点「重新加载」重试；仍然失败就打开「系统自检」，看后端是否在运行。</div>' +
+      '<div class="empty-acts">' +
+      '<button class="btn primary" id="retryLoad">重新加载</button>' +
+      '<a class="btn" href="/health">打开系统自检</a>' +
+      '</div></div>';
+    const retry = $("retryLoad");
+    if (retry) retry.addEventListener("click", () => { $("list").innerHTML = ""; loadState(); });
   }
 }
 
@@ -208,11 +232,18 @@ async function loadStatus() {
     const r = await fetch("/api/status").then((r) => r.json());
     if (r.error) throw new Error(r.error);
     state.installed = r.installed || {};
+    state.statusWarned = false; // 这次拿到了，下次失败要重新提醒
     // 记下数据源并缓存：切页时先用它即时渲染，装卸后服务端会清这个键
     try { sessionStorage.setItem("sis.installed", JSON.stringify({ source: state.source, installed: state.installed })); } catch (_) {}
     loadSelection(); // 恢复上次勾选（异步，不阻塞首屏）
   } catch (e) {
     console.error("status:", e);
+    // 状态取不到时，每一行都会退回「未安装」，看起来像全都卸掉了。
+    // 必须说一句，否则用户会照着假状态去操作。只提醒一次，避免刷屏。
+    if (!state.statusWarned) {
+      state.statusWarned = true;
+      toast("安装状态没取到：" + errText(e) + "。列表暂时都显示「未安装」，点侧栏的刷新按钮可重试。");
+    }
   }
   state.statusLoaded = true;
   updateStats();
@@ -239,7 +270,7 @@ function setKb(i) {
 
 // 分类的展示顺序。
 //
-// 以前的顺序是清单文件里第一次出现的先后——那只是编辑历史，不是逻辑：
+// 以前的顺序是安装清单里第一次出现的先后——那只是编辑历史，不是逻辑：
 // 「未分类」会顶在最前面，「游戏」排在「工具」前面，用户每次打开都先看到一堆
 // 不知道归到哪里去的软件。这里按使用频率与语义排：常用工具 → 开发 → 设计 →
 // 知识 → 社交 → AI → 游戏，其余（含未分类）一律沉底。
@@ -308,13 +339,20 @@ function render() {
 
   const emptyEl = $("empty");
   if (filtered.length === 0) {
+    // 空状态必须回答两件事：现在是什么情况，下一步做什么（给可点的按钮）。
     if (state.packages.length === 0) {
-      emptyEl.innerHTML = '<div>当前清单还没有软件</div>' +
-        '<div class="empty-sub">去「软件库」挑一批只收免费/开源的工具，或另存一份自己的清单。</div>' +
-        '<a class="btn" href="/toollists" style="margin-top:14px;display:inline-flex">去软件库 →</a>';
+      emptyEl.innerHTML =
+        '<div class="empty-title">安装清单还是空的</div>' +
+        '<div class="empty-sub">现在没有任何可安装的软件。下一步：去软件库挑一批只收免费 / 开源的工具，或在左侧选一份预设。</div>' +
+        '<div class="empty-acts">' +
+        '<a class="btn primary" href="/store">打开软件库</a>' +
+        '<a class="btn" href="/toollists">浏览精选清单</a>' +
+        '</div>';
     } else {
-      emptyEl.innerHTML = '<div>没有匹配的软件</div>' +
-        '<div class="empty-sub">试试换个关键词，或清空过滤条件。</div>';
+      emptyEl.innerHTML =
+        '<div class="empty-title">没有匹配 “' + esc(state.query.trim()) + '” 的软件</div>' +
+        '<div class="empty-sub">当前安装清单共 ' + state.packages.length + ' 项，没有一个同时匹配这个关键词。下一步：换个关键词，或清空过滤回到完整清单。</div>' +
+        '<div class="empty-acts"><button class="btn" id="emptyReset">清空过滤</button></div>';
     }
     emptyEl.hidden = false;
   } else {
@@ -428,8 +466,8 @@ async function loadDetail(wrap, detail, p) {
       // 即使如此也要给出能读的回应，不要甩一句"无法获取详情"就完事。
       detail.className = "detail";
       detail.textContent = p.purpose
-        ? `${p.name || p.id}：${p.purpose}（暂时取不到版本等信息）`
-        : `${p.name || p.id}：暂时取不到这个软件的详情，可以稍后重试。`;
+        ? `${p.name || p.id}：${p.purpose}。版本等信息暂时取不到：软件源没有返回。下一步：稍后重新点开这一行，或直接安装（不影响）。`
+        : `${p.name || p.id}：暂时取不到这个软件的详情，软件源没有返回。下一步：稍后重新点开这一行。`;
       return;
     }
     detail.className = "detail";
@@ -506,8 +544,8 @@ async function loadDetail(wrap, detail, p) {
   } catch (e) {
     detail.className = "detail";
     detail.textContent = p.purpose
-      ? `${p.name || p.id}：${p.purpose}（网络不通，取不到版本信息）`
-      : `${p.name || p.id}：网络不通，取不到详情。`;
+      ? `${p.name || p.id}：${p.purpose}。网络不通，取不到版本信息。下一步：检查网络后重新点开这一行。`
+      : `${p.name || p.id}：网络不通，取不到详情。下一步：检查网络后重新点开这一行。`;
   }
 }
 
@@ -540,7 +578,8 @@ function updateStats() {
   $("statTotal").textContent = total;
   $("statInstalled").textContent = installed;
   $("statSelected").textContent = state.selected.size;
-  $("selInfo").innerHTML = `已选 <b>${state.selected.size}</b>`;
+  // 数字要带范围：只说「已选 3」，用户不知道这是 3/5 还是 3/500。
+  $("selInfo").innerHTML = `已选 <b>${state.selected.size}</b> / 共 ${total} 项`;
   // 每次选中变化后保存到服务端（best-effort）
   saveSelection();
 }
@@ -551,6 +590,19 @@ function updateActions() {
   // 而代码里本来准备了「先勾选要安装的软件」的提示，等于白写。
   $("install").disabled = state.running;
   $("uninstall").disabled = state.running;
+  // 真正 disabled 的只有「正在跑」这一种情况，所以必须把原因写在 title 里；
+  // 空闲时 title 反过来当说明用，告诉用户这两个按钮各做什么。
+  const busy = "正在执行，完成前不能再次提交";
+  $("install").title = state.running
+    ? busy
+    : n
+      ? `安装已勾选的 ${n} 项软件`
+      : "先勾选要安装的软件";
+  $("uninstall").title = state.running
+    ? busy
+    : n
+      ? `卸载已勾选的 ${n} 项软件（不能撤销）`
+      : "先勾选要卸载的软件";
 }
 
 function syncSelectAll(filtered) {
@@ -562,14 +614,24 @@ function syncSelectAll(filtered) {
   // 数字要说出来：全选/取消全选在筛选后作用范围会变，用户得看得见。
   const label = $("selectAllLabel");
   if (label) {
-    if (picked) label.textContent = `已选 ${picked} / ${filtered.length}`;
-    else if (!filtered.length && state.selected.size) label.textContent = `已选 ${state.selected.size}（当前筛选 0）`;
-    else label.textContent = `全选（${filtered.length}）`;
+    if (picked) label.textContent = `已选 ${picked} / 共 ${filtered.length} 项`;
+    else if (!filtered.length && state.selected.size) label.textContent = `已选 ${state.selected.size}（筛选 0 项）`;
+    else label.textContent = `全选 ${filtered.length} 项`;
   }
   const inv = $("selInvert");
-  if (inv) inv.disabled = filtered.length === 0;
+  if (inv) {
+    inv.disabled = filtered.length === 0;
+    inv.title = filtered.length
+      ? `反转当前 ${filtered.length} 项的勾选状态`
+      : "当前筛选下没有可反选的软件";
+  }
   const none = $("selNone");
-  if (none) none.disabled = state.selected.size === 0;
+  if (none) {
+    none.disabled = state.selected.size === 0;
+    none.title = state.selected.size
+      ? `取消已勾选的 ${state.selected.size} 项（不改动清单内容）`
+      : "当前没有勾选任何软件";
+  }
 }
 
 function syncSelectAllCurrent() {
@@ -615,7 +677,7 @@ function currentFiltered() {
 
 /* ---------------- selection / filter ---------------- */
 
-// 反选与清空：与「检查更新」面板同一套语义（作用于当前筛选）。
+// 反选与清空：与「更新软件」面板同一套语义（作用于当前筛选）。
 $("selInvert").addEventListener("click", () => {
   for (const p of currentFiltered()) {
     if (state.selected.has(p.id)) state.selected.delete(p.id);
@@ -637,14 +699,9 @@ $("selectAll").addEventListener("change", (e) => {
   render();
 });
 
-$("search").addEventListener("input", (e) => {
-  state.query = e.target.value;
-  render();
-});
-
 $("refresh").addEventListener("click", () => loadStatus());
 
-// 检查更新已移到 updates.js：要显示版本号、要能真的更新，靠一句 toast 不够。
+// 「更新软件」已移到 updates.js：要显示版本号、要能真的更新，靠一句 toast 不够。
 // 这里保留入口元素，处理逻辑在那边，避免两个监听器抢同一次点击。
 
 /* ---------------- 动手之前的确认 ---------------- */
@@ -672,7 +729,7 @@ function askConfirm(opts) {
       body.appendChild(ul);
     }
     const ok = $("cfOk");
-    ok.textContent = opts.ok || "确认";
+    ok.textContent = opts.ok || "继续";
     ok.className = "btn " + (opts.danger ? "danger" : "primary");
     $("confirm").hidden = false;
     // 危险操作（卸载）默认焦点给「取消」：弹层刚出现时手一抖按到 Enter，
@@ -790,7 +847,7 @@ function categoryLabel(cat) {
 function displayNameOf(id) {
   const hit = state.packages.find((p) => p.id === id);
   if (hit && hit.name) return hit.name;
-  // 清单外的包（「检查更新」会列出机器上所有可升级项）：至少把发布者前缀去掉、
+  // 安装清单外的包（「更新软件」会列出机器上所有可升级项）：至少把发布者前缀去掉、
   // 驼峰拆开，不要把 calibre.calibre 这种原始 ID 直接甩给用户。
   const segs = String(id).split(/[.\/]/).filter(Boolean);
   const last = segs.length ? segs[segs.length - 1] : String(id);
@@ -816,21 +873,21 @@ function planItems(plan, action, extraTail) {
 $("install").addEventListener("click", async () => {
   const ids = [...state.selected];
   if (ids.length === 0) {
-    toast("先勾选要安装的软件");
+    toast("还没勾选软件。下一步：在列表左侧勾选要安装的项，再点「安装所选」。");
     return;
   }
   const plan = await fetchPlan("install", ids);
   if (!plan) {
-    toast("生成安装计划失败，详见 sis logs");
+    toast("生成安装计划失败：后端没有返回计划。下一步：重试一次；仍然失败就点侧栏的刷新按钮，或看 sis logs 的最近记录。");
     return;
   }
   if (plan.toDo === 0) {
-    toast(`所选的 ${plan.total} 个都已安装，无需重复安装`);
+    toast(`所选的 ${plan.total} 项都已安装，无需重复安装`);
     return;
   }
   const ok = await askConfirm({
-    title: `安装 ${plan.toDo} 个软件`,
-    sub: plan.skipped ? `另有 ${plan.skipped} 个已安装，将跳过` : "",
+    title: `安装 ${plan.toDo} 项软件`,
+    sub: plan.skipped ? `另有 ${plan.skipped} 项已安装，将跳过` : "",
     body: "安装逐个进行，单个失败不会中断其他软件；完成后会汇总结果，并复查是否真的装上了。",
     ok: "开始安装",
     items: planItems(plan, "install"),
@@ -841,22 +898,22 @@ $("install").addEventListener("click", async () => {
 $("uninstall").addEventListener("click", async () => {
   const ids = [...state.selected];
   if (ids.length === 0) {
-    toast("先勾选要卸载的软件");
+    toast("还没勾选软件。下一步：在列表左侧勾选要卸载的项，再点「卸载所选」。");
     return;
   }
   const plan = await fetchPlan("uninstall", ids);
   if (!plan) {
-    toast("生成卸载计划失败，详见 sis logs");
+    toast("生成卸载计划失败：后端没有返回计划。下一步：重试一次；仍然失败就点侧栏的刷新按钮，或看 sis logs 的最近记录。");
     return;
   }
   if (plan.toDo === 0) {
-    toast("所选软件都没有安装，没有可卸载的项");
+    toast(`所选的 ${plan.total} 项都没有安装，没有可卸载的项`);
     return;
   }
   const ok = await askConfirm({
-    title: `卸载 ${plan.toDo} 个软件`,
+    title: `卸载 ${plan.toDo} 项软件`,
     sub: plan.skipped
-      ? `另有 ${plan.skipped} 个未安装，将跳过 · 卸载不能撤销`
+      ? `另有 ${plan.skipped} 项未安装，将跳过 · 卸载不能撤销`
       : "卸载不能撤销",
     body: "会调用系统卸载程序；个人文件与配置默认保留。确认要卸载这些软件：",
     ok: "确认卸载",
@@ -889,7 +946,7 @@ function run(action, ids) {
   if (staleVerify) staleVerify.remove();
 
   title.textContent = action === "install" ? "正在安装" : "正在卸载";
-  sub.textContent = `0 / ${ids.length}`;
+  sub.textContent = `已完成 0 / 共 ${ids.length} 项`;
   badge.textContent = "";
   summary.textContent = "准备中…";
   barFill.style.width = "0%";
@@ -916,7 +973,7 @@ function run(action, ids) {
 
   es.addEventListener("start", (ev) => {
     const d = JSON.parse(ev.data);
-    sub.textContent = `0 / ${d.total}`;
+    sub.textContent = `已完成 0 / 共 ${d.total} 项`;
     summary.textContent = "进行中…";
   });
 
@@ -929,7 +986,7 @@ function run(action, ids) {
     li.querySelector(".err").textContent =
       d.error ||
       (d.status === "success" ? "完成" : d.status === "failed" ? "失败" : "跳过");
-    sub.textContent = `${done} / ${d.total}`;
+    sub.textContent = `已完成 ${done} / 共 ${d.total} 项`;
     barFill.style.width = `${Math.round((done / d.total) * 100)}%`;
   });
 
@@ -939,13 +996,14 @@ function run(action, ids) {
     state.running = false;
     updateActions();
     if (d.error) {
-      summary.textContent = "错误：" + d.error;
+      summary.textContent = "执行中断：" + d.error +
+        "。下一步：看 sis logs 的最近记录；已完成的项不回滚，可以直接重试。";
     } else {
       barFill.style.width = "100%";
-      const parts = [`<b>${d.succeeded}</b> 成功`];
-      if (d.skipped) parts.push(`<b>${d.skipped}</b> 跳过`);
-      if (d.needsReboot) parts.push(`<b>${d.needsReboot}</b> 需重启`);
-      if (d.failed) parts.push(`<b>${d.failed}</b> 失败`);
+      const parts = [`<b>${d.succeeded}</b> 项成功`];
+      if (d.skipped) parts.push(`<b>${d.skipped}</b> 项跳过`);
+      if (d.needsReboot) parts.push(`<b>${d.needsReboot}</b> 项需重启`);
+      if (d.failed) parts.push(`<b>${d.failed}</b> 项失败`);
       summary.innerHTML = parts.join("　") + `　用时 ${d.duration}`;
       if (d.needsReboot) {
         // A restart is a success that is not finished yet; saying so stops
@@ -976,7 +1034,7 @@ function run(action, ids) {
     es.close();
     state.running = false;
     updateActions();
-    summary.textContent = "连接中断或执行失败";
+    summary.textContent = "连接中断：进度流断开了，已完成的项不会回滚。下一步：关闭面板后点侧栏的刷新按钮，确认当前安装状态。";
     closeBtn.hidden = false;
   };
 }
@@ -1007,7 +1065,7 @@ document.addEventListener("keydown", (e) => {
   const active = document.activeElement;
   const onControl = active && active !== document.body && !(active.classList && active.classList.contains("row"));
   const helpOpen = $("kbdHelp") && !$("kbdHelp").hidden;
-  // 检查更新弹层也是模态：它开着的时候，j / k / 空格 / Enter 不能再去动背后的列表。
+  // 「更新软件」弹层也是模态：它开着的时候，j / k / 空格 / Enter 不能再去动背后的列表。
   const updOpen = $("updOverlay") && !$("updOverlay").hidden;
   // 这四个键可由用户在「设置」里改；SIS_KEYS 没加载时按默认值工作。
   const K = window.SIS_KEYS;
@@ -1057,7 +1115,10 @@ function toast(msg) {
   const el = toast.el;
   el.textContent = msg;
   el.style.cssText =
-    "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:8px;box-shadow:var(--shadow);font-size:13px;z-index:80;opacity:0;transition:opacity .2s";
+    "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));" +
+    "background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:8px 16px;border-radius:8px;" +
+    "box-shadow:var(--shadow);font-size:13px;line-height:1.6;text-align:left;z-index:80;pointer-events:none;" +
+    "opacity:0;transition:opacity 180ms cubic-bezier(.23,1,.32,1)";
   document.body.appendChild(el);
   requestAnimationFrame(() => (el.style.opacity = "1"));
   clearTimeout(toast.t);
@@ -1088,7 +1149,9 @@ async function openLLM() {
       st.textContent = r.configured ? "当前状态：已配置" : "当前状态：未配置（可选，不配也能正常装软件）";
       st.style.color = r.configured ? "var(--moss)" : "var(--faint)";
     }
-  } catch (e) {}
+  } catch (e) {
+    $("llmError").textContent = "读不到当前配置：" + errText(e) + "。仍可直接填写并保存。";
+  }
   $("llmOverlay").hidden = false;
   setTimeout(() => $("llmBase").focus(), 30);
 }
@@ -1110,7 +1173,7 @@ async function clearLLM() {
     $("llmOverlay").hidden = true;
     toast("已清除 LLM 配置");
   } catch (e) {
-    $("llmError").textContent = "清除失败：" + errText(e);
+    $("llmError").textContent = "清除失败：" + errText(e) + "。下一步：重试一次；配置还在磁盘上，也可以手动删除 gui.json。";
   }
 }
 
@@ -1130,7 +1193,7 @@ async function saveLLM() {
     $("llmOverlay").hidden = true;
     toast(r.configured ? "LLM 已配置，软件详情将自动补全简介" : "已保存（配置不完整）");
   } catch (e) {
-    $("llmError").textContent = "保存失败：" + e;
+    $("llmError").textContent = "保存失败：" + errText(e) + "。下一步：检查 Base URL 是否可访问后重试。";
   }
 }
 
@@ -1164,13 +1227,13 @@ async function loadPresetList(selected) {
         // 决定，键盘行为也不同，一套界面两种模态。
         const ok = await askConfirm({
           title: `删除预设 “${n}”`,
-          sub: "只是删除这份清单文件，电脑上已装的软件不受影响",
+          sub: "只删除这份预设，电脑上已装的软件不受影响",
           body: "确认要删除这个预设吗？",
           ok: "删除",
           danger: true,
         });
         if (!ok) return;
-        const wasCurrent = ($("source").textContent || "") === `preset: ${n}`;
+        const wasCurrent = ($("source").textContent || "") === `预设：${n}`;
         const rr = await fetch("/api/preset?action=delete", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name: n }),
@@ -1179,7 +1242,7 @@ async function loadPresetList(selected) {
         toast(`已删除 “${n}”`);
         await loadPresetList();
         // 删掉的正是当前数据源时，必须重新拉一次状态，否则侧栏还写着
-        // 「来源：preset: 已删除的名字」，刷新才恢复。
+        // 「来源：预设：已删除的名字」，刷新才恢复。
         if (wasCurrent) await loadState();
       });
       li.addEventListener("click", () => loadPresetByName(n));
@@ -1188,13 +1251,16 @@ async function loadPresetList(selected) {
     }
   } catch (e) {
     console.error("presets:", e);
+    // 侧栏空着不说原因，用户会以为「一个预设都没存过」。说清是没取到。
+    const ul = $("presetList");
+    if (ul) ul.innerHTML = '<li class="muted">预设列表没取到（后端可能已退出），点侧栏底部的刷新按钮重试</li>';
   }
 }
 
 // defaultPresetName 给一个中文默认名：用户按回车就能存，不必自己想英文名。
 // 重名时自动加序号，不覆盖已有预设。
 function defaultPresetName() {
-  const base = "我的软件清单";
+  const base = "我的常用软件";
   const taken = new Set(state.presets || []);
   if (!taken.has(base)) return base;
   for (let i = 2; i < 100; i++) {
@@ -1212,14 +1278,14 @@ async function loadPresetByName(name) {
     state.selected.clear();
     state.installed = {};
     state.statusLoaded = false;
-    $("source").textContent = "preset: " + name;
+    $("source").textContent = "预设：" + name;
     render();
     updateStats();
     loadStatus();
     loadPresetList(name);
     toast(`已加载预设 “${name}”`);
   } catch (e) {
-    toast("加载失败：" + errText(e));
+    toast("加载预设失败：" + errText(e) + "。下一步：重试一次，或换一个预设。");
   }
 }
 
@@ -1234,7 +1300,7 @@ $("saveCancel").addEventListener("click", () => ($("saveOverlay").hidden = true)
 $("saveName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("saveConfirm").click(); });
 $("saveConfirm").addEventListener("click", async () => {
   const name = $("saveName").value.trim();
-  if (!name) { $("saveError").textContent = "请输入名称"; return; }
+  if (!name) { $("saveError").textContent = "请先填写预设名称：它会作为左侧列表里的条目名。"; return; }
   const body = {
     name,
     // name/purpose 一起存：否则重新加载预设后名字又退回 Git.Git。
@@ -1260,7 +1326,7 @@ $("saveConfirm").addEventListener("click", async () => {
 /* ---------------- cross-source repository search ---------------- */
 // The single search box both filters the loaded manifest and searches the
 // Homebrew / npm / GitHub repositories. Manifest matches show in the list;
-// repository hits show in a section below, each with an "添加" button.
+// repository hits show in a section below, each with a "加入清单" button.
 
 // abort 让用户在慢查询里能按「取消」：四路后端一起查要 6 秒左右，
 // 没有取消按钮的话，用户只能干等，还会重复输入。
@@ -1278,6 +1344,19 @@ $("search").addEventListener("input", (e) => {
     return;
   }
   repoState.timer = setTimeout(() => runRepoSearch(q), 350);
+});
+
+// 空状态里的「清空过滤」：搜索无结果时的一步出口，不必手动删字再回车。
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest("#emptyReset") : null;
+  if (!btn) return;
+  const s = $("search");
+  if (s) { s.value = ""; s.focus(); }
+  state.query = "";
+  if (repoState.abort) repoState.abort.abort();
+  $("repoResults").hidden = true;
+  $("repoResults").innerHTML = "";
+  render();
 });
 
 // 「也搜 npm / GitHub」：默认关闭。winget 一次搜索本身就要 5-13 秒，
@@ -1302,24 +1381,27 @@ async function runRepoSearch(q) {
   const el = $("repoResults");
   el.hidden = false;
   const started = Date.now();
-  el.innerHTML = `<div class="repo-head">搜索仓库中…<button class="btn ghost" id="repoCancel" style="margin-left:10px">取消</button></div>`;
+  el.innerHTML = `<div class="repo-head">正在搜索软件库…<button class="btn" id="repoCancel" style="margin-left: 8px">取消</button></div>`;
   const cancelBtn = el.querySelector("#repoCancel");
   if (cancelBtn) {
     cancelBtn.addEventListener("click", () => {
       ctl.abort();
-      el.innerHTML = `<div class="repo-head">已取消搜索（清空搜索框可退出）</div>`;
+      el.innerHTML = `<div class="repo-head">已取消这次搜索。清空搜索框即可退出结果区。</div>`;
     });
   }
   const tick = setInterval(() => {
     const t = ((Date.now() - started) / 1000).toFixed(1);
     const head = el.querySelector(".repo-head");
-    if (head && head.contains(cancelBtn)) head.firstChild.textContent = `搜索仓库中… ${t} 秒`;
+    if (head && head.contains(cancelBtn)) head.firstChild.textContent = `正在搜索软件库… ${t} 秒`;
   }, 200);
   try {
     const srcParam = searchAllOn() ? "&sources=all" : "";
     const r = await fetch(`/api/search?q=${encodeURIComponent(q)}${srcParam}`, { signal: ctl.signal }).then((r) => r.json());
     if (my !== repoState.req) return;
-    if (r.error) { el.innerHTML = `<div class="repo-head">搜索失败：${r.error}</div>`; return; }
+    if (r.error) {
+      el.innerHTML = `<div class="repo-head">搜索失败：${esc(r.error)}。下一步：重试一次；仍然失败就关掉「也搜 npm / GitHub」，只搜 winget。</div>`;
+      return;
+    }
     const hits = r.hits || [];
     const installed = r.installed || {};
     const inManifest = r.inManifest || {};
@@ -1327,13 +1409,13 @@ async function runRepoSearch(q) {
     const bySrc = {};
     for (const h of hits) (bySrc[h.source] ||= []).push(h);
     if (hits.length === 0) {
-      el.innerHTML = `<div class="repo-head">仓库中没有与 “${q}” 匹配的结果</div>`;
+      el.innerHTML = `<div class="repo-head">软件库里没有与 “${esc(q)}” 匹配的结果。下一步：换个关键词，或勾上「也搜 npm / GitHub」扩大范围。</div>`;
       return;
     }
     el.innerHTML = "";
     const head = document.createElement("div");
     head.className = "repo-head";
-    head.textContent = `仓库搜索结果（${hits.length}）— 点击添加到清单`;
+    head.textContent = `软件库里找到 ${hits.length} 项 — 点「加入清单」把它加进当前安装清单`;
     el.appendChild(head);
     for (const h of hits) {
       const row = document.createElement("div");
@@ -1367,12 +1449,12 @@ async function runRepoSearch(q) {
       add.className = "add-btn";
       if (inManifest[h.name]) {
         add.classList.add("added");
-        add.textContent = "已添加";
+        add.textContent = "已加入";
         add.disabled = true;
       } else {
-        add.textContent = "添加";
+        add.textContent = "加入清单";
         add.addEventListener("click", async () => {
-          // 真正写进清单文件：以前只 push 到内存数组，关掉窗口就没了。
+          // 真正写进安装清单：以前只 push 到内存数组，关掉窗口就没了。
           const pkg = {
             id: h.name,
             source: h.source,
@@ -1389,30 +1471,29 @@ async function runRepoSearch(q) {
               body: JSON.stringify(pkg),
             }).then((r) => r.json());
           } catch (e) {
-            toast("加入清单失败：" + errText(e));
+            toast("加入清单失败：" + errText(e) + "。下一步：重试一次，或到软件库页手动添加。");
             add.disabled = false;
             return;
           }
           if (!res.ok) {
-            toast(res.error || "加入清单失败");
-            if (res.hint) toast(res.hint);
+            toast("加入清单失败：" + (res.error || "服务端拒绝了这项") + (res.hint ? "。" + res.hint : ""));
             add.disabled = false;
             return;
           }
           if (!res.already) state.packages.push(pkg);
           add.classList.add("added");
-          add.textContent = "已添加";
+          add.textContent = "已加入";
           add.disabled = true;
           updateStats();
           render();
-          // 加了但被当前过滤词挡住时，用户只会看到「已添加」，列表却还是空的，
+          // 加了但被当前过滤词挡住时，用户只会看到「已加入」，列表却还是空的，
           // 会以为没成功。这时候告诉他一句怎么找到它。
           const q = (state.query || "").trim().toLowerCase();
           const visible = !q || [h.name, h.desc, sourceCategory(h.source)]
             .join(" ").toLowerCase().includes(q);
           toast(visible
-            ? `已添加 ${h.name}`
-            : `已添加 ${h.name}（当前过滤词看不到它，清空搜索框即可看到）`);
+            ? `已加入安装清单：${h.name}`
+            : `已加入安装清单：${h.name}（当前过滤词看不到它，清空搜索框即可看到）`);
         });
       }
       tail.appendChild(add);
@@ -1422,7 +1503,9 @@ async function runRepoSearch(q) {
   } catch (e) {
     // 用户主动取消不是错误：AbortError 不该被渲染成「搜索出错」。
     if (e && (e.name === "AbortError" || ctl.signal.aborted)) return;
-    if (my === repoState.req) el.innerHTML = `<div class="repo-head">搜索出错：${errText(e)}</div>`;
+    if (my === repoState.req) {
+      el.innerHTML = `<div class="repo-head">搜索出错：${esc(errText(e))}。下一步：重试一次；仍然失败就关掉「也搜 npm / GitHub」，只搜 winget。</div>`;
+    }
   } finally {
     clearInterval(tick);
   }
@@ -1460,7 +1543,7 @@ function renderVerify(v) {
   } else {
     div.innerHTML =
       `复核：${v.confirmed} 项确认已安装，<span class="bad">${v.suspicious.length} 项报告成功但当前查不到</span>` +
-      v.suspicious.map((id) => `<br>· ${id}`).join("") +
+      v.suspicious.map((id) => `<br>· ${esc(displayNameOf(id))}`).join("") +
       `<br>可能需要重启，或装在了清单识别不到的位置。用 sis status 可复查。`;
   }
   host.appendChild(div);
@@ -1473,9 +1556,9 @@ function errText(e) {
   if (/failed to fetch|networkerror|load failed|network request failed/i.test(s)) {
     return "无法连接到本机服务（后端可能已退出）";
   }
-  if (/timeout|timed out/i.test(s)) return "响应超时，请重试";
+  if (/timeout|timed out/i.test(s)) return "响应超时（服务端迟迟没有返回）";
   if (/abort/i.test(s)) return "请求已取消";
   console.error(e);
-  return "请求失败，详情见 `sis logs`";
+  return "请求失败，后端没有返回结果（详情见 sis logs）";
 }
 applyModifierLabel();

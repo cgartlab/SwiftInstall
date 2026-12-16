@@ -5,26 +5,48 @@
   if (window.__cmdkInit) return;
   window.__cmdkInit = true;
 
+  // 命令面板是键盘高频动作（Ctrl+K / Esc）：打开与关闭都不做进入动画，
+  // 面板也不缩放——所以不需要 transform-origin。若将来加缩放，origin 要指向
+  // 触发它的那个按钮（index.html 的 Ctrl K 钮），不是屏幕中心。
+  // 这里注入的样式与 styles.css 里的 .cmdk 块是同一套取值（index.html 用那份）。
   var css = `
-  .cmdk{position:fixed;inset:0;z-index:2000;display:grid;place-items:start center;padding-top:14vh;
+  .cmdk{position:fixed;inset:0;z-index:var(--z-cmdk,200);display:grid;place-items:start center;padding-top:16vh;
     background:color-mix(in srgb,#0b0b0a 42%,transparent);backdrop-filter:blur(6px)}
   .cmdk[hidden]{display:none}
   .cmdk-box{width:min(560px,92vw);background:var(--card,var(--panel,#FBF8F1));
-    border:1px solid var(--line,#DDD6C7);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 24px 70px rgba(0,0,0,.35);overflow:hidden}
+    border:1px solid var(--line,#DDD6C7);border-radius:var(--r-pop,14px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 24px 70px rgba(0,0,0,.35);overflow:hidden}
+  .cmdk-box:focus-within{border-color:var(--moss,#2F5D46)}
   .cmdk-input{width:100%;border:0;border-bottom:1px solid var(--line,#DDD6C7);background:transparent;
-    color:var(--ink,#1C1B17);font-size:15px;padding:15px 18px;outline:0;
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-  .cmdk-list{list-style:none;max-height:46vh;overflow-y:auto;padding:6px}
-  .cmdk-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;
-    border-radius:9px;cursor:pointer;color:var(--ink,#1C1B17)}
-  .cmdk-item.on{background:var(--green-soft,#E7EEE8)}
-  .cmdk-item .ct{font-size:13.5px;font-weight:600}
-  .cmdk-item .cd{font-size:12px;color:var(--muted,#6E6B60);margin-top:1px}
-  .cmdk-item .ck{font-size:11px;color:var(--faint,#9A9384)}
+    color:var(--ink,#1C1B17);font-size:15px;padding:16px;outline:0;
+    font-family:var(--sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif)}
+  .cmdk-list{list-style:none;max-height:46vh;overflow-y:auto;padding:8px}
+  .cmdk-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 12px;
+    border-radius:var(--r-sm,8px);cursor:pointer;color:var(--ink,#1C1B17);
+    transition:transform var(--dur-press,140ms) var(--ease-out,cubic-bezier(.23,1,.32,1))}
+  .cmdk-item:active{transform:scale(.97)}
+  .cmdk-item.on{background:var(--moss-soft,#E7EEE8)}
+  @media (hover: hover) and (pointer: fine){
+    .cmdk-item:hover{background:color-mix(in srgb,var(--moss-soft,#E7EEE8) 60%,transparent)}
+  }
+  /* 文字块要能截断：命令名与说明都是不定长文本，长条目不许把右侧的 ↵ 挤走 */
+  .cmdk-item > div{min-width:0}
+  .cmdk-item .ct{font-size:13.5px;font-weight:600;line-height:1.35;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmdk-item .cd{font-size:12px;color:var(--muted,#6E6B60);margin-top:1px;line-height:1.35;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmdk-item .ck{font-size:11px;color:var(--faint,#9A9384);flex:none}
   .cmdk-empty{padding:16px 12px;color:var(--faint,#9A9384);font-size:13px}
-  .cmdk-grp{list-style:none;font-size:11px;letter-spacing:.04em;color:var(--faint,#9A9384);padding:9px 12px 3px}
+  .cmdk-grp{list-style:none;font-size:11px;letter-spacing:.04em;color:var(--faint,#9A9384);padding:8px 12px 4px}
+  /* 键盘导航靠 .on 表达当前位置，焦点始终在输入框里；给列表项留一条焦点环，
+     将来若加 tabindex 就自动生效。 */
+  .cmdk-item:focus-visible{outline:2px solid var(--moss,#2F5D46);outline-offset:-2px}
+  @media (prefers-reduced-motion: reduce){
+    .cmdk-item{transition-property:background-color,color}
+    .cmdk-item:active{transform:none}
+  }
   @media (prefers-reduced-transparency:reduce){.cmdk{background:rgba(11,11,10,.92);backdrop-filter:none}}
-  .cmdk-foot{font-size:11px;color:var(--faint,#9A9384);padding:9px 16px;
+  .cmdk-foot{font-size:11px;color:var(--faint,#9A9384);padding:8px 16px;
     border-top:1px solid var(--line,#DDD6C7);text-align:right}
   `;
   var style = document.createElement("style");
@@ -36,14 +58,14 @@
   ov.hidden = true;
   ov.innerHTML =
     '<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="命令面板">' +
-    '<input id="cmdkInput" class="cmdk-input" type="text" placeholder="搜索命令…（体检 / 清单 / 逐条决策 / 返回）" autocomplete="off" spellcheck="false">' +
+    '<input id="cmdkInput" class="cmdk-input" type="text" placeholder="搜索命令…（环境体检 / 精选清单 / 逐条决策）" autocomplete="off" spellcheck="false">' +
     '<ul id="cmdkList" class="cmdk-list"></ul>' +
     '<div class="cmdk-foot">↑↓ 选择 · ↵ 执行 · Esc 关闭</div></div>';
   document.body.appendChild(ov);
 
   var CMDS = [
     { t: "环境体检", d: "扫描已装软件，看该装 / 该换什么", run: function () { location.href = "/audit"; } },
-    { t: "软件清单", d: "浏览精选免费 / 开源清单", run: function () { location.href = "/toollists"; } },
+    { t: "精选清单", d: "按主题浏览免费 / 开源软件", run: function () { location.href = "/toollists"; } },
     { t: "逐条决策这些平替", d: "用平替滑卡逐条决定（当前平台默认清单）", run: function () { location.href = "/swap"; } },
     { t: "软件库", d: "搜索 winget / npm / GitHub 并直接安装", run: function () { location.href = "/store"; } },
     { t: "系统自检", d: "看包管理器 / 清单新鲜度 / AI 配置", run: function () { location.href = "/health"; } },

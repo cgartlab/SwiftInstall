@@ -9,47 +9,60 @@
 <style>
   :root{--paper:#F4EFE6;--card:#FBF8F1;--ink:#1C1B17;--muted:#6E6B60;--faint:#9A9384;--line:#DDD6C7;
     --green:#2F5D46;--green-soft:#E7EEE8;--amber:#A9762A;--amber-soft:#F4EAD8;
+    --on-accent:#FFFFFF;--err:#9A3D30;--on-moss:#2C4D3C;
+    --ease-out:cubic-bezier(.23,1,.32,1);
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
     --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
   @media (prefers-color-scheme:dark){:root{--paper:#16140F;--card:#1D1A13;--ink:#ECE7DC;--muted:#A39B89;
-    --faint:#6F6858;--line:#2E2A20;--green:#8FB89B;--green-soft:#1E2A22;--amber:#D6A45E;--amber-soft:#3A2C18}}
+    --faint:#6F6858;--line:#2E2A20;--green:#8FB89B;--green-soft:#1E2A22;--amber:#D6A45E;--amber-soft:#3A2C18;
+    --err:#D97757;--on-moss:#ECE7DC}}
   *{box-sizing:border-box;margin:0;padding:0}
   /* styles.css 里 html,body{height:100%} 会把 body 压成一屏高，本页按内容自然增长。 */
   html{height:auto}
-  body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;height:auto;padding:22px}
-  .top{max-width:640px;margin:0 auto;display:flex;justify-content:space-between;font-size:13px}
-  .top a{color:var(--muted);text-decoration:none}.top a:hover{color:var(--ink)}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;height:auto;padding:24px}
   .wrap{max-width:640px;margin:0 auto}
-  .head{margin:20px 0}
+  .head{margin:20px 0 24px}
   .kicker{font-size:12px;letter-spacing:.06em;color:var(--green);margin-bottom:8px}
   h1{font-family:var(--serif);font-size:28px;font-weight:600;letter-spacing:-.4px}
-  .sub{font-size:13px;color:var(--muted);margin-top:8px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:8px}
-  .row{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .sub{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.65}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:8px}
+  /* 图标列 24、文字列 minmax(0,1fr)、值列 auto：三列同一基线，长错误信息只在自己的列里换行。 */
+  .row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px 20px;
+    border-bottom:1px solid var(--line)}
   .row:last-child{border-bottom:none}
-  .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--on-accent)}
+  .row > div{min-width:0}
+  .ic{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;
+    color:var(--on-accent)}
   .ic.ok{background:var(--green)}.ic.no{background:var(--amber)}.ic.na{background:var(--faint)}
   /* 「未配置 / 不适用」用空心圈，而不是给它一个绿色的勾——绿勾会和相邻文字说的
      「未配置」直接自相矛盾。 */
-  .ic.hollow{background:transparent;border:1.5px solid var(--faint);color:transparent}
-  .lbl{font-size:13.5px;font-weight:600}
-  .det{font-size:12px;color:var(--muted);margin-top:2px}
-  .val{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
-  .foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
-  .foot-actions{display:flex;gap:8px;flex:none}
-  .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;
-    padding:8px 15px;border-radius:9px;cursor:pointer;font-family:inherit}
-  .btn:hover{border-color:var(--green);color:var(--green)}
-  .hint{font-size:12px;color:var(--faint)}
+  .ic.hollow{background:transparent;border:2px solid var(--faint);color:transparent}
+  .lbl{font-size:13.5px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .det{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.55;overflow-wrap:anywhere}
+  .val{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .foot{padding:16px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .foot-actions{display:flex;gap:12px;flex:none;align-items:center}
+  /* 同一行两个按钮同高：高度写死，不靠 padding + 行高凑。 */
+  .btn{height:32px;display:inline-flex;align-items:center;justify-content:center;min-width:96px;padding:0 16px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:600;
+    border-radius:8px;cursor:pointer;font-family:inherit;
+    transition:border-color .14s var(--ease-out),background-color .14s var(--ease-out),color .14s var(--ease-out),transform .12s var(--ease-out)}
+  /* 文案会变（复制诊断 JSON / 已复制 / 复制失败）：固定宽度，避免按钮和它左边那句话来回抖。 */
+  #copyBtn{min-width:132px}
+  .btn.primary{background:var(--green);border-color:var(--green);color:var(--on-accent)}
+  .btn:active{transform:scale(.97)}
+  @media (hover:hover) and (pointer:fine){
+    .btn:hover{border-color:var(--green);color:var(--green)}
+    .btn.primary:hover{color:var(--on-accent);filter:brightness(1.06)}
+  }
+  .hint{font-size:12px;color:var(--faint);min-width:0;line-height:1.55}
   .err{color:var(--err)}
-  .card .row{opacity:0}
-  .card.enter .row{animation:rowin .3s cubic-bezier(0.23,1,0.32,1) both}
+  .card.enter .row{animation:rowin .24s var(--ease-out) both}
   @keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){.card .row{opacity:1}.card.enter .row{animation:none!important}}
-
-  :root{--on-accent:#FFFFFF;--red:#A24B3B;--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c}
-  @media (prefers-color-scheme:dark){:root{--red:#D97757;--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
-
+  @media (prefers-reduced-motion:reduce){
+    .card.enter .row{animation:none;opacity:1}
+    .btn{transition:none}
+  }
   :focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
   :focus:not(:focus-visible){outline:none}
 </style>
@@ -59,13 +72,13 @@
     <div class="head">
       <div class="kicker">系统自检</div>
       <h1>环境是否健康，一眼看清</h1>
-      <p class="sub">包管理器 / 已装扫描 / 软件清单新鲜度 / AI 配置。只读检查，不改动任何东西。</p>
+      <p class="sub">包管理器、已装扫描、精选清单新鲜度、AI 配置。只读检查，不改动任何东西。</p>
     </div>
     <div class="card" id="rows"><div class="row"><div class="ic na">…</div><div class="lbl">正在检查…</div><div class="val"></div></div></div>
     <div class="foot"><span class="hint" id="hint"></span>
       <span class="foot-actions">
-        <button class="btn" id="reBtn">重新检测</button>
-        <button class="btn" id="copyBtn">复制诊断 JSON</button>
+        <button class="btn" id="copyBtn" type="button" title="把这次自检的原始结果复制成 JSON，便于贴到反馈里">复制诊断 JSON</button>
+        <button class="btn primary" id="reBtn" type="button">重新检测</button>
       </span>
     </div>
   </div>
@@ -78,6 +91,7 @@ function row(ok,label,det,val,opt){
   const mark = opt.mark !== undefined ? opt.mark : (ok===true?"✓":ok===false?"!":"·");
   return `<div class="row"><div class="ic ${cls}">${mark}</div><div><div class="lbl">${label}</div>${det?`<div class="det">${det}</div>`:""}</div><div class="val">${val||""}</div></div>`;
 }
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function load(){
   try{
     const r=await fetch("/api/health"); const j=await r.json(); RAW=j;
@@ -86,19 +100,28 @@ async function load(){
     h+=row(true,"平台", "", (j.goos||"")+"/"+(j.goarch||""));
     h+=row(pm.ok===true,"包管理器 "+((pm.name)||""), pm.ok===false?(pm.error||""):"", pm.ok?"可用":"不可用");
     h+=row(ins.ok===true,"已装扫描", ins.ok===false?(ins.error||""):"", ins.ok?("识别 "+ins.count+" 个"):"失败");
-    h+=row((tt.stale||0)===0,"软件清单", (tt.lists||0)+" 份 · "+(tt.items||0)+" 项", tn(tt));
+    h+=row((tt.stale||0)===0,"精选清单", (tt.lists||0)+" 份 · "+(tt.items||0)+" 项", tn(tt));
     // AI / LLM 是可选配置：没配就是没配，不能恒亮绿勾（绿勾 +「○ 未配置」自相矛盾）。
     const llmOk = llm.configured === true;
-    h+=row(llmOk,"AI / LLM", llmOk?((llm.model||"已配置")):"未配置（可选）", llmOk?"已配置":"○",
+    h+=row(llmOk,"AI / LLM", llmOk?((llm.model||"已配置")):"未配置（可选，只影响「用 AI 查软件」）", llmOk?"已配置":"○",
       llmOk?null:{cls:"hollow",mark:""});
     $("#rows").innerHTML=h;
     { const c=$("#rows"); c.classList.remove("enter"); void c.offsetWidth;
-      Array.prototype.forEach.call(c.querySelectorAll(".row"),(r,i)=>{ r.style.animationDelay=(i*45)+"ms"; });
+      Array.prototype.forEach.call(c.querySelectorAll(".row"),(r,i)=>{ r.style.animationDelay=(i*48)+"ms"; });
       c.classList.add("enter"); }
     $("#hint").textContent="检查于 "+new Date().toLocaleString("zh-CN");
     // 重新检测后，复制按钮回到初始文案（否则会一直停在「已复制 ✓」）。
     $("#copyBtn").textContent="复制诊断 JSON";
-  }catch(e){ $("#rows").innerHTML=row(false,"自检失败", e.message, ""); }
+  }catch(e){
+    // 错误态按三段写：发生了什么 / 为什么 / 怎么办，而不是只甩一行异常。
+    $("#rows").innerHTML =
+      '<div class="row"><div class="ic no">!</div><div class="errbox">' +
+        '<div class="lbl">自检没跑完</div>' +
+        '<div class="det err">发生了什么：读取 /api/health 失败（' + esc(e.message) + '）。</div>' +
+        '<div class="det">为什么：本地服务可能刚启动还没就绪，或者被防火墙拦住了。</div>' +
+        '<div class="det">怎么办：刷新页面重试；仍然失败就确认 sis 窗口还开着，再看运行日志。</div>' +
+      '</div><div class="val"></div></div>';
+  }
 }
 function tn(tt){ return "新鲜 "+(tt.fresh||0)+" · 需复核 "+(tt.stale||0); }
 $("#copyBtn").onclick=async()=>{
@@ -109,7 +132,7 @@ $("#copyBtn").onclick=async()=>{
     $("#copyBtn").textContent="已复制 ✓";
   }catch(e){
     $("#copyBtn").textContent="复制失败";
-    $("#hint").textContent="浏览器拒绝了剪贴板写入，可以直接选中下面的诊断信息手动复制";
+    $("#hint").textContent="浏览器拒绝了剪贴板写入。请手动选中页面文字复制，或换用新版 Edge / Chrome。";
     setTimeout(()=>{ $("#copyBtn").textContent="复制诊断 JSON"; }, 2500);
   }
 };
@@ -117,7 +140,7 @@ $("#reBtn").onclick=()=>{ $("#hint").textContent="正在重新检测…"; load()
 load();
 </script>
   <script src="/keys.js"></script>
-<script src="cmdk.js"></script>
+<script src="/cmdk.js"></script>
   <script src="/scroll.js" defer></script>
   <script src="/nav.js"></script>
 </body>
