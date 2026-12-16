@@ -550,7 +550,10 @@
     const q = String(term || "").trim().toLowerCase();
     const rank = (h) => {
       const name = String(h.name || "").toLowerCase();
-      const id = String(h.id || "").toLowerCase();
+      // SearchHit 没有独立的 id 字段：name 放的就是可安装的包 ID（brew 的 formula
+    // 名也一样）。这里以前读 h.id，永远是空串，于是「ID 以 .q 结尾」那条规则
+    // 从来没生效过——而它正是为了让搜 chrome 时 Google.Chrome 排到前面才写的。
+    const id = String(h.name || "").toLowerCase();
       if (!q) return 3;
       if (name === q || id === q) return 0;
       if (name.startsWith(q)) return 1;
