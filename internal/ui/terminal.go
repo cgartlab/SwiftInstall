@@ -11,6 +11,7 @@ import (
 
 	"github.com/cgartlab/SwiftInstall/internal/engine"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
+	"github.com/cgartlab/SwiftInstall/internal/pkgmeta"
 	"github.com/mattn/go-runewidth"
 )
 
@@ -152,7 +153,7 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 	idxW := len(fmt.Sprint(p.Total()))
 	nameW := 4
 	for _, it := range p.Items {
-		if w := runewidth.StringWidth(it.Package.ID); w > nameW {
+		if w := runewidth.StringWidth(displayName(it.Package)); w > nameW {
 			nameW = w
 		}
 	}
@@ -173,7 +174,7 @@ func (t *TerminalRenderer) Plan(p *engine.Plan) {
 		case engine.ActionSkip, engine.ActionAbsent:
 			color = colorDim
 		}
-		name := it.Package.ID
+		name := displayName(it.Package)
 		if runewidth.StringWidth(name) > nameW {
 			name = runewidth.Truncate(name, nameW-1, "…")
 		}
@@ -199,7 +200,7 @@ func (t *TerminalRenderer) Progress(index int, total int, pkg manifest.Package, 
 
 	line := fmt.Sprintf("  %s%s%s %s%s%s  %s",
 		t.style(colorDim), pad(counter, 7), t.style(colorReset),
-		t.style(color), icon, t.style(colorReset), pkg.ID)
+		t.style(color), icon, t.style(colorReset), displayName(pkg))
 
 	if pkg.Category != "" {
 		line += t.style(colorDim) + "  " + pkg.Category + t.style(colorReset)
@@ -244,7 +245,7 @@ func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 				continue
 			}
 			t.printf("     %s↻%s %s  %s\n", t.style(colorCyan), t.style(colorReset),
-				r.Package.ID, t.style(colorDim)+firstLineOf(r.Error)+t.style(colorReset))
+				nameWithID(r.Package), t.style(colorDim)+firstLineOf(r.Error)+t.style(colorReset))
 		}
 		t.printf("   %s重启电脑后即完成，不需要重装。%s\n", t.style(colorDim), t.style(colorReset))
 	}
@@ -260,7 +261,7 @@ func (t *TerminalRenderer) Summary(summary *engine.Summary) {
 				errMsg = runewidth.Truncate(errMsg, 77, "…")
 			}
 			t.printf("     %s✗%s %s — %s\n",
-				t.style(colorRed), t.style(colorReset), r.Package.ID, errMsg)
+				t.style(colorRed), t.style(colorReset), nameWithID(r.Package), errMsg)
 		}
 		t.printf("\n   %s用 `sis logs` 查看完整日志。%s\n", t.style(colorDim), t.style(colorReset))
 	}
@@ -333,4 +334,32 @@ func formatDuration(d time.Duration) string {
 	mins := int(secs) / 60
 	remainSecs := int(secs) % 60
 	return fmt.Sprintf("%d 分 %d 秒", mins, remainSecs)
+}
+
+// displayName 决定渲染什么名字：清单里用户写的 name 优先，其次内置中文表
+// （pkgmeta），最后退回包 ID。
+//
+// 与 CLI 的 displayName 是同一套优先级。以前这里直接打 ID：进度行里是
+// 9pktq5699m62、Gyan.FFmpeg，而窗口里显示的是「iCloud」「FFmpeg」——
+// 同一个清单在三个地方三种样子。
+func displayName(pkg manifest.Package) string {
+	if n := strings.TrimSpace(pkg.Name); n != "" {
+		return n
+	}
+	if n := pkgmeta.Display(pkg.ID); n != "" {
+		return n
+	}
+	return pkg.ID
+}
+
+// nameWithID 给「失败 / 需重启」这类需要排查的条目用：名字在前，ID 跟在括号里。
+//
+// 进度行只显示名字（那时用户只是在看进度）；但出错时要能拿 ID 去手动重试，
+// 所以把 ID 留在同一行。
+func nameWithID(pkg manifest.Package) string {
+	n := displayName(pkg)
+	if n == pkg.ID || n == "" {
+		return pkg.ID
+	}
+	return n + " (" + pkg.ID + ")"
 }
