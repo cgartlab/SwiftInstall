@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
@@ -84,6 +85,16 @@ type Engine struct {
 	backends   map[string]backend.Backend // optional per-source backends (npm, github)
 	opts       Options
 	onProgress ProgressFunc
+
+	// installedSets 缓存每个后端「一次性取回来的已装清单」，installedTried 记录
+	// 哪些后端已经试过（失败也记，避免每个包都重试一次整表扫描）。
+	//
+	// 为什么要有：plan 走批量判定、run 走逐包判定，两套材料在别名上会得出相反
+	// 结论（winget 的 `list` 能认出 Microsoft.Office，`list --id` 认不出）。
+	// 结果就是弹层写着「另有 N 项未安装，将跳过」，确认后它们又被装了一遍。
+	installedMu    sync.Mutex
+	installedSets  map[string]map[string]bool
+	installedTried map[string]bool
 }
 
 // New creates an Engine with the given default backend and options.
@@ -98,6 +109,44 @@ func New(be backend.Backend, opts Options) *Engine {
 // SetBackends registers non-default backends keyed by source ("npm", "github").
 func (e *Engine) SetBackends(bs map[string]backend.Backend) {
 	e.backends = bs
+}
+
+// isInstalledFor 判定某个包是否已安装，优先用后端的批量结果。
+//
+// 与 plan 的 installedLookup 用同一套材料（见 installedSets 的注释）。
+// 批量结果拿不到时退回逐包探测，行为与以前一致。
+func (e *Engine) isInstalledFor(ctx context.Context, be backend.Backend, id string) (bool, error) {
+	if set := e.installedSetFor(ctx, be); set != nil {
+		return backend.IsInstalledIn(set, id), nil
+	}
+	return be.IsInstalled(ctx, id)
+}
+
+// installedSetFor 取（并缓存）某个后端的已装清单；不支持或失败时返回 nil。
+func (e *Engine) installedSetFor(ctx context.Context, be backend.Backend) map[string]bool {
+	provider, ok := be.(backend.InstalledSetProvider)
+	if !ok {
+		return nil
+	}
+	name := be.Name()
+	e.installedMu.Lock()
+	defer e.installedMu.Unlock()
+	if e.installedTried[name] {
+		return e.installedSets[name]
+	}
+	if e.installedTried == nil {
+		e.installedTried = map[string]bool{}
+		e.installedSets = map[string]map[string]bool{}
+	}
+	e.installedTried[name] = true
+	set, err := provider.InstalledSet(ctx)
+	if err != nil {
+		logger.Warn("已装清单获取失败，将逐项检查", "backend", name, "error", err)
+		return nil
+	}
+	e.installedSets[name] = set
+	logger.Debug("已装清单已获取", "backend", name, "count", len(set))
+	return set
 }
 
 // backendFor returns the backend for a package's source, falling back to the
@@ -250,7 +299,7 @@ func (e *Engine) installOne(ctx context.Context, pkg manifest.Package) Result {
 
 	// Skip if already installed
 	if e.opts.SkipExisting && !e.opts.DryRun {
-		installed, err := be.IsInstalled(ctx, pkg.ID)
+		installed, err := e.isInstalledFor(ctx, be, pkg.ID)
 		if err == nil && installed {
 			logger.Debug("已安装，跳过", "id", pkg.ID)
 			return Result{
@@ -331,7 +380,7 @@ func (e *Engine) uninstallOne(ctx context.Context, pkg manifest.Package) Result 
 	}
 
 	// Check if installed first — skip if not present
-	installed, err := be.IsInstalled(ctx, pkg.ID)
+	installed, err := e.isInstalledFor(ctx, be, pkg.ID)
 	if err == nil && !installed {
 		return Result{
 			Package:  pkg,
