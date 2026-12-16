@@ -128,6 +128,8 @@ function makeIcon(p) {
   const img = document.createElement("img");
   img.alt = "";
   img.loading = "lazy";
+  // 与 store 页保持一致：异步解码，避免 53 行同时解码时卡住主线程。
+  img.decoding = "async";
   img.addEventListener("error", () => {
     img.remove();
     fallback();
