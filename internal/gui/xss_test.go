@@ -48,6 +48,16 @@ func TestDetailPanelEscapesServerValues(t *testing.T) {
 	}
 }
 
+// 体检页的每一行都可能显示后端错误原文（winget / brew 的 stderr）。
+func TestHealthRowEscapesFields(t *testing.T) {
+	src := readAssetForTest(t, "health.html")
+	for _, want := range []string{"${esc(label)}", "${esc(det)}", "${esc(val||", "${esc(cls)}", "${esc(mark)}"} {
+		if !strings.Contains(src, want) {
+			t.Errorf("health.html 的 row() 没有转义 %s", want)
+		}
+	}
+}
+
 // 链接 URL 光转义字符不够：esc() 不管协议，导入清单里写
 // href="javascript:..." 没有任何字符需要转义，点一下就执行。
 // 所以凡是把外部 URL 拼进 href 的地方，都要先过 safeHref。

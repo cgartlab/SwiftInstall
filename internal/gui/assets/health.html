@@ -86,7 +86,9 @@ function row(ok,label,det,val,opt){
   opt = opt || {};
   const cls = opt.cls || (ok===true?"ok":ok===false?"no":"na");
   const mark = opt.mark !== undefined ? opt.mark : (ok===true?"✓":ok===false?"!":"·");
-  return `<div class="row"><div class="ic ${cls}">${mark}</div><div><div class="lbl">${label}</div>${det?`<div class="det">${det}</div>`:""}</div><div class="val">${val||""}</div></div>`;
+  // 这些字段里可能有后端错误原文（winget / brew 的 stderr），一律转义：
+  // 拼进 innerHTML 之前不转义，等于让错误信息决定页面执行什么。
+  return `<div class="row"><div class="ic ${esc(cls)}">${esc(mark)}</div><div><div class="lbl">${esc(label)}</div>${det?`<div class="det">${esc(det)}</div>`:""}</div><div class="val">${esc(val||"")}</div></div>`;
 }
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function load(){
