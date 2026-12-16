@@ -459,12 +459,14 @@ func (h *HomebrewBackend) Uninstall(ctx context.Context, id string) (*Output, er
 // configured.
 func (h *HomebrewBackend) env(proxy string) []string {
 	env := os.Environ()
-	env = append(env,
+	// 这四条也必须走 mergeEnv：CI 的 ubuntu runner 上本来就装着 Homebrew，
+	// 环境里已经有 HOMEBREW_NO_AUTO_UPDATE，直接 append 会变成两条同名变量。
+	env = mergeEnv(env, []string{
 		"HOMEBREW_NO_AUTO_UPDATE=1",
 		"HOMEBREW_NO_ENV_HINTS=1",
 		"HOMEBREW_NO_INSTALL_CLEANUP=1",
 		"HOMEBREW_NO_ANALYTICS=1",
-	)
+	}, envKeysCaseInsensitive())
 	// 让 `sis mirror` 配的镜像对 sis 自己调起的 brew 也生效：从 Finder /
 	// 桌面图标启动时 shell rc 不会被 source，只有 mirror.env 还在。
 	env = mergeEnv(env, mirror.EnvVars(), envKeysCaseInsensitive())
