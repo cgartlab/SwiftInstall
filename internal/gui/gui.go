@@ -683,6 +683,24 @@ func (s *server) handleToollistExport(w http.ResponseWriter, r *http.Request) {
 // aiDescription returns a cached or freshly-generated description for a
 // package whose source has none (e.g. fonts). It only runs when the user has
 // configured an LLM; otherwise it returns false and the empty desc stays.
+// aiPrompt 构造「让模型描述一个包」的提示词。
+//
+// 两条纪律：
+//  1. 只有 formula / cask 才能说是 Homebrew 的。kind 默认是 "app"，
+//     以前无脑拼出「（Homebrew app）」，模型于是回答「这是 Homebrew 软件包」——
+//     而 Windows 上后端根本是 winget，这是在骗用户。
+//  2. 明说「不确定就说不知道」。这个函数只在没有内置资料时才被调用，也就是
+//     我们本来就不认识这个包；不拦一句，模型会编一个听起来很真的介绍。
+func aiPrompt(name, kind string) string {
+	p := fmt.Sprintf("用一句简体中文（不超过 30 字）介绍软件包 %q", name)
+	switch kind {
+	case "formula", "cask":
+		p += fmt.Sprintf("（Homebrew %s）", kind)
+	}
+	p += "。如果不确定这款软件是什么，只输出「暂无资料」。只输出介绍内容，不要引号或多余说明。"
+	return p
+}
+
 func aiDescription(ctx context.Context, name, kind string) (string, bool) {
 	if desc, ok := readAICache(name); ok {
 		return desc, true
@@ -692,13 +710,12 @@ func aiDescription(ctx context.Context, name, kind string) (string, bool) {
 		return "", false
 	}
 	cl := llm.NewClient(cfg)
-	prompt := fmt.Sprintf("用一句简体中文（不超过 30 字）介绍软件包 %q", name)
-	if kind != "" {
-		prompt += fmt.Sprintf("（Homebrew %s）", kind)
-	}
-	prompt += "。只输出介绍内容，不要引号或多余说明。"
-	out, err := cl.Complete(ctx, prompt)
+	out, err := cl.Complete(ctx, aiPrompt(name, kind))
 	if err != nil || out == "" {
+		return "", false
+	}
+	// 模型按要求承认「不确定」时不要把它当成介绍，交给调用方的兜底文案。
+	if strings.Contains(out, "暂无资料") {
 		return "", false
 	}
 	_ = writeAICache(name, out)
@@ -714,6 +731,9 @@ func aiCacheDir() string {
 	_ = os.MkdirAll(dir, 0o755)
 	return dir
 }
+
+// aiCacheVersion 见 aiCachePath 的注释：改提示词就换一个值，让旧缓存失效。
+const aiCacheVersion = "v2"
 
 func readAICache(name string) (string, bool) {
 	data, err := os.ReadFile(aiCachePath(name))
@@ -734,7 +754,10 @@ func writeAICache(name, desc string) error {
 // 桌面上的任意 .txt。用哈希当文件名，既挡住穿越，也不会被包 ID 里的怪字符搞坏。
 // 代价是旧缓存读不到了——那只是 AI 描述，重新生成一次即可。
 func aiCachePath(name string) string {
-	sum := sha1.Sum([]byte(strings.ToLower(strings.TrimSpace(name))))
+	// 版本前缀：提示词改过一次（以前会让模型误以为包来自 Homebrew，
+	// 并且没告诉它「不确定就说不知道」，缓存里可能躺着编出来的介绍）。
+	// 改前缀等于让旧缓存全部失效，重新生成一遍。
+	sum := sha1.Sum([]byte(aiCacheVersion + "|" + strings.ToLower(strings.TrimSpace(name))))
 	return filepath.Join(aiCacheDir(), fmt.Sprintf("%x", sum)+".txt")
 }
 
