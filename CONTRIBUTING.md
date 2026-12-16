@@ -32,4 +32,6 @@ Conventional Commits：`feat` / `fix` / `docs` / `style` / `refactor` / `perf` /
 
 ## 安全问题
 
-不要在公开 issue 报告漏洞。
+不要在公开 issue 报告漏洞。请走 [SECURITY.md](SECURITY.md) 里写的私有渠道
+（GitHub Security Advisories），那里也写清了这个程序的信任边界——
+包括「发布产物目前没有代码签名」这件事。
