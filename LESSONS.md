@@ -71,6 +71,8 @@
 
 - 失误：取消安装时只 `Process.Kill()` 直接子进程，而 winget 会拉起 msiexec——用户点了取消，安装器还在后台跑；实测（Windows）取消后孙子进程仍活着 → 规则：取消一律按进程树杀（Windows `taskkill /T /F`，类 Unix 进程组 `kill(-pid)`，见 `execx.killProcessTree`）。`taskkill` 自己也是控制台程序，必须过 `hideWindow`，否则取消瞬间闪黑框。
 
+- 失误：浏览器交互测试在同一个页面上重复运行时结果会翻转——列表行的「展开」是持久状态，第二次按 Enter 反而把它收起来了（实测 3 次红 1 次）→ 规则：`test/browser/ui-check.mjs` 每条用例开始前把页面恢复到已知状态（收起已展开的行、关掉残留弹层），断言必须可重复执行；不要用「等一下再读」掩盖状态残留。
+
 ## 编辑手法（Agent 自查）
 
 - 失误：用 Node 脚本对 Go 源码做多行字符串替换，String.replace 静默不匹配、正则跨函数吞掉相邻声明，结果 icons.go 里 installedIcon 被拼成一整行重复片段、exesIn 被整段删掉，go build 才发现 → 规则：改 Go/HTML 源码优先用 edit 工具的精确字面量替换；必须用脚本时，先 assert(内容包含锚点)、改完立刻 gofmt + go build，并在替换前把「起止边界」用行号定位整段重写，不要用跨函数的正则。

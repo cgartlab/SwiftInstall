@@ -404,15 +404,29 @@ function renderRow(p) {
   chev.className = "chev";
   chev.textContent = "›";
   nameRow.appendChild(chev);
-  main.appendChild(nameRow);
-  if (p.purpose) {
-    const whyEl = document.createElement("span");
-    whyEl.className = "pkg-purpose";
-    whyEl.textContent = p.purpose;
-    main.appendChild(whyEl);
-  }
+    main.appendChild(nameRow);
+    if (p.purpose) {
+      const whyEl = document.createElement("span");
+      whyEl.className = "pkg-purpose";
+      whyEl.textContent = p.purpose;
+      main.appendChild(whyEl);
+    }
 
-  const kind = document.createElement("span");
+    // 键盘可达：这一行以前只是个 div，读屏器不知道它能展开，Tab 也到不了——
+    // 只有鼠标用户能看详情。用 role=button + tabindex=0，而不是真的 <button>：
+    // 行里还套着复选框，按钮里嵌交互元素是非法 ARIA。
+    // （div 上的 role=button 不会原生触发 click，所以 Enter/Space 要自己接。）
+    main.tabIndex = 0;
+    main.setAttribute("role", "button");
+    main.setAttribute("aria-expanded", "false");
+    main.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleDetail(wrap, row, p);
+      }
+    });
+
+    const kind = document.createElement("span");
   // For non-brew sources, show the source (npm/github) instead of the
   // Homebrew channel; brew packages show formula/cask as before.
   if (p.source === "npm" || p.source === "github") {
@@ -444,9 +458,11 @@ function renderRow(p) {
   return wrap;
 }
 
-function toggleDetail(wrap, row, p) {
-  const open = wrap.classList.contains("open");
-  if (open) {
+  function toggleDetail(wrap, row, p) {
+    const open = wrap.classList.contains("open");
+    // aria-expanded 要跟着视觉状态走，否则读屏器一直说「已折叠」。
+    row.querySelector(".pkg-main")?.setAttribute("aria-expanded", open ? "false" : "true");
+    if (open) {
     wrap.classList.remove("open");
     wrap.querySelector(".detail")?.remove();
     return;

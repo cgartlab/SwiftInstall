@@ -180,6 +180,52 @@ function check(name, ok, detail) {
     JSON.stringify(withSelection && withSelection.items)
   );
 
+  // 先关掉前面几条留下的确认弹层，保证这次测的是列表本身。
+  await evaluate(ws, `(() => {
+    const d = document.getElementById("confirm");
+    if (d && !d.hidden) {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    }
+    return true;
+  })()`);
+  // 这个页面在多次运行之间是持续的：上一轮留下的「已展开」会让 Enter 变成收起。
+  await evaluate(ws, `(() => {
+    document.querySelectorAll(".row-wrap.open").forEach((w) => {
+      w.classList.remove("open");
+      const d = w.querySelector(".detail");
+      if (d) d.remove();
+      const m = w.querySelector(".pkg-main");
+      if (m) m.setAttribute("aria-expanded", "false");
+    });
+    return true;
+  })()`);
+  // 列表行的详情开关以前只是个 div：读屏器不知道它能展开，Tab 也到不了，
+  // 只有鼠标用户能看详情。
+  const rowKey = await evaluate(ws, `(async () => {
+    const main = document.querySelector(".pkg-main");
+    if (!main) return { error: "没有列表行" };
+    main.focus();
+    const focused = document.activeElement === main;
+    main.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+      // 同步读：详情是 toggleDetail 里同步插入的，而列表会周期性重绘，
+      // 等一会儿再读会读到已经被重绘掉的空壳。
+      const wrap = main.closest(".row-wrap");
+      return {
+        role: main.getAttribute("role"),
+        tab: main.getAttribute("tabindex"),
+        focused,
+        open: wrap.classList.contains("open"),
+        expanded: main.getAttribute("aria-expanded"),
+        detail: !!wrap.querySelector(".detail"),
+      };
+  })()`);
+  check(
+    "列表行可用键盘打开详情",
+    rowKey.role === "button" && rowKey.tab === "0" && rowKey.focused && rowKey.open && rowKey.detail,
+    JSON.stringify(rowKey)
+  );
+  check("aria-expanded 跟着状态", rowKey.expanded === "true", JSON.stringify(rowKey));
+
   ws.close();
 
   let failed = 0;
