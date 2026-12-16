@@ -1015,6 +1015,7 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 
 	var mu sync.Mutex
 	var allHits []backend.SearchHit
+	var firstErr error
 	var wg sync.WaitGroup
 	mainName := s.opts.Backend.Name()
 	for _, c := range candidates {
@@ -1034,6 +1035,13 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 		searcher, ok := c.be.(backend.Searcher)
 		if !ok {
+			// 后端不支持搜索（Unsupported 就是这种）：记下来，
+			// 否则用户搜什么都是空的，看不出是「没有这个软件」还是「搜不了」。
+			mu.Lock()
+			if firstErr == nil {
+				firstErr = fmt.Errorf("当前平台的包管理器不支持搜索")
+			}
+			mu.Unlock()
 			continue
 		}
 		wg.Add(1)
@@ -1041,6 +1049,16 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 			defer wg.Done()
 			hits, err := sr.Search(r.Context(), q)
 			if err != nil || len(hits) == 0 {
+				// 搜索失败以前和「没有结果」完全一样：接口回 hits:[]，
+				// 界面说「没找到」。而真实原因可能是后端不可用（winget 没装、
+				// 网络不通）。记下第一条错误，下面放进 note 里说清楚。
+				if err != nil {
+					mu.Lock()
+					if firstErr == nil {
+						firstErr = err
+					}
+					mu.Unlock()
+				}
 				return
 			}
 			mu.Lock()
@@ -1088,6 +1106,15 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		"hits":       allHits,
 		"installed":  installed,
 		"inManifest": inManifest,
+	}
+	if len(allHits) == 0 && firstErr != nil {
+		// 空结果 + 有错误：不能说「没找到」，要说清楚是搜索没跑成。
+		// 直接用后端给的说法：它已经带了上下文（"搜索 winget 失败: …" /
+		// "当前平台的包管理器不支持搜索"），再套一层前缀只会重复。
+		payload["note"] = firstErr.Error()
+		// 失败的结果不进缓存：后端恢复后应当立刻能搜到。
+		writeJSON(w, http.StatusOK, payload)
+		return
 	}
 	searchCache.put(q+"|"+r.URL.Query().Get("sources"), payload)
 	writeJSON(w, http.StatusOK, payload)

@@ -591,10 +591,14 @@
       // 搜索时精选清单是隐藏的，只写「换个词」会让用户卡在原地——
       // 这里给一条明确的退路，而不是让文案指向一个看不见的区域。
       $("#resState").className = "st-state";
-      $("#resState").innerHTML =
-        '没有找到与 “' + esc(term) + '” 匹配的软件。<div class="hint">' +
-        "换个更短的词试试（例如 “7z” 而不是 “7zip 解压包”），或者用英文名。</div>" +
-        '<div class="acts"><button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>';
+      // 搜索没跑成 ≠ 没有这个软件。后端会带 note 说明原因，照它说。
+      $("#resState").innerHTML = S.note
+        ? esc(S.note) +
+          '<div class="hint">搜索功能暂时不可用，稍后重试；如果一直这样，去「系统自检」看看包管理器状态。</div>' +
+          '<div class="acts"><button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>'
+        : '没有找到与 “' + esc(term) + '” 匹配的软件。<div class="hint">' +
+          "换个更短的词试试（例如 “7z” 而不是 “7zip 解压包”），或者用英文名。</div>" +
+          '<div class="acts"><button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>';
       const back = $("#backToDiscover");
       if (back) {
         back.addEventListener("click", () => {
@@ -688,6 +692,9 @@
       clearInterval(elapsedTimer);
       if (my !== S.seq) return;
       S.hits = Array.isArray(j.hits) ? j.hits : [];
+      // 后端在「搜不了」时会带 note（例如 winget 不可用）。空结果 + note
+      // 与「真的没有这个软件」是两件事，界面要分开说。
+      S.note = typeof j.note === "string" ? j.note : "";
       S.installedSet = new Set();
       S.inManifestSet = new Set();
       for (const k in (j.installed || {})) if (j.installed[k]) S.installedSet.add(lower(k));
