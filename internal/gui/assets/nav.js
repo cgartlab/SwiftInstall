@@ -168,8 +168,8 @@
 
   const header = document.createElement("header");
   header.className = "appnav";
-  header.setAttribute("role", "navigation");
-  header.setAttribute("aria-label", "主导航");
+  // header 保持 banner 地标：给它加 role=navigation 会和里面那个 <nav> 撞成两个导航地标。
+  header.setAttribute("aria-label", "SwiftInstall");
 
   const brand = document.createElement("a");
   brand.className = "brand";
@@ -183,6 +183,7 @@
 
   const nav = document.createElement("nav");
   nav.className = "navseg";
+  nav.setAttribute("aria-label", "主导航");
   for (const it of items) {
     const a = document.createElement("a");
     a.href = it.href;
