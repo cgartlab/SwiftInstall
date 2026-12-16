@@ -246,12 +246,31 @@
   };
 
   // 保存反馈用 toast：原来的 #saved 在页面底部，用户改了顶部的设置根本看不到。
+  // api() 把「连不上本地服务」也变成一次普通失败。
+  //
+  // fetch 在服务已经退出时是 reject，不是 {ok:false}：不接住的话按钮会永久
+  // 停在禁用状态（finally 之前就抛了），页面看起来像死了。设置页每个写操作
+  // 都要走这里。
+  async function api(path, init) {
+    try {
+      const r = await fetch(path, init);
+      if (!r.ok) return { ok: false, error: "本地服务返回 " + r.status };
+      return await r.json();
+    } catch (err) {
+      return { ok: false, error: "没能连上本地服务（" + ((err && err.message) || "连接失败") + "）" };
+    }
+  }
   function flashSaved() {
     toast("已保存");
   }
 
   async function load() {
-    const r = await fetch("/api/settings").then((r) => r.json());
+    const r = await api("/api/settings");
+    if (!r || !r.settings) {
+      toast("读取设置失败：" + ((r && r.error) || "接口没有返回设置") +
+        "。下一步：刷新页面重试；如果窗口还在但没反应，关掉后重新打开。");
+      return;
+    }
     cfg = r.settings;
     cfg._paths = r.paths || {};
     cfg._version = r.version || "";
@@ -270,11 +289,11 @@
       autoCheckUpdate: cfg.autoCheckUpdate,
       confirmBeforeRun: cfg.confirmBeforeRun,
     };
-    const res = await fetch("/api/settings", {
+    const res = await api("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }).then((r) => r.json());
+    });
     // 错误三段：发生了什么 / 为什么 / 怎么办。设置没写进文件时，重启窗口就会丢。
     if (!res.ok) {
       toast("设置没保存：" + (res.error || "接口没给原因") +
@@ -582,7 +601,7 @@
     btn.disabled = true;
     btn.textContent = "检查中…";
     try {
-      const r = await fetch("/api/update-check").then((r) => r.json());
+      const r = await api("/api/update-check");
       if (r.error) {
         btn.textContent = "检查失败";
         toast("检查失败：" + r.error + "。可能是网络不通或 GitHub 访问不了；稍后再点一次即可。");
@@ -621,7 +640,7 @@
     btn.textContent = "下载中…";
     let done = false;
     try {
-      const r = await fetch("/api/update/apply", { method: "POST" }).then((r) => r.json());
+      const r = await api("/api/update/apply", { method: "POST" });
       if (!r.ok) {
         btn.textContent = "安装失败";
         toast("安装失败：" + (r.error || "接口没给原因") +
@@ -645,7 +664,7 @@
   $("#clearIcons").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
-    const r = await fetch("/api/settings/clear-icons", { method: "POST" }).then((r) => r.json());
+    const r = await api("/api/settings/clear-icons", { method: "POST" });
     btn.textContent = r.ok ? "已清空 " + r.removed + " 个" : "清空失败";
     if (r.ok) {
       // 版本号写进 localStorage（同源跨页面共享）：三个页面的图标 URL 都带它，
@@ -665,7 +684,7 @@
       danger: true,
     });
     if (!sure) return;
-    const r = await fetch("/api/settings/reset", { method: "POST" }).then((r) => r.json());
+    const r = await api("/api/settings/reset", { method: "POST" });
     if (!r.ok) {
       toast("恢复失败：" + (r.error || "接口没给原因") + "。设置文件可能不可写；检查后再试，或者手动删掉设置文件。");
       return;
