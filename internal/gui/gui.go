@@ -1282,12 +1282,19 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	// 同一时刻只允许一批。并发的第二个请求以前会静默排队——实测两个请求
+	// 一个 20 秒、一个 40 秒，第二个界面停在「进行中…」却没有任何反馈。
+	// 现在直接告诉它「有活在跑」，比让它干等强。必须在写 SSE 头之前判断，
+	// 否则只能把 409 塞进已经开头的流里。
+	if !s.mu.TryLock() {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "另一批安装/卸载正在进行，等它结束后再试"})
+		return
+	}
+	defer s.mu.Unlock()
+
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	sse(w, flusher, "start", map[string]any{"action": "upgrade", "total": len(ids)})
 
@@ -1375,12 +1382,19 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	// 同一时刻只允许一批。并发的第二个请求以前会静默排队——实测两个请求
+	// 一个 20 秒、一个 40 秒，第二个界面停在「进行中…」却没有任何反馈。
+	// 现在直接告诉它「有活在跑」，比让它干等强。必须在写 SSE 头之前判断，
+	// 否则只能把 409 塞进已经开头的流里。
+	if !s.mu.TryLock() {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "另一批安装/卸载正在进行，等它结束后再试"})
+		return
+	}
+	defer s.mu.Unlock()
+
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	eng := s.newEngine(action)
 	eng.OnProgress(func(index, total int, res engine.Result) {
