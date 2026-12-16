@@ -297,6 +297,66 @@ func parseBrewSearch(out string) []SearchHit {
 	return hits
 }
 
+// brewInfoJSON 是 `brew info --json=v2` 的返回结构，只取我们用到的字段。
+//
+// formulae 与 casks 是两条互斥的通道：同名包只会出现在其中一条里，
+// 判断顺序就是「先 formula 后 cask」。
+type brewInfoJSON struct {
+	Formulae []struct {
+		Name      string `json:"name"`
+		Desc      string `json:"desc"`
+		Homepage  string `json:"homepage"`
+		SourceURL struct {
+			Stable struct {
+				URL string `json:"url"`
+			} `json:"stable"`
+		} `json:"urls"`
+		Versions struct {
+			Stable string `json:"stable"`
+		} `json:"versions"`
+	} `json:"formulae"`
+	Casks []struct {
+		Token    string `json:"token"`
+		Desc     string `json:"desc"`
+		Homepage string `json:"homepage"`
+		URL      string `json:"url"`
+		Version  string `json:"version"`
+	} `json:"casks"`
+}
+
+// parseBrewInfo 把 `brew info --json=v2` 的输出解析成 PackageInfo，
+// 并返回更新历史要用的仓库名与公式目录（Formula / Casks）。
+//
+// 抽成纯函数是为了能在任何平台测：真实 brew 只在 macOS 上有。
+func parseBrewInfo(stdout, name string) (info *PackageInfo, repo, fileSubdir string, err error) {
+	var raw brewInfoJSON
+	if err := json.Unmarshal([]byte(stdout), &raw); err != nil {
+		return nil, "", "", fmt.Errorf("解析 brew info: %w", err)
+	}
+
+	info = &PackageInfo{Name: name}
+	switch {
+	case len(raw.Formulae) > 0:
+		f := raw.Formulae[0]
+		info.Kind = "formula"
+		info.Desc = f.Desc
+		info.Homepage = f.Homepage
+		info.Version = f.Versions.Stable
+		info.SourceURL = f.SourceURL.Stable.URL
+		return info, "Homebrew/homebrew-core", "Formula", nil
+	case len(raw.Casks) > 0:
+		c := raw.Casks[0]
+		info.Kind = "cask"
+		info.Desc = c.Desc
+		info.Homepage = c.Homepage
+		info.Version = c.Version
+		info.SourceURL = c.URL
+		return info, "Homebrew/homebrew-cask", "Casks", nil
+	default:
+		return nil, "", "", fmt.Errorf("未找到包 %s", name)
+	}
+}
+
 // Info returns detailed metadata for a package: description, version, homepage
 // from `brew info --json=v2`, plus recent update history fetched from the
 // Homebrew/homebrew-core (formula) or homebrew-cask (cask) GitHub history for
@@ -316,54 +376,9 @@ func (h *HomebrewBackend) Info(ctx context.Context, name string) (*PackageInfo, 
 		return nil, fmt.Errorf("获取 %s 的包信息失败: %w", name, err)
 	}
 
-	var raw struct {
-		Formulae []struct {
-			Name      string `json:"name"`
-			Desc      string `json:"desc"`
-			Homepage  string `json:"homepage"`
-			SourceURL struct {
-				Stable struct {
-					URL string `json:"url"`
-				} `json:"stable"`
-			} `json:"urls"`
-			Versions struct {
-				Stable string `json:"stable"`
-			} `json:"versions"`
-		} `json:"formulae"`
-		Casks []struct {
-			Token    string `json:"token"`
-			Desc     string `json:"desc"`
-			Homepage string `json:"homepage"`
-			URL      string `json:"url"`
-			Version  string `json:"version"`
-		} `json:"casks"`
-	}
-	if err := json.Unmarshal([]byte(out.Stdout), &raw); err != nil {
-		return nil, fmt.Errorf("解析 brew info: %w", err)
-	}
-
-	info := &PackageInfo{Name: name}
-	var repo, fileSubdir string
-	if len(raw.Formulae) > 0 {
-		f := raw.Formulae[0]
-		info.Kind = "formula"
-		info.Desc = f.Desc
-		info.Homepage = f.Homepage
-		info.Version = f.Versions.Stable
-		info.SourceURL = f.SourceURL.Stable.URL
-		repo = "Homebrew/homebrew-core"
-		fileSubdir = "Formula"
-	} else if len(raw.Casks) > 0 {
-		c := raw.Casks[0]
-		info.Kind = "cask"
-		info.Desc = c.Desc
-		info.Homepage = c.Homepage
-		info.Version = c.Version
-		info.SourceURL = c.URL
-		repo = "Homebrew/homebrew-cask"
-		fileSubdir = "Casks"
-	} else {
-		return nil, fmt.Errorf("未找到包 %s", name)
+	info, repo, fileSubdir, err := parseBrewInfo(out.Stdout, name)
+	if err != nil {
+		return nil, err
 	}
 
 	// Update history from GitHub: file lives at <fileSubdir>/<first-letter>/<name>.rb
