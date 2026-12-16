@@ -7,6 +7,7 @@ import (
 	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"os/exec"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -340,6 +341,32 @@ func parseWingetSearch(stdout string) []SearchHit {
 		hits = append(hits, SearchHit{Name: id, Source: "winget", Desc: name})
 	}
 	return hits
+}
+
+// ParseWingetList 导出给 internal/audit 用：同一个 `winget list` 只该有一份解析。
+//
+// 以前 audit 自己写了一份「按两个以上空格切列」的解析，没有表头/分隔线判断，
+// 也没有版本号与列溢出的处理，于是体检的「已安装程序」里混进了 9.0.30729.6161
+// 这种版本号，以及 AMD 这种被截断的名字——用户看到的是明显坏掉的数据。
+func ParseWingetList(stdout string) []string {
+	set := parseWingetList(stdout)
+	// parseWingetList 每个 ID 存了原样与小写两份（供 IsInstalled 按任意大小写查）。
+	// 这里每个包只留一份，且优先保留原样写法（Git.Git 而不是 git.git）。
+	seen := map[string]bool{}
+	ids := make([]string, 0, len(set)/2)
+	for id := range set {
+		if id != strings.ToLower(id) {
+			seen[strings.ToLower(id)] = true
+			ids = append(ids, id)
+		}
+	}
+	for id := range set {
+		if id == strings.ToLower(id) && !seen[id] {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	return ids
 }
 
 var _ Searcher = (*WingetBackend)(nil)

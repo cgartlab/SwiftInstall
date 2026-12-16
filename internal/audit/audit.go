@@ -10,6 +10,7 @@ package audit
 
 import (
 	"context"
+	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"io/fs"
 	"os"
@@ -201,6 +202,10 @@ func scanWindowsProgramDirs(roots []string, set map[string]bool) {
 // Name 列本身可能含空格，因此不能用 strings.Fields。
 var wingetColSep = regexp.MustCompile(`\s{2,}`)
 
+// auditVersionLike 判断一个单元格像不像版本号（或 winget 的 Unknown）。
+// 用来挡住列溢出时挤进名字列的版本号。
+var auditVersionLike = regexp.MustCompile(`(?i)^(unknown|[0-9][0-9.]*)$`)
+
 // addWingetTokens 运行 `winget list`，把每个已装包的 Id 与显示名加入 set。
 // Id 形如 "Git.Git"，用于与清单的 Winget 字段匹配；显示名（如 "Git"）用于与
 // 清单的 Name 匹配。winget 不可用或输出无法解析时静默跳过（目录扫描仍有效）。
@@ -225,23 +230,24 @@ func (s SystemLister) addWingetTokens(ctx context.Context, set map[string]bool) 
 		return
 	}
 
+	// Id 一律交给 backend 的解析器——同一个命令只该有一份解析实现。
+	for _, id := range backend.ParseWingetList(string(out)) {
+		set[id] = true
+	}
+	// 另外收集显示名，用于按名字匹配清单条目。这里同样要滤掉版本号：
+	// 名称过长的行会把版本挤进第一列，不滤就会把 9.0.30729.6161 当成一个
+	// 已安装程序，出现在体检报告的「未匹配样本」里。
 	for _, line := range strings.Split(string(out), "\n") {
 		line = strings.TrimRight(line, " \t\r")
 		if line == "" || strings.HasPrefix(line, "---") {
 			continue // 空行 / 表格分隔线
 		}
 		cols := wingetColSep.Split(line, -1)
-		if len(cols) < 2 {
+		name := strings.TrimSpace(cols[0])
+		if name == "" || strings.EqualFold(name, "Name") || auditVersionLike.MatchString(name) {
 			continue
 		}
-		id := strings.TrimSpace(cols[1])
-		name := strings.TrimSpace(cols[0])
-		if id != "" && !strings.EqualFold(id, "Id") {
-			set[id] = true
-		}
-		if name != "" && !strings.EqualFold(name, "Name") {
-			set[name] = true
-		}
+		set[name] = true
 	}
 }
 
