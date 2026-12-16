@@ -7,11 +7,8 @@
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="/favicon.ico">
 <style>
-  :root{
-    --paper:#F4EFE6; --card:#FBF8F1; --ink:#1C1B17; --muted:#6E6B60;
-    --line:#DDD6C7; --green:#2F5D46; --green-soft:#E7EEE8;
+  :root{ --card:#FBF8F1; --green:#2F5D46; --green-soft:#E7EEE8;
     --amber:#8C5F1E; --amber-soft:#F4EAD8;
-    --ease-out:cubic-bezier(.23,1,.32,1);
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -186,8 +183,8 @@
     .scrim,.gdrawer,.toast,.track i,.btn,.copy,.guidebtn,.blsel,.gclose{transition:none!important}
   }
 
-  :root{--on-accent:#FFFFFF;--red:#A24B3B;--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c;--green-hi:#4b7d60}
-  @media (prefers-color-scheme:dark){:root{--red:#D97757;--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
+  :root{--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c;--green-hi:#4b7d60}
+  @media (prefers-color-scheme:dark){:root{--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
 
   :focus-visible{outline:2px solid var(--green);outline-offset:2px}
   :focus:not(:focus-visible){outline:none}

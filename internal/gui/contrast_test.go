@@ -91,18 +91,15 @@ func TestTextTokensMeetWCAGAA(t *testing.T) {
 
 // 四个独立页面各自带一份内联调色板，历史上和 styles.css 漂移过
 // （--faint 停在旧值 #9A9384 / #6F6858，对比度 2.66）。这里钉住它们。
+// 子页面曾经各自带一份内联调色板，`--faint` 停在旧值（2.66:1）。
+// 现在 paper / ink / muted / faint / line 统一由 styles.css 提供，页面不再声明；
+// 万一以后又有人加回一份，取值必须是达标的那个。
 func TestStandalonePagesUseAccessibleFaint(t *testing.T) {
 	approved := map[string]bool{"#746C60": true, "#8A8270": true}
-	re := regexp.MustCompile(`--faint\s*:\s*(#[0-9A-Fa-f]{6})`)
+	re := regexp.MustCompile(`(?i)--faint\s*:\s*(#[0-9A-Fa-f]{6})`)
 
-	for _, page := range []string{"health.html", "share.html", "swap.html", "toollists.html"} {
-		src := readAssetForTest(t, page)
-		hits := re.FindAllStringSubmatch(src, -1)
-		if len(hits) == 0 {
-			t.Errorf("%s：没找到 --faint，页面调色板可能改了结构", page)
-			continue
-		}
-		for _, h := range hits {
+	for _, page := range []string{"audit.html", "health.html", "share.html", "swap.html", "toollists.html"} {
+		for _, h := range re.FindAllStringSubmatch(readAssetForTest(t, page), -1) {
 			if !approved[strings.ToUpper(h[1])] {
 				t.Errorf("%s：--faint 用了 %s，只允许 %v（否则弱文字低于 4.5:1）", page, h[1], approved)
 			}
