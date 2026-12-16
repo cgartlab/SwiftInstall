@@ -47,9 +47,9 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cmdk-item .cd{font-size:12px;color:var(--muted,#6E6B60);margin-top:1px;line-height:1.35;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cmdk-item .ck{font-size:11px;color:var(--faint,#9A9384);flex:none}
-  .cmdk-empty{padding:16px 12px;color:var(--faint,#9A9384);font-size:13px}
-  .cmdk-grp{list-style:none;font-size:11px;letter-spacing:.04em;color:var(--faint,#9A9384);padding:8px 12px 4px}
+  .cmdk-item .ck{font-size:11px;color:var(--faint,#746C60);flex:none}
+  .cmdk-empty{padding:16px 12px;color:var(--faint,#746C60);font-size:13px}
+  .cmdk-grp{list-style:none;font-size:11px;letter-spacing:.04em;color:var(--faint,#746C60);padding:8px 12px 4px}
   /* 键盘导航靠 .on 表达当前位置，焦点始终在输入框里；给列表项留一条焦点环，
      将来若加 tabindex 就自动生效。 */
   .cmdk-item:focus-visible{outline:2px solid var(--moss,#2F5D46);outline-offset:-2px}
@@ -58,7 +58,7 @@
     .cmdk-item:active{transform:none}
   }
   @media (prefers-reduced-transparency:reduce){.cmdk{background:rgba(11,11,10,.92);backdrop-filter:none}}
-  .cmdk-foot{font-size:11px;color:var(--faint,#9A9384);padding:8px 16px;
+  .cmdk-foot{font-size:11px;color:var(--faint,#746C60);padding:8px 16px;
     border-top:1px solid var(--line,#DDD6C7);text-align:right}
   `;
   var style = document.createElement("style");

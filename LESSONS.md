@@ -65,6 +65,8 @@
 - 失误：浏览器控制台检查把扩展（MetaMask 之类）的 `ObjectMultiplex` / `MaxListenersExceededWarning` 也当成页面错误，导致结论不可信 → 规则：`test/browser/console-check.mjs` 按调用栈 URL 过滤 `chrome-extension://`。
 - 失误：同一个 `app.ico` 里按尺寸放了两套美术（<64px 纯色白齿轮、≥64px 液态金属），于是桌面图标取 48px、任务栏取 32px、exe 内嵌图标又是另一套——同一台机器上同时出现两个标志，用户报「图标不对、没更新」→ 规则：一个 .ico 只用一套美术（`docs/logo/makeicons.ps1` 的 app.ico 全档金属，favicon 例外：16px 标签页要对比度）。换图标后必须刷新 shell 缓存：`sis shortcut` 会跑 `ie4uinit.exe -show`，否则 .lnk 的图标路径没变，资源管理器继续显示旧图。
 
+- 失误：设计规范里写着「正文对比度 ≥ 4.5:1」，但弱文字色 `--faint` / `--copper` 实测只有 2.66 / 3.45，还全用在 11–12px 的标签上；而且四个独立页面各自带一份内联调色板，早就和 `styles.css` 漂移了 → 规则：颜色 token 改完必须算一遍 WCAG 对比度（`internal/gui/contrast_test.go` 把关键配对钉住），独立页面的内联调色板要和主样式表对齐，旧的低对比度值不许再出现。
+
 ## 编辑手法（Agent 自查）
 
 - 失误：用 Node 脚本对 Go 源码做多行字符串替换，String.replace 静默不匹配、正则跨函数吞掉相邻声明，结果 icons.go 里 installedIcon 被拼成一整行重复片段、exesIn 被整段删掉，go build 才发现 → 规则：改 Go/HTML 源码优先用 edit 工具的精确字面量替换；必须用脚本时，先 assert(内容包含锚点)、改完立刻 gofmt + go build，并在替换前把「起止边界」用行号定位整段重写，不要用跨函数的正则。
