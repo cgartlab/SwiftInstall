@@ -138,12 +138,27 @@ func (cl *Client) Chat(ctx context.Context, system, user string) (string, error)
 
 	resp, err := cl.http.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("调用 LLM: %w", err)
+		// 网络层错误原样是「Post "http://…": dial tcp 127.0.0.1:9: connectex:
+		// No connection could be made because the target machine actively
+		// refused it.」——用户看不出是地址写错、服务没开还是网络不通。
+		return "", fmt.Errorf("连不上 LLM 服务 %s：%s\n下一步：确认 base-url 写对（以 http:// 或 https:// 开头）、服务已启动、网络可达；国内访问境外服务可能需要代理。\n（原始错误：%w）", cl.cfg.BaseURL, netErrText(err), err)
 	}
 	defer resp.Body.Close()
 	rbody, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("LLM 返回 HTTP %d: %s", resp.StatusCode, truncate(string(rbody), 200))
+		// 状态码本身有含义，直接把「该怎么办」说出来，比让用户去搜 401 强。
+		var hint string
+		switch resp.StatusCode {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			hint = "：api-key 不对或已失效，重新执行 sis llm set --api-key …"
+		case http.StatusNotFound:
+			hint = "：地址不对，检查 base-url 是否少写或多写了 /v1，以及模型名是否存在"
+		case http.StatusTooManyRequests:
+			hint = "：请求太频繁或额度用完，稍后再试或换一个模型"
+		case http.StatusBadRequest:
+			hint = "：请求被拒绝，多半是模型名不存在或不支持 chat 接口"
+		}
+		return "", fmt.Errorf("LLM 返回 HTTP %d%s\n服务端原文：%s", resp.StatusCode, hint, truncate(string(rbody), 200))
 	}
 
 	var out struct {
@@ -173,4 +188,27 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// netErrText 把网络层错误翻成一句人话。
+//
+// 原始错误长这样：「Post "http://127.0.0.1:9/v1/chat/completions": dial tcp
+// 127.0.0.1:9: connectex: No connection could be made because the target machine
+// actively refused it.」——地址、方法、系统调用全混在一起，用户读不出重点。
+// 这里只保留「为什么会失败」，原文由调用方放在括号里备查。
+func netErrText(err error) string {
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "connection refused"), strings.Contains(msg, "connectex"):
+		return "连接被拒绝——这个地址上没有服务在监听"
+	case strings.Contains(msg, "no such host"):
+		return "域名解析失败——检查地址里的域名是否写错"
+	case strings.Contains(msg, "i/o timeout"), strings.Contains(msg, "context deadline exceeded"):
+		return "连接超时——网络不通，或服务没有响应"
+	case strings.Contains(msg, "certificate"), strings.Contains(msg, "x509"):
+		return "TLS 证书校验失败——地址可能被拦截，或证书已过期"
+	case strings.Contains(msg, "EOF"), strings.Contains(msg, "connection reset"):
+		return "连接被对方断开——地址或端口可能不对"
+	}
+	return msg
 }
