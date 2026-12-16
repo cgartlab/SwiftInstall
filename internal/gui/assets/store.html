@@ -272,7 +272,7 @@
       <a href="/toollists" class="st-b st-link">浏览精选清单（按主题）→</a>
     </div>
     <div class="st-cols">
-      <div class="st-lists" id="lists" role="tablist" aria-label="精选清单"></div>
+      <div class="st-lists" id="lists" role="group" aria-label="精选清单"></div>
       <div id="listBody" aria-live="polite"></div>
     </div>
   </section>
@@ -751,8 +751,8 @@
 
   function renderLists() {
     $("#lists").innerHTML = S.lists.map((b) =>
-      '<button class="st-list' + (b.id === S.listId ? " on" : "") + '" type="button" role="tab"' +
-      ' aria-selected="' + (b.id === S.listId ? "true" : "false") + '" data-id="' + esc(b.id) + '">' +
+      '<button class="st-list' + (b.id === S.listId ? " on" : "") + '" type="button"' +
+      (b.id === S.listId ? ' aria-current="true"' : "") + ' data-id="' + esc(b.id) + '">' +
         '<div class="t">' + esc(b.title) + "</div>" +
         '<div class="m">' + (b.items || 0) + " 款" + (b.updated ? " · " + esc(b.updated) + " 更新" : "") + "</div>" +
       "</button>"
