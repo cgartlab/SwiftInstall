@@ -204,6 +204,12 @@ func Run(ctx context.Context, opts Options) error {
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
+		// 端口被占是最常见的启动失败（上一次的 sis web 还在跑）。原生错误里
+		// 那句 "Only one usage of each socket address" 对用户没有可操作性。
+		low := strings.ToLower(err.Error())
+		if strings.Contains(low, "only one usage") || strings.Contains(low, "address already in use") {
+			return fmt.Errorf("端口 %s 已被占用。下一步：换一个端口（例如 --port 8787），或先关掉已经在运行的那个 SwiftInstall", addr)
+		}
 		return fmt.Errorf("监听端口失败 (%s): %w", addr, err)
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
