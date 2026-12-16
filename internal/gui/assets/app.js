@@ -1145,10 +1145,14 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-function toast(msg) {
-  toast.el = toast.el || document.createElement("div");
-  const el = toast.el;
-  el.textContent = msg;
+  function toast(msg) {
+    toast.el = toast.el || document.createElement("div");
+    const el = toast.el;
+    el.textContent = msg;
+    // 错误提示只走 toast（没有任何别的地方会说「失败了」），而它以前没有
+    // live region：屏幕阅读器不会读出来，键盘/朗读用户永远不知道出了什么事。
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
   el.style.cssText =
     "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));" +
     "background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:8px 16px;border-radius:8px;" +
