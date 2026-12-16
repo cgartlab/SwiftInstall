@@ -1,8 +1,11 @@
-# 生成分层材质图标：大尺寸用液态金属，小尺寸用纯色。
+# 生成图标：app.ico 全档用液态金属，favicon.ico 全档用纯色。
 #
-# 为什么分层：液态金属自带大片明暗，64px 以下会和齿轮轮廓抢注意力，
-# 实测 32/16px 会糊成一块带洞的灰斑；纯色白齿轮在那个尺寸反而清楚。
-# .ico 支持一个文件里放多档，所以按尺寸选美术是常规做法（macOS 也这么做）。
+# 曾经是「大尺寸金属、64px 以下纯色」的分层做法：液态金属自带大片明暗，
+# 小尺寸怕糊。但它制造了一个更难看的毛病——Windows 从同一个 .ico 里按需取档，
+# 桌面图标取 48px、任务栏取 32px、窗口取 exe 里嵌的 32px，于是同一台机器上
+# 同时出现两套美术：快捷方式是旧的白齿轮，程序本体和窗口是新齿轮。
+# 实测金属母版缩到 16px 仍然认得出（白色齿形 + 深色弧线还在），所以统一成一套。
+# favicon 不跟着改：浏览器标签页只有 16px，那里要的是最大对比度，不是品牌一致。
 #
 # 输入母版（1024×1024，透明背景，由 docs/logo/v3 的生成脚本产出）：
 #   master-metal-1024.png  液态金属齿轮 + 苔绿方圆底
@@ -25,8 +28,8 @@ foreach ($p in @($metalSrc, $flatSrc)) {
   if (-not (Test-Path $p)) { throw "缺母版：$p" }
 }
 
-# 尺寸 → 用哪张母版：64px 及以上用金属，以下用纯色。
-# （不用有序字典做映射：PowerShell 里数字键查表容易拿到 null，判断函数更稳。）
+# 尺寸 → 用哪张母版。
+# app.ico 现在全档金属（forceKind 传入），这个函数只剩给 favicon 的默认分支用。
 function Kind-ForSize([int]$s) {
   if ($s -ge 64) { return "metal" } else { return "flat" }
 }
@@ -107,9 +110,9 @@ function Build-Ico([string]$out, [int[]]$sizes, [string]$forceKind) {
     [math]::Round((Get-Item $out).Length / 1KB, 1) + " KB  实心 " + $opaque + "/" + $total)
 }
 
-# ---------- app.ico：分层材质，7 档 ----------
+# ---------- app.ico：统一液态金属，7 档 ----------
 $appIco = Join-Path $OutDir "app.ico"
-Build-Ico $appIco @(16, 24, 32, 48, 64, 128, 256) ""
+Build-Ico $appIco @(16, 24, 32, 48, 64, 128, 256) "metal"
 
 # ---------- favicon.ico：网页小图，全部纯色 ----------
 $favIco = Join-Path $OutDir "favicon.ico"
@@ -123,4 +126,4 @@ $touch.Dispose(); $src.Dispose()
 Write-Output ("  apple-touch-icon.png  180×180  " +
   [math]::Round((Get-Item (Join-Path $OutDir "apple-touch-icon.png")).Length / 1KB, 1) + " KB")
 
-Write-Output "完成。app.ico = 256/128/64 金属 + 48/32/16 纯色；favicon.ico 全纯色。"
+Write-Output "完成。app.ico 全档金属（桌面 48 / 任务栏 32 与 exe 内嵌图标一致）；favicon.ico 全纯色。"

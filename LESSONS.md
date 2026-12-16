@@ -63,6 +63,7 @@
 - 失误：确认弹层把 Enter 无条件当成「确认」，而危险操作默认焦点在「取消」上——两句话互相抵消，卸载框刚弹出按 Enter 就卸 → 规则：Enter 跟着焦点走（`settleConfirm(document.activeElement === $("cfOk"))`），只保留 Tab 焦点陷阱与 Esc；`test/browser/ui-check.mjs` 有对应用例。
 - 失误：把后端返回的文本拼进 `innerHTML`（`cmdk.js` 的清单标题、`app.js` 的版本/更新时间、`index.html` 的命令面板）→ 规则：拼进 `innerHTML` 的每个外部值都过 `esc()`；命令面板这类「每页都加载」的脚本自己带一份 `esc`，不要指望 app.js 的全局函数。
 - 失误：浏览器控制台检查把扩展（MetaMask 之类）的 `ObjectMultiplex` / `MaxListenersExceededWarning` 也当成页面错误，导致结论不可信 → 规则：`test/browser/console-check.mjs` 按调用栈 URL 过滤 `chrome-extension://`。
+- 失误：同一个 `app.ico` 里按尺寸放了两套美术（<64px 纯色白齿轮、≥64px 液态金属），于是桌面图标取 48px、任务栏取 32px、exe 内嵌图标又是另一套——同一台机器上同时出现两个标志，用户报「图标不对、没更新」→ 规则：一个 .ico 只用一套美术（`docs/logo/makeicons.ps1` 的 app.ico 全档金属，favicon 例外：16px 标签页要对比度）。换图标后必须刷新 shell 缓存：`sis shortcut` 会跑 `ie4uinit.exe -show`，否则 .lnk 的图标路径没变，资源管理器继续显示旧图。
 
 ## 编辑手法（Agent 自查）
 
