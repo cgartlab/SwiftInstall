@@ -137,6 +137,14 @@ func cleanupLeftovers(exePath, keep string) []string {
 	dir := filepath.Dir(abs)
 	base := filepath.Base(abs)
 
+	// 断电、被杀进程、被安全软件打断，都可能停在「已经把当前程序改名成
+	// .old-<时间戳>、还没把新版本改名过来」的那一步：目录里只剩备份，
+	// sis.exe 不见了，程序彻底打不开。这时把最新的那份备份改回去——
+	// 它是升级前那个版本，能跑。
+	if _, statErr := os.Stat(abs); os.IsNotExist(statErr) {
+		restoreLatestBackup(dir, base)
+	}
+
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -159,4 +167,34 @@ func cleanupLeftovers(exePath, keep string) []string {
 		}
 	}
 	return removed
+}
+
+// restoreLatestBackup 在目标文件不见了时，把最新的 <base>.old-<时间戳> 改回原名。
+//
+// 时间戳格式 20060102-150405 按字典序排就是时间序，所以取名字最大的那个。
+// 恢复失败不报错：调用方在启动路径上，任何返回值都没人看，而且此时能做的
+// 只有让用户手动改名（错误信息里已经给了路径）。
+func restoreLatestBackup(dir, base string) (string, bool) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", false
+	}
+	var newest string
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || !strings.HasPrefix(name, base+".old-") {
+			continue
+		}
+		if name > newest {
+			newest = name
+		}
+	}
+	if newest == "" {
+		return "", false
+	}
+	target := filepath.Join(dir, base)
+	if err := renameFile(filepath.Join(dir, newest), target); err != nil {
+		return "", false
+	}
+	return target, true
 }
