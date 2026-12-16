@@ -139,6 +139,12 @@ func loadManifest(path string) (*manifest.Manifest, error) {
 		}
 		return nil, withCode(ExitUsage, err)
 	}
+	// 空清单会让 sis install「成功地什么也不做」，用户分不清是文件没读到还是
+	// 本来就空。给一句明确的话，走 stderr（不污染 --format json 的 stdout）。
+	if len(m.Packages) == 0 {
+		fmt.Fprintf(os.Stderr, "  ⚠ 清单里没有任何软件：%s\n", path)
+	}
+
 	for _, w := range m.Warnings {
 		fmt.Fprintf(os.Stderr, "  ⚠ %s\n", w)
 		logger.Warn("清单告警", "file", path, "detail", w)
