@@ -46,16 +46,16 @@ func Command(ctx context.Context, name string, args ...string) *exec.Cmd {
 	}
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.WaitDelay = WaitDelay
-	if cancel != nil {
+	// 取消时要连子孙进程一起杀：winget 会拉起 msiexec 之类的安装器，只杀
+	// winget 的话 msiexec 会留在后台继续装——用户点了「取消」，机器还在动。
+	// killProcessTree 按平台实现（Windows 用 taskkill /T，类 Unix 用进程组）。
+	cmd.Cancel = func() error {
 		// 进程正常结束时 exec 不会再回调 Cancel，那时由上面那个定时器到点
-		// 释放；超时或调用方取消时，这里既杀进程也释放 ctx。
-		cmd.Cancel = func() error {
+		// 释放；超时或调用方取消时，这里既杀进程树也释放 ctx。
+		if cancel != nil {
 			defer cancel()
-			if cmd.Process == nil {
-				return nil
-			}
-			return cmd.Process.Kill()
 		}
+		return killProcessTree(cmd)
 	}
 	hideWindow(cmd)
 	return cmd
