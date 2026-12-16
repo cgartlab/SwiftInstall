@@ -176,6 +176,11 @@
         <div class="label"><b>立即检查</b><span>比对一次版本号，告诉你有没有新版 SwiftInstall</span></div>
         <button class="mini" id="checkNow" type="button">检查新版本</button>
       </div>
+      <!-- 只在真的查到新版本时才出现：平时不摆一个点不动的按钮。 -->
+      <div class="row" id="applyRow" hidden>
+        <div class="label"><b>安装新版本</b><span>下载并校验后替换当前程序，替换完要重新打开才生效</span></div>
+        <button class="mini" id="applyNow" type="button">下载并安装</button>
+      </div>
     </section>
 
     <section class="card">
@@ -566,6 +571,12 @@
     save({ autoCheckUpdate: e.target.checked });
   });
 
+  // 桌面窗口里页面来自 http://wails.localhost，浏览器里是 127.0.0.1:端口。
+  // 两者的「怎么重新打开」完全不同：窗口关掉只是收进托盘，进程还在跑旧版本，
+  // 所以桌面版必须让人从托盘退出，否则升级永远不生效。
+  const isDesktopWindow = location.hostname === "wails.localhost";
+  let latestVersion = "";
+
   $("#checkNow").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
@@ -576,13 +587,59 @@
         btn.textContent = "检查失败";
         toast("检查失败：" + r.error + "。可能是网络不通或 GitHub 访问不了；稍后再点一次即可。");
       }
-      else if (r.hasUpdate) { btn.textContent = "有新版本 " + r.latest; }
-      else { btn.textContent = "已是最新"; }
+      else if (r.hasUpdate) {
+        latestVersion = r.latest;
+        btn.textContent = "有新版本 " + r.latest;
+        $("#applyNow").textContent = "下载并安装 " + r.latest;
+        $("#applyRow").hidden = false;
+      }
+      else {
+        // 本地构建（dev）没法比较版本号，后端会给一句 warning；
+        // 这时候说「已是最新」是撒谎。
+        btn.textContent = r.warning ? "无法比较版本" : "已是最新";
+        if (r.warning) toast(r.warning);
+        $("#applyRow").hidden = true;
+      }
     } catch (_) {
       btn.textContent = "检查失败";
       toast("检查失败：没能连上本地服务。确认窗口还开着，然后再点一次。");
     }
     setTimeout(() => { btn.disabled = false; btn.textContent = "检查新版本"; }, 2600);
+  });
+
+  // 以前这一块只有「检查」：查到了新版本也只能回终端敲 sis update。
+  $("#applyNow").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const ver = latestVersion || "新版本";
+    const ok = await askDialog({
+      title: "替换当前程序？",
+      sub: "会下载 " + ver + "，校验通过后替换正在用的程序文件。替换期间别关窗口；替换完要重新打开才会用上新版本。",
+      ok: "下载并安装",
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    btn.textContent = "下载中…";
+    let done = false;
+    try {
+      const r = await fetch("/api/update/apply", { method: "POST" }).then((r) => r.json());
+      if (!r.ok) {
+        btn.textContent = "安装失败";
+        toast("安装失败：" + (r.error || "接口没给原因") +
+          "。下一步：在终端里运行 sis update 重试，或到发行页手动下载。");
+      } else {
+        done = true;
+        btn.textContent = "已安装 " + (r.latest || ver);
+        toast(isDesktopWindow
+          ? "已替换为 " + (r.latest || ver) + "。下一步：右键点托盘图标选「退出」，再重新打开 SwiftInstall——直接关窗口只是收进托盘，进程还在跑旧版本。"
+          : "已替换为 " + (r.latest || ver) + "。下一步：关掉这个页面，重新运行 sis web 或重新打开 SwiftInstall。");
+      }
+    } catch (_) {
+      btn.textContent = "安装失败";
+      toast("安装失败：没能连上本地服务。确认窗口还开着，然后再点一次。");
+    }
+    if (!done) {
+      setTimeout(() => { btn.disabled = false; btn.textContent = "下载并安装"; }, 4000);
+    }
   });
 
   $("#clearIcons").addEventListener("click", async (e) => {

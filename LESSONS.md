@@ -25,6 +25,13 @@
 - 失误：给 sis 加配置文件 → 规则：flags 优先于 manifest 设置，优先于内置默认值（`cmd.Flags().Changed`），没有 config 文件（见 AGENTS.md「Config precedence」）
 - 失误：list/status 忽略 `--no-color` 与 `--format silent` → 规则：所有命令都要尊重输出开关（commit ca07283）
 
+## CLI 契约
+
+- 失误：所有失败都返回退出码 1，参数错、没装包管理器、部分失败全一样，脚本只能去解析中文输出 → 规则：码表固定为 0 成功 / 1 未归类失败 / 2 用法错误 / 3 环境缺失 / 4 部分失败 / 5 全部失败（`internal/cli/exit.go`）；新加的错误点用 `withCode`/`usageErrorf` 标注，`scripts/regression.sh` 断言码值。改退出码前先同步 README「退出码（脚本集成）」与 `docs/CLI_USAGE.md`。
+- 失误：`sis residue --purge --format json` 在写完 JSON 之后直接 return，`--purge` 被静默丢弃——一个文件没删、退出码还是 0，而这是全套产品里唯一删用户数据的功能 → 规则：需要人工确认的动作与 `--format json|silent` 互斥，参数冲突直接报错，不要猜用户想要哪一个。
+- 失误：`sis preset delete` 无确认无 `--yes`，`preset save` 同名静默覆盖（比 uninstall 还松）→ 规则：不可撤销的动作走 `askNo`（默认答案是「否」，误按回车不生效），非交互环境必须显式 `--yes`，并且操作前先确认目标真的存在（删不存在的名字不能以退出码 0 结束）。
+- 失误：`toollist verify --format json` 把 tabwriter 表格打进 stdout、`toollist export --format json` 打中文提示、`version` 完全不看 `--format` → 规则：`--format json` 时 stdout 只允许一段合法 JSON，人看的提示走 stderr；每个命令都要显式处理 json / silent 两个分支。
+
 ## CI 与发布
 
 - 失误：CI runner 名 / argus review label 写错 → 规则：核对 GitHub Actions 允许的 runner 名与 composite action label（commit 2887604、6425663）

@@ -52,7 +52,7 @@ func manifestPathFrom(cmd *cobra.Command) (string, error) {
 			return "", err
 		}
 		if _, err := os.Stat(p); err != nil {
-			return "", fmt.Errorf("预设 %q 不存在（用 sis preset list 查看已保存的预设）", name)
+			return "", usageErrorf("预设 %q 不存在（用 sis preset list 查看已保存的预设）", name)
 		}
 		return p, nil
 	}
@@ -61,10 +61,30 @@ func manifestPathFrom(cmd *cobra.Command) (string, error) {
 		path = resolveManifest()
 	}
 	if path == "" {
-		return "", fmt.Errorf("未找到清单文件\n\n" +
-			"请使用 -f 指定文件路径、--preset 指定预设，或在当前目录创建 sis.yaml / software_list.txt")
+		return "", withCode(ExitEnv, fmt.Errorf("未找到清单文件\n\n"+
+			"请使用 -f 指定文件路径、--preset 指定预设，或在当前目录创建 sis.yaml / software_list.txt"))
+	}
+	// 显式指定的文件必须真的在：以前这里直接放行，错误在更深处以「解析清单
+	// 失败」的形式冒出来，用户看不出是路径写错了。
+	if _, err := os.Stat(path); err != nil {
+		return "", withCode(ExitEnv, fmt.Errorf("清单文件不存在：%s", path))
 	}
 	return path, nil
+}
+
+// currentBackend 选后端并完成探测，失败时标成「环境缺失」。
+//
+// 这一句在 install/uninstall/status/search/tui 里各写过一遍，退出码改造顺手
+// 收到一处：漏掉一处，那个命令在没装包管理器的机器上就还是退出码 1。
+func currentBackend() (backend.Backend, error) {
+	be, err := backend.ForCurrentOS()
+	if err != nil {
+		return nil, withCode(ExitEnv, err)
+	}
+	if err := be.Detect(); err != nil {
+		return nil, withCode(ExitEnv, err)
+	}
+	return be, nil
 }
 
 // newEngine builds an Engine with the default backend plus any extra
@@ -96,7 +116,12 @@ func newRenderer(cmd *cobra.Command) ui.Renderer {
 func loadManifest(path string) (*manifest.Manifest, error) {
 	m, err := manifest.ParseManifest(path)
 	if err != nil {
-		return nil, err
+		// 文件不见了是环境问题（路径写错、清单没放对地方）；
+		// 文件在但解析不了是清单本身写错了，属于用法问题。
+		if os.IsNotExist(err) {
+			return nil, withCode(ExitEnv, err)
+		}
+		return nil, withCode(ExitUsage, err)
 	}
 	for _, w := range m.Warnings {
 		fmt.Fprintf(os.Stderr, "  ⚠ %s\n", w)

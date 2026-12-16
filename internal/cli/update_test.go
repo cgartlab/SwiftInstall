@@ -228,8 +228,14 @@ func TestRunUpdateAppliesWithYes(t *testing.T) {
 	if applied.Previous != "v0.5.0" || applied.Latest != "v0.6.0" {
 		t.Errorf("versions = %+v", applied)
 	}
-	if applied.Target != target {
-		t.Errorf("target = %q, want %q", applied.Target, target)
+	// update 内部会把路径解析成真实文件（换文件要换真正那个文件，不是链接）；
+	// t.TempDir() 在有些环境（%TEMP% 是 junction）给的是链接路径。
+	wantTarget := target
+	if real, e := filepath.EvalSymlinks(target); e == nil {
+		wantTarget = real
+	}
+	if applied.Target != wantTarget {
+		t.Errorf("target = %q, want %q", applied.Target, wantTarget)
 	}
 
 	installed, err := os.ReadFile(target)

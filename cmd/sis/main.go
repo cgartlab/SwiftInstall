@@ -34,7 +34,8 @@ func main() {
 	if err != nil {
 		bootlog.Mark("Execute returned error: %v", err)
 		os.Stderr.WriteString(err.Error() + "\n")
-		os.Exit(1)
+		// 退出码是给脚本看的：参数错、环境缺失、部分失败、全部失败必须能区分。
+		os.Exit(cli.ExitCodeOf(err))
 	}
 	bootlog.Mark("main exit: clean")
 }

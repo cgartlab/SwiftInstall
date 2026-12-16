@@ -38,11 +38,8 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("解析清单文件失败: %w", err)
 	}
 
-	be, err := backend.ForCurrentOS()
+	be, err := currentBackend()
 	if err != nil {
-		return err
-	}
-	if err := be.Detect(); err != nil {
 		return err
 	}
 

@@ -118,7 +118,7 @@ func runUpdate(cmd *cobra.Command, version string) error {
 		// a shortcut), refusing is the only honest response. Replacing the
 		// program itself is not something to do unasked.
 		if !canAsk() {
-			return fmt.Errorf("当前环境没有可交互的终端，升级需要显式加 --yes（例如：sis update --yes）")
+			return usageErrorf("当前环境没有可交互的终端，升级需要显式加 --yes（例如：sis update --yes）")
 		}
 		switch askYes(fmt.Sprintf("下载并升级到 %s ？", res.Latest)) {
 		case consentYes:

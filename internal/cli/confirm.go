@@ -45,6 +45,21 @@ func askYes(question string) consent {
 	})
 }
 
+// askNo asks a yes/no question with no as the default (a stray Enter cancels).
+//
+// 凡是「做了就回不去」的动作都用这个，而不是 askYes：弹一句 [Y/n] 然后手一抖
+// 按回车就删掉，和没有确认没区别。
+func askNo(question string) consent {
+	fmt.Fprintf(os.Stderr, "%s [y/N] ", question)
+	return readConsent(func(answer string) bool {
+		switch strings.ToLower(answer) {
+		case "y", "yes", "是", "好", "确认":
+			return true
+		}
+		return false
+	})
+}
+
 // askWord asks the user to type a word. Used where a stray Enter must not be
 // enough — anything that cannot be undone.
 func askWord(question, word string) consent {

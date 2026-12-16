@@ -61,8 +61,15 @@ func TestApplyEndToEnd(t *testing.T) {
 	if report.Previous != "v0.5.0" || report.Latest != "v0.6.0" {
 		t.Errorf("report previous/latest = %q/%q", report.Previous, report.Latest)
 	}
-	if report.Target != target {
-		t.Errorf("report target = %q, want %q", report.Target, target)
+	// executable() 会把路径解析成真实文件：换文件要换真正那个文件，不是链接。
+	// 而 t.TempDir() 在有些环境（%TEMP% 本身是 junction，GitHub 的 Windows
+	// runner 就是这样）返回的是链接路径。两边都要先解析再比。
+	wantTarget := target
+	if real, e := filepath.EvalSymlinks(target); e == nil {
+		wantTarget = real
+	}
+	if report.Target != wantTarget {
+		t.Errorf("report target = %q, want %q", report.Target, wantTarget)
 	}
 	if report.Asset != "sis-windows-amd64.exe" {
 		t.Errorf("report asset = %q", report.Asset)

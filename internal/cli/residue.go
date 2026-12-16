@@ -43,6 +43,15 @@ func runResidue(cmd *cobra.Command, args []string) error {
 	format, _ := cmd.Flags().GetString("format")
 	purge, _ := cmd.Flags().GetBool("purge")
 
+	// --purge 要人工输入「删除残留」才动手，而 json / silent 恰恰是「没有人在
+	// 看着」的输出模式。以前这两个开关凑在一起时，代码在写 JSON 之后就直接
+	// return，--purge 被静默丢弃：一个文件都没删，退出码还是 0。
+	// 与其猜用户想要哪一个，不如让它报错。
+	if purge && format != "table" {
+		return fmt.Errorf("--purge 需要人工确认，不能与 --format %s 一起用\n\n"+
+			"只看报告：sis residue --format %s\n执行删除：sis residue --purge", format, format)
+	}
+
 	manifestPath, err := manifestPathFrom(cmd)
 	if err != nil {
 		return err
@@ -178,7 +187,7 @@ func purgeResidue(entries []residue.Entry) error {
 		fmt.Fprintln(os.Stderr, "  没有收到确认输入，已停止。")
 		fmt.Fprintln(os.Stderr, "  非交互环境不支持 --purge；请先在终端里运行，或手动删除上面列出的目录。")
 		// 与 install/uninstall 保持一致：没执行的事不能以退出码 0 结束。
-		return fmt.Errorf("非交互环境下 --purge 需要人工确认")
+		return usageErrorf("非交互环境下 --purge 需要人工确认")
 	}
 }
 

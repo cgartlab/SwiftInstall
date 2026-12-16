@@ -37,11 +37,8 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("请提供搜索关键词")
 	}
 
-	be, err := backend.ForCurrentOS()
+	be, err := currentBackend()
 	if err != nil {
-		return err
-	}
-	if err := be.Detect(); err != nil {
 		return err
 	}
 

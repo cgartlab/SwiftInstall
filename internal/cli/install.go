@@ -6,7 +6,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
 	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -56,11 +55,8 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("清单文件校验失败: %w", err)
 	}
 
-	be, err := backend.ForCurrentOS()
+	be, err := currentBackend()
 	if err != nil {
-		return err
-	}
-	if err := be.Detect(); err != nil {
 		return err
 	}
 
@@ -139,7 +135,7 @@ func runInstall(cmd *cobra.Command, args []string) error {
 			// 可重复、可撤销"——但一次装 18 个软件不是无感的操作，而 uninstall 在
 			// 同样情况下是拒绝执行。两条命令行为相反会让脚本难以预测，所以统一成
 			// "非交互必须显式 --yes"。
-			return fmt.Errorf("非交互环境下安装需要 --yes\n\n先用 --dry-run 查看计划，确认无误后加 --yes 执行")
+			return usageErrorf("非交互环境下安装需要 --yes\n\n先用 --dry-run 查看计划，确认无误后加 --yes 执行")
 		}
 	}
 
@@ -182,7 +178,10 @@ func runInstall(cmd *cobra.Command, args []string) error {
 	verifyAfterRun(ctx, be, summary, quiet)
 
 	if summary.Failed > 0 {
-		return fmt.Errorf("%d 个软件包安装失败（可用 `sis logs` 查看原因）", summary.Failed)
+		// 全失败和部分失败对脚本意味着不同的事：前者通常是环境坏了，
+		// 后者一般重试就能好。
+		return withCode(exitCodeForSummary(summary.Succeeded, summary.Failed),
+			fmt.Errorf("%d 个软件包安装失败（可用 `sis logs` 查看原因）", summary.Failed))
 	}
 	return nil
 }

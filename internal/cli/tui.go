@@ -3,7 +3,6 @@ package cli
 import (
 	"fmt"
 
-	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
 	"github.com/cgartlab/SwiftInstall/internal/tui"
 	"github.com/spf13/cobra"
@@ -58,11 +57,8 @@ func runTUI(cmd *cobra.Command, args []string) error {
 	}
 
 	// Select and detect the backend for this OS.
-	be, err := backend.ForCurrentOS()
+	be, err := currentBackend()
 	if err != nil {
-		return err
-	}
-	if err := be.Detect(); err != nil {
 		return err
 	}
 

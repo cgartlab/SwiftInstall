@@ -163,8 +163,19 @@ func newToollistExportCmd() *cobra.Command {
 			if err := toollist.SaveFile(c, path); err != nil {
 				return err
 			}
-			fmt.Printf("\n已导出：%s\n", path)
-			fmt.Printf("分享给别人后，他们可运行：\n  sis audit --catalog %s\n\n", path)
+			// 导出这件事的产出是那个文件，不是 stdout：状态说明走 stderr，
+			// stdout 留给 --format json 的机器可读结果。
+			switch f, _ := cmd.Flags().GetString("format"); f {
+			case "json":
+				out, _ := json.MarshalIndent(map[string]string{
+					"id": c.ID, "path": path, "loadWith": "sis audit --catalog " + path,
+				}, "", "  ")
+				fmt.Println(string(out))
+			case "silent":
+			default:
+				fmt.Fprintf(os.Stderr, "\n已导出：%s\n", path)
+				fmt.Fprintf(os.Stderr, "分享给别人后，他们可运行：\n  sis audit --catalog %s\n\n", path)
+			}
 			return nil
 		},
 	}
@@ -187,10 +198,49 @@ func newToollistVerifyCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if f, _ := cmd.Flags().GetString("format"); f == "silent" {
+			now := time.Now()
+			format, _ := cmd.Flags().GetString("format")
+			if format == "silent" {
 				return nil
 			}
-			now := time.Now()
+			if format == "json" {
+				// 与 list/status/audit 保持一致：--format json 的 stdout 必须
+				// 只有一段合法 JSON，否则 `| jq` 直接报错，而 CI 看到 exit 0。
+				type row struct {
+					Name           string `json:"name"`
+					Kind           string `json:"kind"`
+					Status         string `json:"status"`
+					DaysSinceCheck int    `json:"daysSinceReview"`
+				}
+				out := struct {
+					ID    string `json:"id"`
+					Items []row  `json:"items"`
+					Stale int    `json:"stale"`
+					Fresh int    `json:"fresh"`
+				}{ID: c.ID}
+				for _, it := range c.Items {
+					st, days := toollist.Staleness(it.VerifiedAt, now)
+					out.Items = append(out.Items, row{Name: it.Name, Kind: "item", Status: st, DaysSinceCheck: days})
+					if st == toollist.FreshnessStale {
+						out.Stale++
+					}
+				}
+				for i := range c.Equivalences {
+					eq := &c.Equivalences[i]
+					from := ""
+					if len(eq.From) > 0 {
+						from = eq.From[0]
+					}
+					st, days := toollist.Staleness(eq.VerifiedAt, now)
+					out.Items = append(out.Items, row{Name: from + " → " + eq.To.Name, Kind: "equivalence", Status: st, DaysSinceCheck: days})
+					if st == toollist.FreshnessStale {
+						out.Stale++
+					}
+				}
+				enc := json.NewEncoder(os.Stdout)
+				enc.SetIndent("", "  ")
+				return enc.Encode(out)
+			}
 			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
 			fmt.Fprintln(tw, "项目\t类型\t状态\t距上次复核")
 			stale, unknown := 0, 0

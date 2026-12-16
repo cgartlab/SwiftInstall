@@ -8,6 +8,7 @@ package gui
 
 import (
 	"context"
+	"crypto/sha1"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -707,7 +708,7 @@ func aiCacheDir() string {
 }
 
 func readAICache(name string) (string, bool) {
-	data, err := os.ReadFile(filepath.Join(aiCacheDir(), strings.ReplaceAll(name, "/", "_")+".txt"))
+	data, err := os.ReadFile(aiCachePath(name))
 	if err != nil {
 		return "", false
 	}
@@ -715,8 +716,18 @@ func readAICache(name string) (string, bool) {
 }
 
 func writeAICache(name, desc string) error {
-	p := filepath.Join(aiCacheDir(), strings.ReplaceAll(name, "/", "_")+".txt")
-	return os.WriteFile(p, []byte(desc), 0o644)
+	return os.WriteFile(aiCachePath(name), []byte(desc), 0o644)
+}
+
+// aiCachePath 把软件名映射成缓存文件路径。
+//
+// 名字直接来自 URL 查询参数。以前只把 "/" 换成 "_" 就拼进路径，而 Windows 上
+// 反斜杠和 ".." 都是合法路径字符：name=..\..\..\Desktop\notes 就能读写用户
+// 桌面上的任意 .txt。用哈希当文件名，既挡住穿越，也不会被包 ID 里的怪字符搞坏。
+// 代价是旧缓存读不到了——那只是 AI 描述，重新生成一次即可。
+func aiCachePath(name string) string {
+	sum := sha1.Sum([]byte(strings.ToLower(strings.TrimSpace(name))))
+	return filepath.Join(aiCacheDir(), fmt.Sprintf("%x", sum)+".txt")
 }
 
 // handleOutdated lists installed packages with updates available.

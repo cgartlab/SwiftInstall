@@ -162,11 +162,13 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 			}
 			target, _, err := c.Root().Find(args)
 			if target == nil || err != nil || target == c.Root() {
-				return fmt.Errorf("没有这个命令：%s（用 sis --help 查看全部命令）", args[0])
+				return usageErrorf("没有这个命令：%s（用 sis --help 查看全部命令）", args[0])
 			}
 			return target.Help()
 		},
 	})
+	// 未知 flag / 拼错的简写都是用法错误，退出码要能区分出来。
+	cmd.SetFlagErrorFunc(flagError)
 	// Validate --format early so a typo (e.g. "jsn") fails loudly instead of
 	// silently falling back to the table renderer.
 	cmd.PersistentPreRunE = func(c *cobra.Command, args []string) error {
@@ -174,7 +176,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 		switch f {
 		case "", "table", "json", "silent":
 		default:
-			return fmt.Errorf("无效的 --format %q（可选 table | json | silent）", f)
+			return usageErrorf("无效的 --format %q（可选 table | json | silent）", f)
 		}
 		startLogging(c, args)
 		return nil

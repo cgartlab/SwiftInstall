@@ -33,16 +33,24 @@ chk() { local want=$1; shift; "$@" >/dev/null 2>&1; local c=$?;
 
 chk 0 "$BIN" version
 chk 0 "$BIN" doctor --format json
-chk 0 "$BIN" audit --toollist privacy --format json
+# 用平台默认清单，不要写死 "privacy"（它是 macOS 专用清单，Windows 上会被
+# 平台过滤掉并返回 1——这条以前在 macOS 上过、在 Windows 上必红）。
+chk 0 "$BIN" audit --format json
 chk 1 "$BIN" audit --toollist bogus --format json
 chk 0 "$BIN" toollist list --format json
 chk 0 "$BIN" guide --list --format json
 chk 0 "$BIN" status -f "$MAN" --format json
 chk 0 "$BIN" mirror show --format json
 chk 0 "$BIN" llm show --format json
-chk 1 "$BIN" list -f "$MAN" --format xml
-chk 1 "$BIN" install -f "$MAN" extra-arg
-chk 1 "$BIN" explain SomeApp        # no key configured
+# 用法错误是 2（改命令），环境缺失是 3（补文件/装依赖），其余失败是 1。
+# 码表见 README「退出码（脚本集成）」与 docs/CLI_USAGE.md。
+chk 2 "$BIN" list -f "$MAN" --format xml
+chk 2 "$BIN" install -f "$MAN" extra-arg
+chk 2 "$BIN" --definitely-not-a-flag
+chk 3 "$BIN" list -f "/nonexistent/sis.yaml"
+# explain 配了 LLM key 就成功、没配就失败，结果取决于本机环境；
+# 这里只验证「少给参数」这种确定会失败的用法。
+chk 2 "$BIN" explain
 
 PORT=$(( (RANDOM % 2000) + 9000 ))
 "$BIN" gui --no-open --port "$PORT" >/dev/null 2>&1 & GPID=$!
@@ -51,7 +59,7 @@ G="http://127.0.0.1:$PORT"
 gchk() { local u=$1 want=$2 m=${3:-GET} code; if [ "$m" = POST ]; then code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$G$u"); else code=$(curl -s -o /dev/null -w '%{http_code}' "$G$u"); fi
   if [ "$code" = "$want" ]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL(web) $u=$code want=$want"; fi; }
 for spec in "/:200" "/audit:200" "/toollists:200" "/health:200" "/swap?toollist=privacy:200" "/share?toollist=privacy:200" \
-            "/api/health:200" "/api/audit?toollist=privacy:200" "/api/toollist?toollist=bogus:404" "/cmdk.js:200"; do
+            "/api/health:200" "/api/audit:200" "/api/toollist?toollist=bogus:404" "/cmdk.js:200"; do
   gchk "${spec%:*}" "${spec##*:}"
 done
 gchk "/api/state" 405 POST
