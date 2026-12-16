@@ -47,3 +47,24 @@ func TestDetailPanelEscapesServerValues(t *testing.T) {
 		}
 	}
 }
+
+// 链接 URL 光转义字符不够：esc() 不管协议，导入清单里写
+// href="javascript:..." 没有任何字符需要转义，点一下就执行。
+// 所以凡是把外部 URL 拼进 href 的地方，都要先过 safeHref。
+func TestExternalLinksAreSchemeChecked(t *testing.T) {
+	for _, page := range []string{"audit.html", "toollists.html", "swap.html", "index.html"} {
+		if !strings.Contains(readAssetForTest(t, page), "safe.js") {
+			t.Errorf("%s 没有加载 safe.js", page)
+		}
+	}
+	for _, name := range []string{"audit.html", "toollists.html", "swap.html"} {
+		for _, line := range strings.Split(readAssetForTest(t, name), "\n") {
+			if !strings.Contains(line, `href="${esc(`) {
+				continue
+			}
+			if !strings.Contains(line, "safeHref") {
+				t.Errorf("%s 里有一处 href 只用 esc() 转义、没做协议校验：%s", name, strings.TrimSpace(line))
+			}
+		}
+	}
+}

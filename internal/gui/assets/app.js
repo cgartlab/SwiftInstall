@@ -508,7 +508,10 @@ async function loadDetail(wrap, detail, p) {
     links.className = "detail-links";
     const addLink = (href, text) => {
       const a = document.createElement("a");
-      a.href = href; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = text;
+      // 只放行 http(s)：把 a.href 设成 javascript: 一样会在点击时执行。
+      const safe = safeHref(href);
+      if (!safe) return;
+      a.href = safe; a.target = "_blank"; a.rel = "noreferrer"; a.textContent = text;
       links.appendChild(a);
     };
     if (r.homepage) addLink(r.homepage, "主页");

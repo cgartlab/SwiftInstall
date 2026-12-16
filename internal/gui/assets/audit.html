@@ -246,6 +246,7 @@
   <div id="gbody"></div>
 </aside>
 
+<script src="/safe.js"></script>
 <script>
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
 const $ = s => document.querySelector(s);
@@ -372,7 +373,7 @@ function render(j){
   if(!reps.length){ h += `<div class="empty">未发现可替换项。<span class="hint">你装的付费软件里没有找到更合适的免费 / 开源平替，可以继续用。</span></div>`; }
   else{
     h += reps.map((r,i)=>{
-      const src = (r.sources||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
+      const src = (r.sources||[]).map(safeHref).filter(Boolean).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
       const cmd = installCommand(r);
       return `<div class="card rep">
         <div class="flow"><span class="a">${esc(r.from)}</span><span class="arw">→</span>
@@ -393,7 +394,7 @@ function render(j){
     Object.keys(groups).forEach(cat=>{
       h += `<div class="cat-h">${esc(cat)}</div><div class="grid">`;
       h += groups[cat].map(a=>{
-        const src = (a.sources||[]).slice(0,1).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
+        const src = (a.sources||[]).slice(0,1).map(safeHref).filter(Boolean).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
         const cmd = installCommand(a);
         return `<div class="item">
           <div class="top"><span class="nm">${esc(a.name)}</span>
@@ -438,7 +439,7 @@ function openGuide(r){
   if(pb.verified_at) h += `<div class="gmeta">核对日期：${esc(pb.verified_at)}</div>`;
   h += `<ol class="gsteps">`;
   (pb.steps||[]).forEach(s=>{
-    h += `<li><div class="gt">${esc(s.title)}</div>${s.detail?`<div class="gd">${esc(s.detail)}</div>`:""}${s.source_url?`<a class="gsrc" href="${esc(s.source_url)}" target="_blank" rel="noopener">来源 ↗</a>`:""}</li>`;
+    h += `<li><div class="gt">${esc(s.title)}</div>${s.detail?`<div class="gd">${esc(s.detail)}</div>`:""}${s.source_url && safeHref(s.source_url) ? `<a class="gsrc" href="${esc(safeHref(s.source_url))}" target="_blank" rel="noopener">来源 ↗</a>` : ""}</li>`;
   });
   h += `</ol>`;
   h += `<div class="gnote">只提供指导，不会自动安装 / 卸载，也不会搬动你的数据。</div>`;

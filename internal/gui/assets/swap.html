@@ -125,6 +125,7 @@
     </div>
   </div>
 
+<script src="/safe.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const LIC={oss:"开源",free:"免费",freemium:"免费版够用",paid:"付费"};
@@ -176,7 +177,7 @@ function back(c){return `<div class="face back">
   <h3>${esc(c.from)} → ${esc(c.to)} · 怎么换</h3>
   <div class="fid"><b>数据保真</b>：${esc(c.fid)}</div>
   <div class="step"><b>第一步</b>：${esc(c.step)}</div>
-  ${c.src?`<a class="src" href="${esc(c.src)}" target="_blank" rel="noopener">官方来源 ↗</a>`:""}
+  ${c.src && safeHref(c.src) ? `<a class="src" href="${esc(safeHref(c.src))}" target="_blank" rel="noopener">官方来源 ↗</a>` : ""}
   <div class="spacer"></div>
   <div class="hint"><span>只给指导，不自动安装 / 卸载</span><button class="flipbtn" type="button">返回</button></div>
 </div>`;}

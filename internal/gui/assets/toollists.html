@@ -158,6 +158,7 @@
   </main>
 </div>
 
+<script src="/safe.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
@@ -290,7 +291,7 @@ function render(c){
               <span class="chip ${esc(it.license)}">${LIC[it.license]||esc(it.license)}</span>
             ${freshState(it.verified_at)==='stale'?'<span class="chip warn">需复核</span>':''}<span class="role">${esc(it.role)}</span></div>
           <p class="why">${esc(it.why)}</p>
-          ${src?`<div class="item-links"><a href="${esc(src)}" target="_blank" rel="noopener">官方 / 来源</a></div>`:""}
+          ${src && safeHref(src) ? `<div class="item-links"><a href="${esc(safeHref(src))}" target="_blank" rel="noopener">官方 / 来源</a></div>`:""}
         </div>
       </div>`;
     });
@@ -314,7 +315,7 @@ function render(c){
         h += `<div class="fid"><b>数据保真</b>：${esc(pb.data_fidelity||"")}</div>`;
         h += `<ol class="steps">`;
         (pb.steps||[]).forEach(s=>{
-          h += `<li><div class="gt">${esc(s.title)}</div>${s.detail?`<div class="gd">${esc(s.detail)}</div>`:""}${s.source_url?`<a class="gsrc" href="${esc(s.source_url)}" target="_blank" rel="noopener">来源</a>`:""}</li>`;
+          h += `<li><div class="gt">${esc(s.title)}</div>${s.detail?`<div class="gd">${esc(s.detail)}</div>`:""}${s.source_url && safeHref(s.source_url) ? `<a class="gsrc" href="${esc(safeHref(s.source_url))}" target="_blank" rel="noopener">来源</a>` : ""}</li>`;
         });
         h += `</ol>`;
         h += `<div class="eq-meta">核对日期 ${esc(pb.verified_at||"—")}</div>`;
