@@ -66,7 +66,7 @@ func TestIconSearchCandidates(t *testing.T) {
 		{"QQ", []string{"simple-icons:qq"}, nil},
 	}
 	for _, c := range cases {
-		got := iconSearchCandidates(c.query, c.icons)
+		got := iconSearchCandidates(c.query, c.icons, false)
 		if strings.Join(got, "|") != strings.Join(c.want, "|") {
 			t.Errorf("iconSearchCandidates(%q, %v) = %q, want %q", c.query, c.icons, got, c.want)
 		}
@@ -76,7 +76,8 @@ func TestIconSearchCandidates(t *testing.T) {
 func TestSearchIconByNameFromCache(t *testing.T) {
 	isolateConfig(t)
 	dir := t.TempDir()
-	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"></svg>`)
+	// 测试用的图标必须带颜色：纯空 SVG 会被单色判定拦下（那是刻意的行为）
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path fill="#2F5D46" d="M0 0h64v64H0z"/><path fill="#F4EFE6" d="M8 8h48v48H8z"/></svg>`)
 	saveIcon(dir, iconifyCacheSlug("selfhst:windows-terminal"), svg, ".svg")
 	writeIconSearchMarker(dir, iconSearchMarkerPath(dir, "Microsoft.WindowsTerminal"), "selfhst:windows-terminal")
 
@@ -85,7 +86,7 @@ func TestSearchIconByNameFromCache(t *testing.T) {
 	iconifyBase = "http://127.0.0.1:1"
 	defer func() { iconifyBase = oldBase }()
 
-	data, mime, ok := searchIconByName(dir, "Microsoft.WindowsTerminal", "")
+	data, mime, ok := searchIconByName(dir, "Microsoft.WindowsTerminal", "", false)
 	if !ok || string(data) != string(svg) || !strings.HasPrefix(mime, "image/") {
 		t.Fatalf("缓存命中失败: ok=%v mime=%q len=%d", ok, mime, len(data))
 	}
@@ -101,7 +102,7 @@ func TestSearchIconByNameFreshMissSkipsSearch(t *testing.T) {
 	iconifyBase = "http://127.0.0.1:1"
 	defer func() { iconifyBase = oldBase }()
 
-	if _, _, ok := searchIconByName(dir, "Voidtools.Everything", ""); ok {
+	if _, _, ok := searchIconByName(dir, "Voidtools.Everything", "", false); ok {
 		t.Fatal("没搜到的结果应该被 24 小时 miss 缓存挡住")
 	}
 	// 过期的 miss 标记不能一直压着：24 小时后再试一次。
@@ -141,14 +142,15 @@ func fakeIconify(t *testing.T, icons []string, svg string) (*httptest.Server, *[
 func TestSearchIconByNameHitsIconifyAndCaches(t *testing.T) {
 	isolateConfig(t)
 	dir := t.TempDir()
-	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"></svg>`
+	// 同上：带颜色，否则会被当成单色图跳过
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path fill="#2F5D46" d="M0 0h64v64H0z"/><path fill="#F4EFE6" d="M8 8h48v48H8z"/></svg>`
 	ts, paths := fakeIconify(t, []string{"selfhst:windows-terminal", "mdi:windows-terminal"}, svg)
 
 	oldBase := iconifyBase
 	iconifyBase = ts.URL
 	defer func() { iconifyBase = oldBase }()
 
-	data, mime, ok := searchIconByName(dir, "Microsoft.WindowsTerminal", "")
+	data, mime, ok := searchIconByName(dir, "Microsoft.WindowsTerminal", "", false)
 	if !ok {
 		t.Fatalf("应该搜到 Windows Terminal 的图标，请求过: %v", *paths)
 	}
@@ -168,7 +170,7 @@ func TestSearchIconByNameHitsIconifyAndCaches(t *testing.T) {
 
 	// 第二次必须走磁盘缓存：把 API 指到死地址也不会失败。
 	iconifyBase = "http://127.0.0.1:1"
-	again, _, ok := searchIconByName(dir, "Microsoft.WindowsTerminal", "")
+	again, _, ok := searchIconByName(dir, "Microsoft.WindowsTerminal", "", false)
 	if !ok || string(again) != svg {
 		t.Fatalf("第二次请求应该命中磁盘缓存: ok=%v len=%d", ok, len(again))
 	}
@@ -184,7 +186,7 @@ func TestSearchIconByNameRejectsWrongSoftware(t *testing.T) {
 	iconifyBase = ts.URL
 	defer func() { iconifyBase = oldBase }()
 
-	if _, _, ok := searchIconByName(dir, "Voidtools.Everything", ""); ok {
+	if _, _, ok := searchIconByName(dir, "Voidtools.Everything", "", false); ok {
 		t.Fatal("arcticons:note-everything 不是 Everything，不能采用")
 	}
 	key, fresh := iconSearchMarker(dir, iconSearchMarkerPath(dir, "Voidtools.Everything"))

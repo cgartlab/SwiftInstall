@@ -50,6 +50,19 @@ var iconSearchPrefixes = map[string]bool{
 	"cib":          true,
 }
 
+// iconSearchColorPrefixes 是上面集合里**本身带配色**的那一部分。
+//
+// 第一轮搜索只认这些：arcticons 整集单色、simple-icons 按品牌官方色出图
+// （GitHub、Apple、X 的官方色就是黑色）、thesvg 以描边稿为主，放进 <img> 里
+// 都渲染成黑图标。彩色集合先试，试不到再放开全部。
+var iconSearchColorPrefixes = map[string]bool{
+	"selfhst":      true,
+	"thesvg-color": true,
+	"logos":        true,
+	"devicon":      true,
+	"cib":          true,
+}
+
 // iconSearchBanned 是实测会张冠李戴的组合，无论匹配规则怎么说都不接受。
 var iconSearchBanned = map[string]bool{
 	// Everything（voidtools 的文件搜索）→ 一个便签类 App
@@ -70,24 +83,31 @@ var iconIDSuffixes = map[string]bool{
 
 // searchIconByName 拿软件名去 Iconify 搜图标库，命中就下载，结果缓存到磁盘。
 //
+// colorOnly 为 true 时只接受本身带配色的集合（见 iconSearchColorPrefixes），
+// 并且下载后还要再确认一遍不是单色图——单色图标在 <img> 里就是一片黑。
+// 这一轮**不读也不写**「没搜到」的标记：上次可能是因为只搜到单色才记了 "-"，
+// 若这里沿用，就永远等不到彩色版本。
+//
 // 返回的 mime 恒为 image/svg+xml。搜不到、超时、下载失败都返回 false——图标是
 // 装饰，任何一步失败都不该让这个接口报错或变慢。
-func searchIconByName(dir, id, name string) ([]byte, string, bool) {
+func searchIconByName(dir, id, name string, colorOnly bool) ([]byte, string, bool) {
 	marker := iconSearchMarkerPath(dir, id)
-	if dir != "" {
+	if dir != "" && !colorOnly {
 		// 上次的结果：命中直接返回本地文件，没搜到就等过了 TTL 再试。
 		if key, fresh := iconSearchMarker(dir, marker); fresh {
 			if key == "-" {
 				return nil, "", false
 			}
 			if data, err := os.ReadFile(iconCachePath(dir, iconifyCacheSlug(key), ".svg")); err == nil && len(data) > 0 {
-				return data, "image/svg+xml", true
+				if colorOnly || !iconIsFlatMonochrome(data, "image/svg+xml") {
+					return data, "image/svg+xml", true
+				}
 			}
 		}
 	}
 
 	for _, query := range iconSearchQueries(id, name) {
-		cands := iconSearchCandidates(query, iconifySearch(query))
+		cands := iconSearchCandidates(query, iconifySearch(query), colorOnly)
 		for _, cand := range cands {
 			u := fmt.Sprintf("%s/%s.svg", iconifyBase, strings.ReplaceAll(cand, ":", "/"))
 			data, mime, err := fetchIcon(u)
@@ -97,6 +117,10 @@ func searchIconByName(dir, id, name string) ([]byte, string, bool) {
 			if !strings.HasPrefix(mime, "image/") {
 				mime = "image/svg+xml"
 			}
+			// 单色图当图标就是一片黑，换下一个候选。
+			if iconIsFlatMonochrome(data, mime) {
+				continue
+			}
 			if dir != "" {
 				saveIcon(dir, iconifyCacheSlug(cand), data, ".svg")
 				writeIconSearchMarker(dir, marker, cand)
@@ -105,7 +129,8 @@ func searchIconByName(dir, id, name string) ([]byte, string, bool) {
 		}
 	}
 
-	if dir != "" {
+	// 只有「全部集合都试过」那一轮才记 miss，否则彩色那一轮会把机会关掉。
+	if dir != "" && !colorOnly {
 		writeIconSearchMarker(dir, marker, "-")
 	}
 	return nil, "", false
@@ -209,19 +234,23 @@ func iconifySearch(query string) []string {
 // iconSearchCandidates 从搜索结果里挑出可以用的候选，按可用程度排序。
 //
 // 规则（宁可没有，也不要放错）：
-//   - 前缀必须在白名单里；
+//   - 前缀必须在白名单里；colorOnly 时只在带配色的集合里挑；
 //   - 图标名与搜索词严格对得上：完全相等，或以「搜索词-」开头、以「-搜索词」结尾；
 //   - 结果里 -dark / -light 只是同一图标的主题变体，比较时去掉；
 //   - 黑名单优先于一切。
-func iconSearchCandidates(query string, icons []string) []string {
+func iconSearchCandidates(query string, icons []string, colorOnly bool) []string {
 	slug := iconSearchSlug(query)
 	if len(slug) < 3 {
 		return nil
 	}
+	allowed := iconSearchPrefixes
+	if colorOnly {
+		allowed = iconSearchColorPrefixes
+	}
 	var out []string
 	for _, cand := range icons {
 		prefix, name, ok := strings.Cut(cand, ":")
-		if !ok || name == "" || !iconSearchPrefixes[prefix] || iconSearchBanned[cand] {
+		if !ok || name == "" || !allowed[prefix] || iconSearchBanned[cand] {
 			continue
 		}
 		n := iconThemeBase(prefix, name)

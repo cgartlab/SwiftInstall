@@ -82,6 +82,10 @@ func iconCacheDir() string {
 // 来源依次是：按 slug 猜两个图标库的 CDN → 从本机已安装程序提取 → 拿软件名去
 // Iconify 搜。全都拿不到时返回 1×1 透明占位图（X-Icon-Miss: 1），前端回退到
 // 字母图标——「没有图标」不是错误，不该让整个列表因此变慢或报错。
+//
+// 每一步都**先要彩色**：单色深/浅的图标（simple-icons 的品牌色常常就是黑色、
+// arcticons 整集单色、Windows 偶尔给个黑方块）不直接返回，而是记成兜底，
+// 等彩色来源都试过还找不到才用它。用户的原话是「黑色肯定不对，要彩色图标」。
 func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 	if !requireGET(w, r) {
 		return
@@ -96,17 +100,33 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 	slugs := iconSlugs(id, name)
 	dir := iconCacheDir()
 
+	// 单色兜底：第一张被判定为「单色深/浅」的图。只有彩色来源全落空时才用它。
+	var fallback []byte
+	var fallbackMime string
+	keepFallback := func(data []byte, mime string) {
+		if len(fallback) == 0 {
+			fallback, fallbackMime = data, mime
+		}
+	}
+
 	// 1) 磁盘缓存：命中直接返回，不发任何网络请求。
+	//    缓存里也可能存着单色图（修复前抓下来的），同样降级成兜底，
+	//    这样老缓存不必等过期就会重新去找彩色版本。
 	if dir != "" {
 		for _, slug := range slugs {
 			if path, mime, ok := iconFromCache(dir, slug); ok {
-				serveIconFile(w, path, mime)
+				if data, err := os.ReadFile(path); err == nil && iconIsFlatMonochrome(data, mime) {
+					keepFallback(data, mime)
+					continue
+				}
+				serveIconFile(w, path, mime, "cache")
 				return
 			}
 		}
 	}
 
-	// 2) 开源图标库：按包 ID 推出的 slug 取图。
+	// 2) 开源图标库：按包 ID 推出的 slug 取图。dashboard-icons 是彩色的，
+	//    simple-icons 按品牌官方色出图（常常就是黑），会落进兜底。
 	for _, slug := range slugs {
 		for _, src := range iconSources {
 			data, mime, err := fetchIcon(fmt.Sprintf(src.url, slug))
@@ -116,7 +136,11 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 			if dir != "" {
 				saveIcon(dir, slug, data, src.ext)
 			}
-			serveIconBytes(w, data, mime)
+			if iconIsFlatMonochrome(data, mime) {
+				keepFallback(data, mime)
+				continue
+			}
+			serveIconBytes(w, data, mime, "cdn")
 			return
 		}
 	}
@@ -125,30 +149,34 @@ func (s *server) handleIcon(w http.ResponseWriter, r *http.Request) {
 	//
 	// 但 Windows 有时只给得到单色低配版（黑方块）。这种情况先别急着用：
 	// 让 4) 的按名搜索试一次（那是彩色的官方样式图），库也找不到再退回它。
-	var lowQualityPNG []byte
 	if png, good, ok := installedIcon(id); ok {
-		if good {
-			serveIconBytes(w, png, "image/png")
+		if good && !iconIsFlatMonochrome(png, "image/png") {
+			serveIconBytes(w, png, "image/png", "installed")
 			return
 		}
-		lowQualityPNG = png
+		keepFallback(png, "image/png")
 	}
 
 	// 4) 拿软件名去图标库搜（覆盖 MSIX 应用、没有卸载表条目的软件）。
-	if data, mime, ok := searchIconByName(dir, id, name); ok {
-		serveIconBytes(w, data, mime)
+	//    先只认彩色集合；一轮落空再放开单色集合，但仍要求搜到的图不是单色。
+	if data, mime, ok := searchIconByName(dir, id, name, true); ok {
+		serveIconBytes(w, data, mime, "iconify-color")
+		return
+	}
+	if data, mime, ok := searchIconByName(dir, id, name, false); ok {
+		serveIconBytes(w, data, mime, "iconify-any")
 		return
 	}
 
-	// 低配图里还有一种更糟的：整块纯色（实测 TrafficMonitor 的 122 字节纯黑
-	// 32×32，浅色下是黑方块、深色下直接消失）。这种连"能认出来的图标"都算不上，
-	// 不如回退到字母块。
-	if lowQualityPNG != nil && !solidIcon(lowQualityPNG) {
-		serveIconBytes(w, lowQualityPNG, "image/png")
+	// 5) 兜底：单色图。黑色 logo 至少认得出是哪个软件，比字母块强；
+	//    但「一整块纯色」不算图标（实测 TrafficMonitor 的 122 字节纯黑 32×32，
+	//    浅色下是黑方块、深色下直接消失），这种宁可回退字母块。
+	if len(fallback) > 0 && !(strings.HasSuffix(fallbackMime, "png") && solidIcon(fallback)) {
+		serveIconBytes(w, fallback, fallbackMime, "fallback")
 		return
 	}
 
-	// 5) 都没有：记下 miss（24 小时内不再重试），返回 1×1 占位图。
+	// 6) 都没有：记下 miss（24 小时内不再重试），返回 1×1 占位图。
 	if dir != "" {
 		for _, slug := range slugs {
 			markIconMiss(dir, slug)
@@ -356,14 +384,19 @@ func installedIcon(id string) (data []byte, good bool, ok bool) {
 }
 
 // serveIconBytes 统一设置图标响应头。
-func serveIconBytes(w http.ResponseWriter, data []byte, mime string) {
+// source 只用于排查（X-Icon-Source 响应头）：图标是黑是彩，光看图片分不出
+// 是哪一路给的，排查「为什么这个是黑的」时这一步比读代码快得多。
+func serveIconBytes(w http.ResponseWriter, data []byte, mime, source string) {
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("Cache-Control", "public, max-age=604800")
+	if source != "" {
+		w.Header().Set("X-Icon-Source", source)
+	}
 	_, _ = w.Write(data)
 }
 
 // serveIconFile 把磁盘上已缓存的图标文件发出去。
-func serveIconFile(w http.ResponseWriter, path, mime string) {
+func serveIconFile(w http.ResponseWriter, path, mime, source string) {
 	f, err := os.Open(path)
 	if err != nil {
 		serveIconMiss(w)
@@ -372,6 +405,9 @@ func serveIconFile(w http.ResponseWriter, path, mime string) {
 	defer f.Close()
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("Cache-Control", "public, max-age=604800")
+	if source != "" {
+		w.Header().Set("X-Icon-Source", source)
+	}
 	_, _ = io.Copy(w, f)
 }
 
