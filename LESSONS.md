@@ -53,6 +53,8 @@
 - 失误：GUI 应用按 formula 安装失败 → 规则：GUI 应用在清单标 `kind: cask`；`kind` 留空时后端按 formula 优先、再 cask 自动探测
 - 失误：发布只产出 Windows amd64 → 规则：release 矩阵覆盖 darwin/arm64、darwin/amd64、windows/amd64、linux/amd64，产物命名 `sis-<os>-<arch>[.exe]`，并校验 `sis version` 含 tag
 
+- 失误：`sis mirror` 只把镜像写进 shell rc 和 `mirror.env`，而 `homebrew.go` 从不读它——从 Finder / 桌面图标 / 快捷方式启动时 rc 不会被 source，镜像对 sis 自己调起的 brew 完全无效 → 规则：给子进程用的配置必须从文件读一遍再注入环境（`mirror.EnvVars()`），不要依赖父 shell 的继承。合并环境变量走 `mergeEnv`：Windows 折叠大小写（环境变量不区分大小写），Unix 保留两套（大小写是两个变量）。
+
 ## GUI / 测试
 
 - 失误：给只读 handler 批量加 GET 守卫时误伤了 `/api/preset`（它支持 POST 保存预设），且只跑了单测没跑全量，导致回归入库 → 规则：改 HTTP 方法校验前先确认该 handler 是否 GET+POST；提交前必须跑 `go test ./...`（不仅目标用例）。

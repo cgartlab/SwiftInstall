@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"github.com/cgartlab/SwiftInstall/internal/execx"
+	"github.com/cgartlab/SwiftInstall/internal/mirror"
 	"net/http"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -463,15 +465,25 @@ func (h *HomebrewBackend) env(proxy string) []string {
 		"HOMEBREW_NO_INSTALL_CLEANUP=1",
 		"HOMEBREW_NO_ANALYTICS=1",
 	)
+	// 让 `sis mirror` 配的镜像对 sis 自己调起的 brew 也生效：从 Finder /
+	// 桌面图标启动时 shell rc 不会被 source，只有 mirror.env 还在。
+	env = mergeEnv(env, mirror.EnvVars(), envKeysCaseInsensitive())
 	if proxy != "" {
-		env = append(env,
-			"ALL_PROXY="+proxy,
-			"HTTPS_PROXY="+proxy,
-			"HTTP_PROXY="+proxy,
-			"all_proxy="+proxy,
-			"https_proxy="+proxy,
-			"http_proxy="+proxy,
-		)
+		vars := []string{
+			"ALL_PROXY=" + proxy,
+			"HTTPS_PROXY=" + proxy,
+			"HTTP_PROXY=" + proxy,
+		}
+		if !envKeysCaseInsensitive() {
+			// Unix 上大小写是两个不同的变量，curl / git 会读小写那套；
+			// Windows 环境变量不区分大小写，加小写只会制造重复。
+			vars = append(vars,
+				"all_proxy="+proxy,
+				"https_proxy="+proxy,
+				"http_proxy="+proxy,
+			)
+		}
+		env = mergeEnv(env, vars, envKeysCaseInsensitive())
 	}
 	return env
 }
@@ -564,3 +576,46 @@ func stdinIsTerminal() bool {
 	}
 	return fi.Mode()&os.ModeCharDevice != 0
 }
+
+// mergeEnv 把 over 里的键覆盖到 base 上，同名只保留一份。
+//
+// 直接 append 会在 base 里已经有同名键时留下两份，而子进程拿到哪一份取决于
+// 运行时实现——环境变量这种东西不能靠「后写的赢」去赌。
+//
+// foldKeys 表示比较键时忽略大小写：Windows 的环境变量本来就不区分大小写，
+// 父进程里有 `https_proxy` 而我们追加 `HTTPS_PROXY` 时，系统看到的是两个
+// 同名变量，取到哪个说不准。Unix 上必须区分——那里大小写是两个变量。
+func mergeEnv(base, over []string, foldKeys bool) []string {
+	if len(over) == 0 {
+		return base
+	}
+	keyOf := func(k string) string {
+		if foldKeys {
+			return strings.ToUpper(k)
+		}
+		return k
+	}
+	idx := make(map[string]int, len(base))
+	for i, kv := range base {
+		if k, _, ok := strings.Cut(kv, "="); ok {
+			idx[keyOf(k)] = i
+		}
+	}
+	for _, kv := range over {
+		k, _, ok := strings.Cut(kv, "=")
+		if !ok {
+			continue
+		}
+		key := keyOf(k)
+		if i, exists := idx[key]; exists {
+			base[i] = kv
+			continue
+		}
+		idx[key] = len(base)
+		base = append(base, kv)
+	}
+	return base
+}
+
+// envKeysCaseInsensitive 说明这个平台的环境变量是否区分大小写。
+func envKeysCaseInsensitive() bool { return runtime.GOOS == "windows" }
