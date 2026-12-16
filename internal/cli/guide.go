@@ -38,8 +38,9 @@ func newGuideCmd() *cobra.Command {
 			name := args[0]
 			eq := audit.FindEquivalence(cat, name)
 			if eq == nil {
-				// 表格跟在后面，走同一个流才不会在合并输出时被排到前面。
-				fmt.Printf("未找到 %q 的迁移指导。可用的有：\n", name)
+				// 提示必须走 stderr：--format json 时 stdout 只能有 JSON，
+				// 混进一句中文会让 `| jq` 直接报解析错误。
+				fmt.Fprintf(os.Stderr, "未找到 %q 的迁移指导。可用的有：\n", name)
 				return listGuides(cat, format)
 			}
 			if format == "silent" {

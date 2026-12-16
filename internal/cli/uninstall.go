@@ -81,6 +81,10 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 	if plan.ToDo() == 0 {
 		if !quiet {
 			fmt.Fprintf(os.Stderr, "  没有需要卸载的软件：清单里 %d 项都没安装。\n", plan.Total())
+		} else if format == "json" {
+			// 与 install 一致：「没事可做」也要给出一份 JSON，
+			// 空输出让调用方分不清「没活干」和「进程没跑起来」。
+			renderer.Summary(&engine.Summary{Total: plan.Total(), Skipped: plan.Total()})
 		}
 		return nil
 	}

@@ -52,6 +52,20 @@ chk 3 "$BIN" list -f "/nonexistent/sis.yaml"
 # 这里只验证「少给参数」这种确定会失败的用法。
 chk 2 "$BIN" explain
 
+# --format json 的 stdout 必须是一个 JSON 对象：混进一句中文提示，`| jq` 就报错，
+# 而 CI 只看到 exit 0。这里用首尾字符做粗检（脚本不能假设装了 jq / python）。
+jsonchk() { local name=$1; shift; local out c first last;
+  out=$("$@" 2>/dev/null); c=$?
+  if [ "$c" != "0" ]; then fail=$((fail+1)); echo "FAIL(json) $name exit=$c"; return; fi
+  first=$(printf '%s' "$out" | head -c 1); last=$(printf '%s' "$out" | tail -c 1)
+  case "$first$last" in
+    "{}"|"[]") pass=$((pass+1)) ;;
+    *) fail=$((fail+1)); echo "FAIL(json) $name stdout 不是单个 JSON 值: $(printf '%s' "$out" | head -c 100)" ;;
+  esac; }
+jsonchk "version"        "$BIN" version --format json
+jsonchk "guide 未命中"    "$BIN" guide NoSuchApp --format json
+jsonchk "toollist verify" "$BIN" toollist verify --format json
+
 PORT=$(( (RANDOM % 2000) + 9000 ))
 "$BIN" gui --no-open --port "$PORT" >/dev/null 2>&1 & GPID=$!
 sleep 2

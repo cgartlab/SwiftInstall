@@ -118,6 +118,10 @@ func runInstall(cmd *cobra.Command, args []string) error {
 		if !quiet {
 			fmt.Fprintf(os.Stderr, "  没有需要安装的软件：清单里 %d 项都已安装。\n", plan.Total())
 			fmt.Fprintln(os.Stderr, "  想重新安装，去掉 --skip-existing 或加 --skip-existing=false。")
+		} else if format == "json" {
+			// 「没事可做」也要给出一份 JSON：空输出让调用方分不清
+			// 「没活干」和「进程根本没跑起来」。
+			renderer.Summary(&engine.Summary{Total: plan.Total(), Skipped: plan.Total()})
 		}
 		return nil
 	}
