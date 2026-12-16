@@ -888,11 +888,14 @@ function loadConfirmInfo(ids) {
     .then((d) => {
       if ($("confirm").hidden) return;
       meta.remove();
-      const rows = [];
-      if (d.version) rows.push("版本 " + d.version);
-      if (d.publisher) rows.push("发布者 " + d.publisher);
-      if (d.license) rows.push("授权 " + d.license);
-      if (!rows.length) rows.push("暂时没有额外详情（不影响安装）");
+    const rows = [];
+    if (d.version) rows.push("版本 " + d.version);
+    // 这里原来还有「发布者」和「授权」两行，读的是 d.publisher / d.license——
+    // 而 /api/info 从来就没返回过这两个字段（backend.PackageInfo 里也没有）。
+    // 于是它们永远不会渲染，是一段看起来在工作的死代码。
+    // 真要显示发布者，得先有与语言无关的来源：winget show 的字段名随系统语言变
+    // （中文是「发布者」、英文是 Publisher），拿它做解析会在别的语言下静默失败。
+    if (!rows.length) rows.push("暂时没有额外详情（不影响安装）");
       const el = document.createElement("div");
       el.className = "cf-meta";
       el.textContent = rows.join(" · ");
