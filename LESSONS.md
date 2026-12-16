@@ -75,9 +75,13 @@
 
 ## 编辑手法（Agent 自查）
 
+- 失误：用 PowerShell 的 here-string（@'...'@）拼代码块时习惯性写 Substring(1) 去掉「开头的换行」——但 @' 后面紧跟的那一行本身就是内容的第一行，没有前导换行，于是被砍掉的是第一个字符（// 变成 /，- 变成空格），Go 直接语法错误。→ 规则：here-string 直接用，不要 Substring(1)；需要空行就在拼接处显式加。
+
+
 - 失误：第 23 轮删掉主界面的内联命令面板后，`TestCommandPaletteEscapesImportedTitles` 红了，而我在同一条命令里看到 `TEST=1` 还是提交并推送了——测试红着进了远程。→ 规则：提交前那条 `go test ./...` 的退出码必须单独判断并显式打印（`TEST_EXIT=<code>` 加一句绿/红结论），不要在一长串输出里靠肉眼扫 `FAIL`；红了先修测试再提交，不要「先推、下一条再补」。
 
 ## 编辑手法（Agent 自查）
+
 
 - 失误：在 PowerShell 里用 `'`n'`（单引号）拼换行——单引号里的反引号是字面量，于是往 app.js 里写进了两个字面字符 `` `n ``，页面直接 `SyntaxError: Unexpected identifier '$'`，列表整个渲染不出来 → 规则：拼换行一律用双引号 `` "`n" ``；改完 HTML/JS 立刻跑 `test/browser/console-check.mjs`，语法错误会当场现形，不要等到最后一起测。
 
