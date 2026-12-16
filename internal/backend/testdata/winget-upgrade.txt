@@ -1,0 +1,42 @@
+名称                                                         ID                           版本            可用            源
+--------------------------------------------------------------------------------------------------------------------------------
+7-Zip 26.03 (x64 edition)                                    7zip.7zip                    26.03.00.0      26.06           winget
+AIDA64 Extreme v8.40                                         FinalWire.AIDA64.Extreme     8.40            8.50            winget
+Android SDK Platform-Tools                                   Google.PlatformTools         37.0.1          37.0.4          winget
+calibre 64bit                                                calibre.calibre              9.14.0          9.20.0          winget
+Clash Verge                                                  ClashVergeRev.ClashVergeRev  2.5.10          2.6.0           winget
+CPUID CPU-Z 3.01                                             CPUID.CPU-Z                  3.01            3.02.1          winget
+Deno                                                         DenoLand.Deno                2.9.6           2.9.9           winget
+DiskGenius V5.6.1                                            Eassos.DiskGenius            Unknown         6.3.0           winget
+FFmpeg                                                       Gyan.FFmpeg                  9.0.1           9.1             winget
+fzf                                                          junegunn.fzf                 0.74.4          0.76.0          winget
+Git                                                          Git.Git                      2.55.0.3        2.56.1.2        winget
+GitHub CLI                                                   GitHub.cli                   2.102.0         2.106.1         winget
+GNU Privacy Guard                                            GnuPG.GnuPG                  2.5.22          2.5.24          winget
+Gpg4win (5.1.0)                                              GnuPG.Gpg4win                5.1.0           5.1.2           winget
+Krita (x64) 5.3.3 (git 858d352)                              KDE.Krita                    5.3.3.0         5.3.5.0         winget
+Maxon App                                                    Maxon.MaxonApp               2026.0.0        2027.1.1        winget
+Maxon Cinema 4D 2025                                         Maxon.Cinema4D.2025          2025.3.2        2025.3.3        winget
+Microsoft Visual C++ v14 Redistributable (x64) - 14.51.36247 Microsoft.VCRedist.2015+.x64 14.51.36247.0   14.52.37029.0   winget
+Microsoft Visual C++ v14 Redistributable (x86) - 14.51.36247 Microsoft.VCRedist.2015+.x86 14.51.36247.0   14.52.37029.0   winget
+Mozilla Thunderbird (x64 en-US)                              Mozilla.Thunderbird          161.0           162.0           winget
+MPV Player                                                   shinchiro.mpv                v0.41.0         0.42.0          winget
+Node.js                                                      OpenJS.NodeJS                26.7.0          26.12.1         winget
+OBS Studio                                                   OBSProject.OBSStudio         32.2.1          33.0.3          winget
+Obsidian                                                     Obsidian.Obsidian            1.13.7          1.15.1          winget
+Outlook for Windows                                          Microsoft.Outlook            1.2026.1103.200 1.2026.1201.200 winget
+PotPlayer-64 bit                                             Daum.PotPlayer               26.08.19.0      26.10.21.0      winget
+PuTTY release 0.84 (64-bit)                                  PuTTY.PuTTY                  0.84.0.0        0.85.0.0        winget
+Python Launcher                                              Python.Launcher              3.13.5          3.15.3          winget
+RipGrep MSVC                                                 BurntSushi.ripgrep.MSVC      15.2.0          16.0.0          winget
+rtk                                                          rtk-ai.rtk                   1.0.1           1.4.0           winget
+scrcpy                                                       Genymobile.scrcpy            4.1             5.0.1           winget
+ShellCheck                                                   koalaman.shellcheck          0.11.0          0.12.0          winget
+Syncthing                                                    Syncthing.Syncthing          2.1.3           2.2.0           winget
+Tailscale                                                    Tailscale.Tailscale          1.104.5         1.106.4         winget
+Unity Hub 3.21.0                                             Unity.UnityHub               3.21.0.65535    4.0.3.65535     winget
+Wacom Tablet                                                 Wacom.WacomTabletDriver      6.4.14-1        6.4.15-1        winget
+剪映专业版                                                   ByteDance.JianyingPro        11.1.0.14287    12.0.0.15020    winget
+微信                                                         Tencent.WeChat.Universal     4.2.0.53        4.2.1.53        winget
+网易云音乐                                                   NetEase.CloudMusic           3.1.39.205426   3.1.45.205680   winget
+39 升级可用。

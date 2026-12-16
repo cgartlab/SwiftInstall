@@ -414,6 +414,16 @@ func wingetOverflowedID(cell string) string {
 	}
 	last := fields[len(fields)-1]
 	if !strings.ContainsAny(last, ".\\") || wingetVersionLike.MatchString(last) {
+		// 名称太长会把「名称 + ID + 已装版本」挤成一个单元格，此时最后一个
+		// token 是版本号，ID 在它左边。从右往左找第一个像 ID 的 token。
+		// 实测：Microsoft Visual C++ Redistributable 这两行就是这样，
+		// 不这样找回，它们的更新会被静默漏掉（39 条只认出 37 条）。
+		for i := len(fields) - 2; i >= 0; i-- {
+			f := fields[i]
+			if strings.ContainsAny(f, ".\\") && !wingetVersionLike.MatchString(f) {
+				return f
+			}
+		}
 		return ""
 	}
 	return last
