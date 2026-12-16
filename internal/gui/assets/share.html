@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.ico">
 <style>
   :root{--paper:#F4EFE6;--card:#FBF8F1;--ink:#1C1B17;--muted:#6E6B60;--faint:#746C60;--line:#DDD6C7;
-    --green:#2F5D46;--green-soft:#E7EEE8;--amber:#A9762A;--amber-soft:#F4EAD8;
+    --green:#2F5D46;--green-soft:#E7EEE8;--amber:#8C5F1E;--amber-soft:#F4EAD8;
     --on-accent:#FFFFFF;--err:#9A3D30;--on-moss:#2C4D3C;
     --ease-out:cubic-bezier(.23,1,.32,1);
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
@@ -127,7 +127,7 @@ $("#dlBtn").onclick=()=>{
     g.font='600 18px -apple-system,"PingFang SC",sans-serif'; const clw=g.measureText(label).width+24;
     const bgx=x+nw+14, bgy=y+2;
     g.fillStyle=(lic==="freemium")?cv("--amber-soft","#F4EAD8"):cv("--green-soft","#E7EEE8"); rr(g,bgx,bgy,clw,30,15); g.fill();
-    g.fillStyle=(lic==="freemium")?cv("--amber","#A9762A"):cv("--green","#2F5D46"); g.fillText(label, bgx+12, bgy+22);
+    g.fillStyle=(lic==="freemium")?cv("--amber","#8C5F1E"):cv("--green","#2F5D46"); g.fillText(label, bgx+12, bgy+22);
     g.strokeStyle=cv("--line","#E8E2D5"); g.beginPath(); g.moveTo(x,y+30); g.lineTo(x+colW,y+30); g.stroke();
   }
   const fy=H-pad-foot+40;

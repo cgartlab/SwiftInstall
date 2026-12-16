@@ -116,10 +116,35 @@ func TestNoKnownLowContrastColors(t *testing.T) {
 		"styles.css", "health.html", "share.html", "swap.html", "toollists.html", "cmdk.js",
 	} {
 		src := strings.ToUpper(readAssetForTest(t, name))
-		for _, bad := range []string{"#9A9384", "#6F6858"} {
+		for _, bad := range []string{"#9A9384", "#6F6858", "#A9762A"} {
 			if strings.Contains(src, bad) {
 				t.Errorf("%s 里还有低对比度的 %s", name, bad)
 			}
 		}
 	}
+}
+
+// 子页面的 chip 用 --amber 写在 --amber-soft 底上，字号 11–12px。
+// 这一对是页面自己的 token（styles.css 里叫 --copper），所以单独钉：
+// 旧的 #A9762A 在 #F4EAD8 上只有 3.31:1，换掉后是 4.67:1。
+func TestSubpageAmberChipMeetsAA(t *testing.T) {
+	for _, page := range []string{"audit.html", "health.html", "share.html", "swap.html", "toollists.html"} {
+		src := readAssetForTest(t, page)
+		fg, bg := firstTokenHex(src, "amber"), firstTokenHex(src, "amber-soft")
+		if fg == "" || bg == "" {
+			continue // 这个页面没有这对 token
+		}
+		if r := contrastRatio(fg, bg); r < 4.5 {
+			t.Errorf("%s: --amber %s on --amber-soft %s = %.2f，低于 4.5", page, fg, bg, r)
+		}
+	}
+}
+
+// firstTokenHex 取页面里某个自定义属性的第一个取值（亮色那套）。
+func firstTokenHex(src, token string) string {
+	re := regexp.MustCompile(`(?i)--` + regexp.QuoteMeta(token) + `\s*:\s*(#[0-9A-Fa-f]{6})`)
+	if m := re.FindStringSubmatch(src); m != nil {
+		return strings.ToUpper(m[1])
+	}
+	return ""
 }
