@@ -88,7 +88,9 @@ func newToollistShowCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				// 清单 id 写错、或者这份清单不是给当前平台的——都是用法问题，
+				// 让脚本能靠退出码区分「参数错」和「装失败」。
+				return usageErrorf("%v", err)
 			}
 			format, _ := cmd.Flags().GetString("format")
 			if format == "json" {
@@ -154,7 +156,7 @@ func newToollistExportCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				return usageErrorf("%v", err)
 			}
 			path := out
 			if path == "" {
@@ -196,7 +198,7 @@ func newToollistVerifyCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				return usageErrorf("%v", err)
 			}
 			now := time.Now()
 			format, _ := cmd.Flags().GetString("format")

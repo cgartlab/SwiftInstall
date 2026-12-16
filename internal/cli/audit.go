@@ -62,7 +62,12 @@ func loadToollist(path, id string) (*toollist.Catalog, error) {
 		return toollist.LoadFile(path)
 	}
 	if id != "" {
-		return toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
+		c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
+		if err != nil {
+			// 清单 id 写错、或者这份清单不是给当前平台的——都是用法问题。
+			return nil, usageErrorf("%v", err)
+		}
+		return c, nil
 	}
 	return toollist.LoadBuiltinForPlatform()
 }
