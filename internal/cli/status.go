@@ -117,7 +117,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 					icon = "○"
 				}
 			}
-			fmt.Fprintf(os.Stderr, "  [%d/%d] %s %s\n", i+1, len(m.Packages), icon, pkg.ID)
+			fmt.Fprintf(os.Stderr, "  [%d/%d] %s %s\n", i+1, len(m.Packages), icon, displayName(pkg))
 		}
 	}
 

@@ -133,7 +133,7 @@ func newPresetShowCmd() *cobra.Command {
 				if kind == "" {
 					kind = "auto"
 				}
-				fmt.Fprintf(os.Stderr, "    %-28s (%s)\n", p.ID, kind)
+				fmt.Fprintf(os.Stderr, "    %-28s (%s)\n", displayName(p), kind)
 			}
 			fmt.Fprintln(os.Stderr)
 			return nil

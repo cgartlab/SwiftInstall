@@ -20,8 +20,8 @@ func TestListNamePrecedence(t *testing.T) {
 		{"空白 name 当作没有", manifest.Package{ID: "Gyan.FFmpeg", Name: "   "}, "FFmpeg"},
 	}
 	for _, tc := range cases {
-		if got := listName(tc.pkg); got != tc.want {
-			t.Errorf("%s: listName(%+v) = %q, want %q", tc.name, tc.pkg, got, tc.want)
+		if got := displayName(tc.pkg); got != tc.want {
+			t.Errorf("%s: displayName(%+v) = %q, want %q", tc.name, tc.pkg, got, tc.want)
 		}
 	}
 }

@@ -108,7 +108,7 @@ func listTable(packages []manifest.Package, source string, color bool) error {
 			// 显示名优先用清单里用户自己写的，其次内置中文表，最后才退回 ID。
 			// 以前这里直接打 ID：商店包会显示成 9pktq5699m62，用户认不出那是
 			// iCloud；而窗口里同一个包显示的是「iCloud」——同一个问题两种答案。
-			name := listName(pkg)
+			name := displayName(pkg)
 			line := "    " + pkg.ID
 			if name != "" && name != pkg.ID {
 				line = fmt.Sprintf("    %-30s %s%s%s", name, dim, pkg.ID, reset)
@@ -146,11 +146,11 @@ func listJSON(packages []manifest.Package, source string) error {
 	return nil
 }
 
-// listName 决定一行显示什么名字：清单里用户自己写的 name 优先，
+// displayName 决定一行显示什么名字：清单里用户自己写的 name 优先，
 // 其次内置中文表（pkgmeta），最后才退回包 ID。
 //
 // 优先级与 AGENTS.md 里「显示名」的约定一致：用户的语境 > 内置表 > ID。
-func listName(pkg manifest.Package) string {
+func displayName(pkg manifest.Package) string {
 	if n := strings.TrimSpace(pkg.Name); n != "" {
 		return n
 	}
