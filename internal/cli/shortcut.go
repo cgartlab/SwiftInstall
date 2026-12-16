@@ -49,7 +49,7 @@ func newShortcutCmd() *cobra.Command {
 			for _, p := range res.Created {
 				fmt.Println("  " + p)
 			}
-			fmt.Println("\n现在可以从开始菜单或桌面打开 SwiftInstall。")
+			fmt.Println("\n现在可以从开始菜单 / 桌面 / 应用程序文件夹打开 SwiftInstall。")
 			return nil
 		},
 	}
@@ -103,6 +103,12 @@ func resolveShortcutTarget(explicit string) (string, error) {
 	}
 	self, _ = filepath.Abs(self)
 	dir := filepath.Dir(self)
+
+	// macOS / Linux：入口是一层包装（.app / .desktop），里面执行 `sis gui`，
+	// 有窗口就开窗口、没有就开浏览器。这种平台不需要另一个「窗口版」二进制。
+	if !shortcut.NeedsWindowBinary() {
+		return self, nil
+	}
 
 	for _, name := range []string{"sis-desktop.exe", "SwiftInstall.exe"} {
 		cand := filepath.Join(dir, name)

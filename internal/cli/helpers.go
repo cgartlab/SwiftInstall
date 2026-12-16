@@ -40,6 +40,18 @@ func resolveManifest() string {
 			}
 		}
 	}
+	// 最后看用户配置目录。一键安装脚本会把一份起步清单放在这里，
+	// 否则新机器上 `sis install` 第一句话就是「未找到清单文件」——
+	// 装完却没有东西可装，等于没装（AGENTS.md「装完必须有入口」）。
+	if base, err := os.UserConfigDir(); err == nil {
+		dir := filepath.Join(base, "sis")
+		for _, name := range candidates {
+			cand := filepath.Join(dir, name)
+			if _, err := os.Stat(cand); err == nil {
+				return cand
+			}
+		}
+	}
 	return ""
 }
 

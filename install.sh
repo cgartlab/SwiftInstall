@@ -251,7 +251,27 @@ case ":${PATH}:" in
     ;;
 esac
 
-# 13. 完成
+# 13. 起步清单
+#
+# 没有清单时 `sis install` 的第一句话是「未找到清单文件」，而一键安装的用户
+# 并不知道清单该放哪儿。这里用内置的「新手上手」清单生成一份到配置目录，
+# resolveManifest() 会去那里找（macOS: ~/Library/Application Support/sis，
+# Linux: ~/.config/sis）。用户想改就改，删掉也没关系。
+case "$(uname -s)" in
+  Darwin) config_dir="$HOME/Library/Application Support/sis" ;;
+  *)      config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/sis" ;;
+esac
+starter="${config_dir}/sis.yaml"
+if [ ! -f "$starter" ] && [ ! -f "./sis.yaml" ] && [ ! -f "./software_list.txt" ]; then
+  mkdir -p "$config_dir" 2>/dev/null || true
+  if "$target" toollist export -o "$starter" >/dev/null 2>&1; then
+    ok "已生成起步清单: ${starter}（可自行增删，删掉也能用 -f 指定别的）"
+  else
+    warn "起步清单没生成成功。稍后可以手动运行：sis toollist export -o ~/sis.yaml"
+  fi
+fi
+
+# 14. 完成
 printf '\n'
 ok "SwiftInstall 安装完成！"
 printf '\n'
