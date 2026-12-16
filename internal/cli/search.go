@@ -34,7 +34,7 @@ func runSearch(cmd *cobra.Command, args []string) error {
 	query := strings.TrimSpace(strings.Join(args, " "))
 	limit, _ := cmd.Flags().GetInt("limit")
 	if query == "" {
-		return fmt.Errorf("请提供搜索关键词")
+		return usageErrorf("请提供搜索关键词（例如 sis search git）")
 	}
 
 	be, err := currentBackend()

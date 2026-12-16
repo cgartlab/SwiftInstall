@@ -247,7 +247,7 @@ func LoadBuiltinNamed(name string) (*Catalog, error) {
 	}
 	b, err := builtinFS.ReadFile("builtin/" + fname)
 	if err != nil {
-		return nil, fmt.Errorf("未找到内置软件清单 %q: %w", name, err)
+		return nil, fmt.Errorf("没有这个内置清单：%s（用 sis toollist list 查看有哪些）", name)
 	}
 	return parse(b)
 }
