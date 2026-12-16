@@ -1432,6 +1432,9 @@ async function loadPresetByName(name) {
     const r = await fetch(`/api/preset?name=${encodeURIComponent(name)}`).then((r) => r.json());
     if (r.error) { toast(r.error); return; }
     state.packages = r.packages || [];
+    // 数据源跟着换：已装状态的缓存按 source 区分，不同步会让切预设后
+    // 沿用上一份清单的缓存，闪一下错的「已安装」。
+    state.source = r.source || "preset: " + name;
     state.selected.clear();
     state.installed = {};
     state.statusLoaded = false;
