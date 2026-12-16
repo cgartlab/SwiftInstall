@@ -287,7 +287,7 @@ function render(c){
         <div class="tile" style="background:${tileColor(it.name)}" data-icon>${esc(it.name[0])}</div>
         <div>
           <div class="item-top"><span class="name">${esc(it.name)}</span>
-            <span class="chip ${esc(it.license)}">${LIC[it.license]||it.license}</span>
+              <span class="chip ${esc(it.license)}">${LIC[it.license]||esc(it.license)}</span>
             ${freshState(it.verified_at)==='stale'?'<span class="chip warn">需复核</span>':''}<span class="role">${esc(it.role)}</span></div>
           <p class="why">${esc(it.why)}</p>
           ${src?`<div class="item-links"><a href="${esc(src)}" target="_blank" rel="noopener">官方 / 来源</a></div>`:""}
@@ -306,7 +306,7 @@ function render(c){
       h += `<details class="eq"><summary>
           <span class="from">${esc(from)}</span><span class="arrow">→</span>
           <span class="to">${esc(eq.to.name)}</span>
-          <span class="chip ${esc(eq.to.license)}">${LIC[eq.to.license]||eq.to.license}</span>
+              <span class="chip ${esc(eq.to.license)}">${LIC[eq.to.license]||esc(eq.to.license)}</span>
           ${freshState(eq.verified_at)==='stale'?'<span class="chip warn">需复核</span>':''}<span class="lead">${lead}</span>
         </summary><div class="eq-body">
           <p class="eq-why">${esc(eq.why)}</p>`;

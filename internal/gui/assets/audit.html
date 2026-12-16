@@ -376,7 +376,7 @@ function render(j){
       const cmd = installCommand(r);
       return `<div class="card rep">
         <div class="flow"><span class="a">${esc(r.from)}</span><span class="arw">→</span>
-          <span class="b">${esc(r.name)}</span> <span class="chip ${esc(r.license)}">${LIC[r.license]||r.license}</span>${r.stale==='stale'?'<span class="chip warn">需复核</span>':''}</div>
+          <span class="b">${esc(r.name)}</span> <span class="chip ${esc(r.license)}">${LIC[r.license]||esc(r.license)}</span>${r.stale==='stale'?'<span class="chip warn">需复核</span>':''}</div>
         <div class="why">${esc(r.why)} <span class="src">${src}</span></div>
         <div class="repbtns">${r.playbook?`<button class="guidebtn" type="button" data-gi="${i}">查看迁移指导</button>`:""}${cmd?`<button class="copy" type="button" data-cmd="${esc(cmd)}" title="复制到剪贴板后需要你自己打开终端执行（开发者用法）">复制安装命令</button>`:""}</div>
       </div>`;
@@ -397,7 +397,7 @@ function render(j){
         const cmd = installCommand(a);
         return `<div class="item">
           <div class="top"><span class="nm">${esc(a.name)}</span>
-            <span class="chip ${esc(a.license)}">${LIC[a.license]||a.license}</span>
+            <span class="chip ${esc(a.license)}">${LIC[a.license]||esc(a.license)}</span>
             <span class="role">${esc(a.role)}</span></div>
           <div class="wy">${esc(a.why)} ${src}</div>
           <div class="foot">${cmd?`<button class="copy" type="button" data-cmd="${esc(cmd)}" title="复制到剪贴板后需要你自己打开终端执行（开发者用法）">复制安装命令</button>`:""}</div>
