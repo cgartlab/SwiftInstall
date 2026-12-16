@@ -159,10 +159,14 @@ func LoadFile(path string) (*Catalog, error) {
 func parse(b []byte) (*Catalog, error) {
 	var c Catalog
 	if err := yaml.Unmarshal(b, &c); err != nil {
-		return nil, fmt.Errorf("解析书单失败: %w", err)
+		// 别把 Go 的 yaml 原文甩给用户（"cannot unmarshal !!str `not jso...`
+		// into toollist.Catalog"）——这份文件是用户自己粘贴进来的，他要的是
+		// 「哪里不对、该怎么改」。解析器原文留在括号里，排查时还用得上。
+		return nil, fmt.Errorf("这份文件不是有效的精选清单：格式不对。"+
+			"要以 id: 开头，条目放在 items: 下面，每项至少要有 name。\n（解析器原文：%v）", err)
 	}
 	if c.ID == "" {
-		return nil, fmt.Errorf("书单缺少 id 字段")
+		return nil, fmt.Errorf("这份精选清单缺少 id 字段：在文件开头加一行 `id: 你的清单名`")
 	}
 	return &c, nil
 }
