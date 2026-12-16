@@ -4,7 +4,15 @@
 
 ## [Unreleased]
 
-暂无。
+### 新增
+
+- **新图标：齿轮 + 液态金属材质**。标志从「书签」换成单一封闭形的齿轮：深色方圆底（squircle）+ 8 齿梯形齿齿轮，齿腹用五次平滑过渡（`smootherstep`，两端一二阶导为零），**C² 连续、无尖角**。材质按尺寸分层——256/128/64px 用液态金属（`@paper-design/shaders` 的 `LiquidMetal` 在 WebGL 里渲染，齿轮 PNG 当遮罩，所以**材质换、几何不换**），48/32/16px 用纯色白齿轮；依据是实测：金属的内部明暗在小尺寸会和轮廓抢注意力，32/16px 会糊成一块带洞的灰斑，纯色反而清楚。几何只有一个来源 `docs/logo/v3/masks.mjs`，各尺寸由 `docs/logo/makeicons.ps1` 拼进同一个 `.ico`。
+- **顶部导航改用液态玻璃**。三层结构与 iOS 26 Liquid Glass 同构：半透明底 → `backdrop-filter` 模糊 → SVG 位移折射（`feTurbulence(fractalNoise) → feGaussianBlur → feDisplacementMap`）→ 内高光。`url()` 形式的滤镜在 `backdrop-filter` 里只有 Chromium 支持，所以用 `@supports (-webkit-app-region: inherit)` 包住，其它引擎静默降级为纯模糊；桌面版跑 WebView2（Chromium），能吃到真折射。折射强度 `scale=10`，刻意压到几乎察觉不到——强到能看见就从材质变成了特效。**玻璃只用在这一处**（唯一有内容从下面滚过的表面），其余面板保持实心。
+
+### 变更
+
+- 落地页 favicon 改为直接引用 `docs/logo/app.ico` / `apple-touch-icon.png`，不再内联 SVG——形状只有一个来源，避免两处各自漂移。
+- 设计系统补「七、图标与材质」：图标的分层规则、液态金属的渲染管线、玻璃的三层结构与降级规则、以及「改材质不改几何」的硬纪律。
 
 ## [0.5.0] - 2026-12-02
 

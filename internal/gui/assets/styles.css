@@ -26,6 +26,20 @@
 
 :root { --on-accent:#FFFFFF; --npm-red:#cb3837; --scrim:#0b0b0a; }
 
+/* 材质 token：液态玻璃只用在一处（顶部导航），其余表面保持实心。
+   --glass-rim 是玻璃断面那道内高光，深浅两套取值不同。 */
+:root {
+  --glass-rim: rgba(255, 255, 255, .60);
+  --glass-blur: 18px;
+  --glass-tint: 72%;
+}
+
+/* 深色下内高光要压到很淡，否则一圈白边会像描边。 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --glass-rim: rgba(255, 255, 255, .14); }
+}
+:root[data-theme="dark"] { --glass-rim: rgba(255, 255, 255, .14); }
+
 /* 深色令牌。两处引用必须完全一致（assets_theme_test.go 会逐个属性比对）：
    ① 系统是深色、且用户没有强制浅色；② 用户在设置页手动选了深色。 */
 @media (prefers-color-scheme: dark) {

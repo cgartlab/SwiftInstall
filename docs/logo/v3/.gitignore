@@ -1,0 +1,23 @@
+# 这个目录是图标方向的实验场：只保留「能重新生成一切」的东西 + 结论证据。
+#
+# 保留：*.mjs（几何与材质的生成器）、master-*.png（合成母版）、对比图 PNG（结论证据）
+# 忽略：中间 HTML 与逐变体 SVG —— 它们都能由 .mjs 一条命令重跑出来，入库只是占体积
+
+*.html
+
+# 逐变体 SVG（全部由上面的 .mjs 生成）
+dir-*.svg
+gear-G*.svg
+refine-R*.svg
+polish-P*.svg
+q-Q*.svg
+c-C*.svg
+mat-M*.svg
+icon-tile-*.svg
+icon-bare-*.svg
+mask-gear.svg
+mask-tile.svg
+tile-only.svg
+
+# 单档缩放预览（尺寸阶梯已由 PNG 证据覆盖）
+zoom.png

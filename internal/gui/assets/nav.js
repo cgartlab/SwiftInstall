@@ -26,14 +26,25 @@
   const style = document.createElement("style");
   style.textContent = `
     body.appnav-on { padding-top: ${NAV_H}px !important; --nav-h: ${NAV_H}px; }
+    /* 导航是唯一真正「玻璃」的表面：内容从它下面滚过，才有东西可折射。
+       其余面板保持实心——玻璃用多了文字会糊，那是可读性问题，不是风格问题。 */
     .appnav {
       position: fixed; inset: 0 0 auto 0; height: ${NAV_H}px; z-index: 60;
       display: flex; align-items: center; gap: 20px;
       padding: 0 22px;
-      background: color-mix(in srgb, var(--paper, #f4efe6) 92%, transparent);
-      backdrop-filter: saturate(150%) blur(10px);
-      border-bottom: 1px solid var(--line, #ddd6c7);
+      background: color-mix(in srgb, var(--paper, #f4efe6) 72%, transparent);
+      backdrop-filter: blur(18px) saturate(1.6);
+      box-shadow: inset 0 1px 0 var(--glass-rim, rgba(255,255,255,.6));
+      border-bottom: 1px solid color-mix(in srgb, var(--line, #ddd6c7) 72%, transparent);
       font-family: inherit;
+    }
+    /* Chromium（含 WebView2）才支持 backdrop-filter 里的 url()：叠加真正的折射。
+       其它引擎会静默忽略这条，保留上面的纯模糊。 */
+    @supports (-webkit-app-region: inherit) {
+      .appnav { backdrop-filter: url(#sis-liquid) blur(2px) saturate(1.6); }
+    }
+    @media (prefers-color-scheme: dark) {
+      .appnav { box-shadow: inset 0 1px 0 var(--glass-rim, rgba(255,255,255,.14)); }
     }
     .appnav .brand {
       display: flex; align-items: center; gap: 9px;
@@ -100,6 +111,23 @@
     }
   `;
   document.head.appendChild(style);
+
+  // 液态玻璃的折射滤镜：噪声 → 柔化 → 位移（与 iOS 26 的 Liquid Glass 同一套思路）。
+  // 参数刻意压得很轻（scale 10）：导航条上的折射要「几乎察觉不到」，
+  // 一旦强到能看见，就从材质变成了特效。
+  const svgNS = "http://www.w3.org/2000/svg";
+  const defs = document.createElementNS(svgNS, "svg");
+  defs.setAttribute("width", "0");
+  defs.setAttribute("height", "0");
+  defs.setAttribute("aria-hidden", "true");
+  defs.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+  defs.innerHTML =
+    '<filter id="sis-liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+    '<feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="2" seed="7" result="noise"/>' +
+    '<feGaussianBlur in="noise" stdDeviation="2" result="soft"/>' +
+    '<feDisplacementMap in="SourceGraphic" in2="soft" scale="10" xChannelSelector="R" yChannelSelector="G"/>' +
+    "</filter>";
+  document.body.appendChild(defs);
 
   const header = document.createElement("header");
   header.className = "appnav";
