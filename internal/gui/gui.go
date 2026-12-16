@@ -786,6 +786,12 @@ func (s *server) handleOutdated(w http.ResponseWriter, r *http.Request) {
 		}
 		for i := range entries {
 			entries[i].InManifest = inManifest[strings.ToLower(entries[i].ID)]
+			// 后端没给显示名时用内置中文表补上。前端另有一份 JS 版的名字推导，
+			// 两套规则会给出不同结果（Microsoft.VCRedist.2015+.x64 在 Go 侧是
+			// VCRedist、在 JS 侧是 x64）——能在服务端定的就别留给前端猜。
+			if strings.TrimSpace(entries[i].Name) == "" {
+				entries[i].Name = pkgmeta.Display(entries[i].ID)
+			}
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"entries": entries, "outdated": idsOf(entries)})
 		return
