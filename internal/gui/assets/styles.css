@@ -789,3 +789,13 @@ html, body {
 
 /* 只给读屏器的文字：视觉上不可见，但仍然在无障碍树里。 */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* 触屏 / 笔：可点区域抬到 44px（DESIGN-SYSTEM §三）。
+   桌面鼠标用户更在意密度，所以只在 pointer: coarse 的设备上放宽——
+   这不是妥协，是两个场景本来就不该用同一套尺寸。
+   .mini 原来写死 height:26px，min-height 顶不动它，必须一起改成 auto。 */
+@media (pointer: coarse) {
+  .btn, .mini, .navseg a, #lists .st-list, .st-b { min-height: 44px; }
+  .mini { height: auto; padding: 0 14px; }
+  .navseg a { padding-top: 0; padding-bottom: 0; }
+}
