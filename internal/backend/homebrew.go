@@ -59,7 +59,30 @@ func (e *brewExitError) Error() string {
 	if msg == "" {
 		return fmt.Sprintf("brew exited with code %d", e.ExitCode)
 	}
+	// .pkg 类 cask（sfm 之类）内部要 sudo，而子进程没有终端可以问密码。
+	// sudo 的英文报错对用户没有任何可操作性，这里换成能照做的说法。
+	if sudoProblem(msg) {
+		return fmt.Sprintf("这个包需要管理员密码才能装（.pkg 安装器）：%s\n\n"+
+			"下一步：在终端里运行 sis install（能输入密码），或在 Finder 里双击那个安装包。", msg)
+	}
 	return fmt.Sprintf("brew exited with code %d: %s", e.ExitCode, msg)
+}
+
+// sudoProblem 认出「卡在管理员密码上」的输出。
+func sudoProblem(msg string) bool {
+	low := strings.ToLower(msg)
+	for _, needle := range []string{
+		"a terminal is required",
+		"a password is required",
+		"no tty present",
+		"no askpass program specified",
+		"sudo:",
+	} {
+		if strings.Contains(low, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 // homebrewFallbackPaths are the conventional install locations checked when
@@ -502,6 +525,12 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
+	// brew 装 .pkg 类 cask 时会调用 `sudo installer`，sudo 需要能从终端读密码。
+	// 不接 stdin 的话子进程拿到的是空设备，sudo 直接失败——而且报的是英文。
+	// 只有在真的有终端时才接：GUI 里没有终端，接了也没意义。
+	if stdinIsTerminal() {
+		cmd.Stdin = os.Stdin
+	}
 
 	err := cmd.Run()
 	out := &Output{
@@ -522,4 +551,16 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 	}
 
 	return out, fmt.Errorf("执行 brew 失败: %w", err)
+}
+
+// stdinIsTerminal 判断当前进程有没有可交互的终端。
+//
+// 用来决定要不要把 os.Stdin 接给 brew：只有真有终端时接了才有意义，
+// GUI 里（Windows 子系统、WebView2 窗口）接了也是空设备。
+func stdinIsTerminal() bool {
+	fi, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	return fi.Mode()&os.ModeCharDevice != 0
 }
