@@ -161,6 +161,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/info", s.handleInfo)
 	mux.HandleFunc("/api/outdated", s.handleOutdated)
 	mux.HandleFunc("/api/icon", s.handleIcon)
+	mux.HandleFunc("/api/icons", s.handleIcons)
 	mux.HandleFunc("/api/manifest/add", s.handleManifestAdd)
 	mux.HandleFunc("/api/settings", s.handleSettings)
 	mux.HandleFunc("/api/settings/reset", s.handleSettingsReset)

@@ -91,6 +91,10 @@ func (s *server) guard(next http.Handler) http.Handler {
 // 而它恰恰是唯一真的会调用 winget 装卸的接口。所以路径与方法是「或」的关系。
 func isMutating(r *http.Request) bool {
 	switch r.URL.Path {
+	case "/api/icons":
+		// 只读，但用 POST 只是为了能传一个数组（见 icons_batch.go）。
+		// 把它当成写操作会让 --lan 只读模式下主界面拿不到图标。
+		return false
 	case "/api/run",
 		"/api/update/apply",
 		"/api/settings/reset",

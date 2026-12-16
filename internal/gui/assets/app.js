@@ -116,6 +116,78 @@ function iconURL(id, name) {
     "&name=" + encodeURIComponent(name || "");
 }
 
+// 图标批量预取。
+//
+// 以前每行各发一个 /api/icon：浏览器对同一 host 只开 6 条连接，而冷缓存时
+// 每个请求要查图标库、约 2 秒——53 个串下来十几二十秒。改成一次 POST 拿全部
+// 结果（服务端并发解析），墙钟时间降到一个请求那么长。
+//
+// 关键取舍：先画字母块、图标到了再替换。否则批量请求还没回来时，53 行全是
+// 空白方块——比慢更难看。
+let iconQueue = [];
+let iconFlushTimer = 0;
+
+function queueIcon(icon, id, name) {
+  iconQueue.push({ icon: icon, id: id, name: name });
+  clearTimeout(iconFlushTimer);
+  iconFlushTimer = setTimeout(flushIcons, 30);
+}
+
+async function flushIcons() {
+  const batch = iconQueue;
+  iconQueue = [];
+  if (!batch.length) return;
+
+  // 同一份清单里可能有重复 ID，先去掉再请求。
+  const uniq = new Map();
+  for (const it of batch) if (!uniq.has(it.id)) uniq.set(it.id, it);
+  const items = Array.from(uniq.values()).map(function (it) {
+    return { id: it.id, name: it.name };
+  });
+
+  let icons = {};
+  try {
+    const r = await fetchT(
+      "/api/icons",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: items }),
+      },
+      60000
+    );
+    if (r.ok) icons = (await r.json()).icons || {};
+  } catch (_) {
+    // 批量失败不要紧：下面退回逐个请求，行为与以前一致。
+  }
+
+  for (const it of batch) {
+    if (!it.icon.isConnected) continue; // 这一行已经被重绘掉了
+    const hit = icons[it.id];
+    const src = hit && hit.data ? hit.data : iconURL(it.id, it.name);
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.src = src;
+    it.icon.appendChild(img);
+    img.addEventListener("load", () => {
+      if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+        img.remove();
+        return;
+      }
+      // 换成真图标：去掉字母块（只删文本节点，别把 img 也删了）。
+      it.icon.classList.remove("mono");
+      it.icon.style.background = "";
+      Array.from(it.icon.childNodes).forEach((n) => {
+        if (n.nodeType === 3) n.remove();
+      });
+    });
+    img.addEventListener("error", () => img.remove());
+  }
+  // 给自动化检查一个「图标已全部挂上」的信号（test/browser/console-check.mjs 用）。
+  window.__sisIconFlush = (window.__sisIconFlush || 0) + 1;
+}
+
 function makeIcon(p) {
   const icon = document.createElement("span");
   icon.className = "pkg-icon";
@@ -125,26 +197,30 @@ function makeIcon(p) {
     icon.style.background = monoColor(p.id);
   };
   const slug = ICONS[p.id];
-  const img = document.createElement("img");
-  img.alt = "";
-  img.loading = "lazy";
-  // 与 store 页保持一致：异步解码，避免 53 行同时解码时卡住主线程。
-  img.decoding = "async";
-  img.addEventListener("error", () => {
-    img.remove();
-    fallback();
-  });
-  // 服务端未命中时回 1×1 占位图（而不是 404，避免控制台噪音）。
-  img.addEventListener("load", () => {
-    if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+  if (slug) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    // 与 store 页保持一致：异步解码，避免 53 行同时解码时卡住主线程。
+    img.decoding = "async";
+    img.addEventListener("error", () => {
       img.remove();
       fallback();
-    }
-  });
-  img.src = slug
-    ? `/icons/${slug}.svg`
-    : iconURL(p.id, p.name);
-  icon.appendChild(img);
+    });
+    // 服务端未命中时回 1×1 占位图（而不是 404，避免控制台噪音）。
+    img.addEventListener("load", () => {
+      if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+        img.remove();
+        fallback();
+      }
+    });
+    img.src = `/icons/${slug}.svg`;
+    icon.appendChild(img);
+    return icon;
+  }
+  // 没有内置 SVG：先给字母块，批量接口回来再换成真图标。
+  fallback();
+  queueIcon(icon, p.id, p.name || "");
   return icon;
 }
 

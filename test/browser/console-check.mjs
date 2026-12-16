@@ -105,7 +105,17 @@ function fromExtension(params) {
   await send(ws, "Log.enable");
   await send(ws, "Page.enable");
   await send(ws, "Page.navigate", { url: PAGE_URL });
-  await evaluate(ws, `new Promise(r => setTimeout(r, ${SETTLE_MS}))`);
+  // 等图标批量请求回来再统计：图标是批量取的，固定等 8 秒会拍到一半的状态
+  // （上一版就误报过 53 张坏图，其实只是还没开始加载）。
+  await evaluate(ws, `new Promise((done) => {
+    const start = Date.now();
+    const tick = () => {
+      if ((window.__sisIconFlush || 0) > 0) return setTimeout(done, 800);
+      if (Date.now() - start > 30000) return done();
+      setTimeout(tick, 200);
+    };
+    tick();
+  })`);
 
   const stats = await evaluate(ws, `(() => {
     const imgs = [...document.images];
