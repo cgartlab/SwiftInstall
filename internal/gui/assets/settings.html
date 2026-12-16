@@ -413,6 +413,9 @@
     codeEl.classList.add("rec");
     btn.disabled = true;
     const onKey = async (e) => {
+      // Tab 必须放行：录制态把 Tab 也吞掉的话，键盘用户只能按 Esc 离开，
+      // 而 Esc 是「取消」——想放弃录制又不丢焦点做不到。
+      if (e.key === "Tab") return;
       e.preventDefault();
       e.stopPropagation();
       if (e.key === "Escape") {
