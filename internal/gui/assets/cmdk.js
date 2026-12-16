@@ -86,6 +86,22 @@
     { t: "回到顶部", d: "滚动到页面顶部", run: function () { close(); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     { t: "刷新", d: "重新加载页面", run: function () { location.reload(); } }
   ];
+  // 主界面独有的两条：只在对应元素存在时出现，别的页面看不到它们。
+  // （主界面以前自己内联了一份命令面板，行为与这份不一致——现在只有一份。）
+  if (document.getElementById("search")) {
+    CMDS.push({ t: "在安装清单里搜索", d: "聚焦顶部搜索框", run: function () {
+      close();
+      var el = document.getElementById("search");
+      if (el) el.focus();
+    } });
+  }
+  if (document.getElementById("checkUpdates")) {
+    CMDS.push({ t: "更新已安装软件", d: "列出可升级的已装软件，逐项更新", run: function () {
+      close();
+      var b = document.getElementById("checkUpdates");
+      if (b) b.click();
+    } });
+  }
   // 只列出服务端返回的「当前平台可用」清单，避免 macOS 清单出现在 Windows 上。
   fetch("/api/toollists").then(function (r) { return r.json(); }).then(function (d) {
     (d.toollists || []).forEach(function (b) {
