@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -430,5 +431,29 @@ func TestFailedIDsExcludesRebootAndOptional(t *testing.T) {
 	}
 	if got := (*Summary)(nil).FailedIDs(); got != nil {
 		t.Errorf("FailedIDs on nil = %v", got)
+	}
+}
+
+// 没有包管理器时不该重试：winget 不会在几秒内被装上，重试三次只会让用户
+// 对着转圈多等十几秒，最后看到还是同一句话。
+func TestInstallDoesNotRetryWhenBackendUnavailable(t *testing.T) {
+	e := New(backend.Unsupported{Reason: "没有找到 winget"}, Options{
+		SkipExisting: true,
+		RetryCount:   2,
+		RetryDelay:   1,
+	})
+	start := time.Now()
+	summary, err := e.Install(context.Background(), manifestOf(
+		manifest.Package{ID: "git"},
+	))
+	elapsed := time.Since(start)
+	if err != nil {
+		t.Fatalf("Install 不应返回错误（失败记在 summary 里）: %v", err)
+	}
+	if summary.Failed != 1 {
+		t.Errorf("failed = %d, want 1", summary.Failed)
+	}
+	if elapsed > 1500*time.Millisecond {
+		t.Errorf("耗时 %v，说明重试没被跳过（RetryCount=2、RetryDelay=1s 应当立即返回）", elapsed)
 	}
 }

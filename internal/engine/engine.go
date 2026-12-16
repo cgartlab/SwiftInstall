@@ -445,6 +445,11 @@ func (e *Engine) retry(ctx context.Context, fn func() error) error {
 		if backend.IsRebootRequired(lastErr) {
 			return lastErr
 		}
+		// 没有包管理器同样重试不掉：winget 不会在十秒内被装上。
+		// 以前这里照常重试两次，用户对着转圈等满 10 秒才看到同一句话。
+		if backend.IsUnavailable(lastErr) {
+			return lastErr
+		}
 		// Each failed attempt is recorded: "failed after 3 tries" is only
 		// diagnosable if the individual tries are in the log.
 		logger.Debug("尝试失败", "attempt", attempt+1, "of", maxAttempts, "error", lastErr)

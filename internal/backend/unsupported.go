@@ -2,8 +2,22 @@ package backend
 
 import (
 	"context"
-	"fmt"
+	"errors"
 )
+
+// ErrUnavailable 表示这台机器上没有可用的包管理器。
+//
+// 单独成类型是为了让调用方能区分「这次失败，值得再试一次」和「根本没有工具，
+// 再试一百次也一样」——引擎据此跳过重试（否则用户要对着转圈等满三次重试）。
+type ErrUnavailable struct{ Reason string }
+
+func (e *ErrUnavailable) Error() string { return e.Reason }
+
+// IsUnavailable 判断错误是不是「这台机器没有包管理器」。
+func IsUnavailable(err error) bool {
+	var target *ErrUnavailable
+	return errors.As(err, &target)
+}
 
 // Unsupported 是一个「什么都不做、但每次都把原因说清楚」的后端。
 //
@@ -23,9 +37,9 @@ func (u Unsupported) Name() string { return "unsupported" }
 
 func (u Unsupported) Detect() error {
 	if u.Reason != "" {
-		return fmt.Errorf("%s", u.Reason)
+		return &ErrUnavailable{Reason: u.Reason}
 	}
-	return fmt.Errorf("当前平台没有可用的包管理器")
+	return &ErrUnavailable{Reason: "当前平台没有可用的包管理器"}
 }
 
 func (u Unsupported) IsInstalled(context.Context, string) (bool, error) {

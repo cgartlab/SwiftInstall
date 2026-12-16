@@ -62,7 +62,11 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 		// 发布矩阵里也有 linux/amd64。真正要装东西时后端自己会报清楚原因。
 		be = backend.Unsupported{Reason: err.Error()}
 	} else if err := be.Detect(); err != nil {
-		return gui.Options{}, err
+		// 找到了后端却检测不到它（Windows 上 winget 被卸载或不在 PATH）：
+		// 与「这个平台没有后端」同样处理——界面照样能开，看清单、做体检、
+		// 查软件是什么都不需要包管理器，真要装东西时后端自己会报清楚原因。
+		// 以前这里直接返回错误，用户只看到终端一行字，窗口根本不出现。
+		be = backend.Unsupported{Reason: err.Error()}
 	}
 
 	proxy, _ := cmd.Flags().GetString("proxy")
