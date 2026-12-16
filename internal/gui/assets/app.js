@@ -13,6 +13,20 @@ function esc(s) {
     .replace(/'/g, "&#39;");
 }
 
+// fetchT 给请求加一个超时。
+//
+// 后端卡住（winget 卡死、磁盘忙）时 fetch 会一直挂着，按钮就永远停在
+// 「正在生成计划…」——用户唯一能做的是刷新页面。有了超时至少能给出失败提示。
+async function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // Windows 键盘上没有 ⌘ 键，把命令面板的标注改成 Ctrl+K；macOS 保持 ⌘K。
 // 写死在 HTML 里对一半用户是错的标注——按钮上写着「⌘K」，他按 Ctrl+K 才是对的。
 function applyModifierLabel() {
@@ -175,7 +189,7 @@ handleProtocolImport();
 
 async function loadState() {
   try {
-    const s = await fetch("/api/state").then((r) => r.json());
+    const s = await fetchT("/api/state", null, 15000).then((r) => r.json());
     state.packages = s.packages || [];
     state.source = s.source || "";
     $("backend").textContent = s.backend || "未识别";
@@ -230,7 +244,7 @@ async function loadStatus() {
   updateStats();
   render();
   try {
-    const r = await fetch("/api/status").then((r) => r.json());
+    const r = await fetchT("/api/status", null, 30000).then((r) => r.json());
     if (r.error) throw new Error(r.error);
     state.installed = r.installed || {};
     state.statusWarned = false; // 这次拿到了，下次失败要重新提醒
@@ -867,7 +881,7 @@ document.addEventListener(
 // 先问服务端"这一批到底会做什么"，再把结果摆给用户看，而不是只报个数字。
 async function fetchPlan(action, ids) {
   try {
-    const r = await fetch(`/api/plan?action=${action}&ids=${encodeURIComponent(ids.join(","))}`);
+    const r = await fetchT(`/api/plan?action=${action}&ids=${encodeURIComponent(ids.join(","))}`, null, 20000);
     if (!r.ok) return null;
     return await r.json();
   } catch (e) {

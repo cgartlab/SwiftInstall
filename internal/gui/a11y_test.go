@@ -57,3 +57,21 @@ func TestSwapShortcutsSkipInteractiveTargets(t *testing.T) {
 		t.Error("swap.html 的 keydown 没有在可交互元素上提前返回：焦点在按钮上按 Enter 会被吞掉")
 	}
 }
+
+// 关键请求必须带超时：后端卡住（winget 卡死、磁盘忙）时 fetch 会一直挂着，
+// 按钮永远停在「正在生成计划…」，用户只能刷新页面。
+func TestKeyFetchesHaveTimeout(t *testing.T) {
+	src := readAssetForTest(t, "app.js")
+	if !strings.Contains(src, "function fetchT(") {
+		t.Fatal("app.js 缺 fetchT 超时封装")
+	}
+	for _, call := range []string{
+		`fetchT("/api/state", null,`,
+		`fetchT("/api/status", null,`,
+		"fetchT(`/api/plan?action=",
+	} {
+		if !strings.Contains(src, call) {
+			t.Errorf("这个请求没有超时：%s", call)
+		}
+	}
+}
