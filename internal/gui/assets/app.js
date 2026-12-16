@@ -302,6 +302,13 @@ function render() {
       (p.category || "").toLowerCase().includes(q)
   );
 
+  // 只让「结果条数」进 live region：aria-live 挂在整个列表上时，
+  // 每敲一个字读屏器都会把整份清单念一遍。条数没变就不写，避免重复播报。
+  const statusEl = $("listStatus");
+  if (statusEl) {
+    const text = q ? `找到 ${filtered.length} 项` : `共 ${filtered.length} 项`;
+    if (statusEl.textContent !== text) statusEl.textContent = text;
+  }
   const listEl = $("list");
   listEl.innerHTML = "";
 

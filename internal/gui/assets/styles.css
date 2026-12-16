@@ -786,3 +786,6 @@ html, body {
   .overlay { animation: none; }
   .bar-fill { transition: none; }
 }
+
+/* 只给读屏器的文字：视觉上不可见，但仍然在无障碍树里。 */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

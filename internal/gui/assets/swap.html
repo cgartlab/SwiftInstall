@@ -245,7 +245,17 @@ $("#saveBtn").onclick=async()=>{
     out.innerHTML=`已保存安装清单 <b>${esc(name)}</b>（${j.total} 项）${skipped?`，另有 ${skipped} 项因缺少安装 ID 未加入`:""}。<a href="/" style="color:var(--green)">去主界面安装 →</a>`;
   }catch(e){ out.textContent="保存失败："+e.message+"。清单没有写进本机，检查本地服务是否还在运行后重试。"; }
 };
+function isInteractive(el){
+  if(!el) return false;
+  const tag=(el.tagName||"").toLowerCase();
+  if(tag==="button"||tag==="input"||tag==="textarea"||tag==="select"||tag==="a") return true;
+  return el.isContentEditable===true;
+}
 document.addEventListener("keydown",e=>{
+  // 只在焦点不在可交互元素上时接管按键：以前无条件下 preventDefault，
+  // 焦点停在按钮上按 Enter 会被吞掉，键盘用户在这页点不了任何东西。
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(isInteractive(e.target)) return;
   if(e.key==="ArrowLeft"){e.preventDefault();act("keep");}
   else if(e.key==="ArrowRight"){e.preventDefault();act("swap");}
   else if(e.key==="Enter"){e.preventDefault();const c=$(".card.c0");if(c)c.classList.toggle("flipped");}

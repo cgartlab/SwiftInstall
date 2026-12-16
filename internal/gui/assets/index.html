@@ -183,7 +183,9 @@
         </div>
       </div>
 
-      <div id="list" class="list" aria-live="polite"></div>
+      <div id="list" class="list"></div>
+  <!-- 只让「结果条数」进 live region：aria-live 挂在整个列表上时，每敲一个字读屏器都会把整份清单念一遍。 -->
+  <p id="listStatus" class="sr-only" aria-live="polite"></p>
       <div id="repoResults" class="repo-results" hidden></div>
       <div id="empty" class="empty" hidden>
         <div class="empty-title">没有匹配的软件</div>

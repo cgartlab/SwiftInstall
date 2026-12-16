@@ -75,6 +75,8 @@
 
 ## 编辑手法（Agent 自查）
 
+- 失误：在 PowerShell 里用 `'`n'`（单引号）拼换行——单引号里的反引号是字面量，于是往 app.js 里写进了两个字面字符 `` `n ``，页面直接 `SyntaxError: Unexpected identifier '$'`，列表整个渲染不出来 → 规则：拼换行一律用双引号 `` "`n" ``；改完 HTML/JS 立刻跑 `test/browser/console-check.mjs`，语法错误会当场现形，不要等到最后一起测。
+
 - 失误：用 Node 脚本对 Go 源码做多行字符串替换，String.replace 静默不匹配、正则跨函数吞掉相邻声明，结果 icons.go 里 installedIcon 被拼成一整行重复片段、exesIn 被整段删掉，go build 才发现 → 规则：改 Go/HTML 源码优先用 edit 工具的精确字面量替换；必须用脚本时，先 assert(内容包含锚点)、改完立刻 gofmt + go build，并在替换前把「起止边界」用行号定位整段重写，不要用跨函数的正则。
 - 失误：往 HTML 里插弹层时多写了一个 } 和一层多余 div，页面照样能渲染，只是多出一行字符且 div 不配平，靠肉眼很难发现 → 规则：改完 HTML 立刻数 div 开闭配平（[regex]::Matches）并用 CDP 读 document.body.innerText 确认没有游离字符。
 - 失误：新增页面/脚本后没检查打包路径，-tags packedassets 用的是 zip 而不是目录，漏了文件只有发布版才 404 → 规则：新增 internal/gui/assets/ 下任何文件后，用打包构建逐个请求 /、新路由与新静态文件，确认 200 与 Content-Type。

@@ -33,3 +33,27 @@ func TestConfirmDialogIsWired(t *testing.T) {
 		t.Error("确认弹层缺少初始 hidden")
 	}
 }
+
+// live region 挂在整个列表容器上时，每敲一个字读屏器都会把整份清单念一遍。
+// 只让「结果条数」进 live region。
+func TestListContainerIsNotALiveRegion(t *testing.T) {
+	index := readAssetForTest(t, "index.html")
+	if strings.Contains(index, `class="list" aria-live`) {
+		t.Error(`#list 仍然是 live region：搜索时读屏器会把整份清单念一遍`)
+	}
+	if !strings.Contains(index, `id="listStatus"`) || !strings.Contains(index, `aria-live="polite"`) {
+		t.Error("缺少 #listStatus 这个 live region（结果条数应当被播报）")
+	}
+	if !strings.Contains(readAssetForTest(t, "styles.css"), ".sr-only") {
+		t.Error("styles.css 缺 .sr-only：状态文字会显示在页面上")
+	}
+}
+
+// swap 页的键盘快捷键不能吞掉焦点元素自己的按键：
+// 以前无条件下 preventDefault，焦点停在按钮上按 Enter 等于没按。
+func TestSwapShortcutsSkipInteractiveTargets(t *testing.T) {
+	src := readAssetForTest(t, "swap.html")
+	if !strings.Contains(src, "if(isInteractive(e.target)) return;") {
+		t.Error("swap.html 的 keydown 没有在可交互元素上提前返回：焦点在按钮上按 Enter 会被吞掉")
+	}
+}
