@@ -105,6 +105,19 @@ function check(name, ok, detail) {
     `activeElement=${escaped.active}`
   );
 
+  // 危险操作默认把焦点放在「取消」上，就是为了「弹层刚出现手一抖按到 Enter
+  // 不该卸载任何东西」。以前 Enter 被无条件当成确认，正好把这条默认值抵消掉。
+  const enterOnDanger = await evaluate(ws, `(async () => {
+    const p = askConfirm({ title: "危险确认", body: "只用于验证 Enter 的行为。", ok: "卸载", danger: true });
+    await new Promise((r) => setTimeout(r, 30));
+    const focusAtOpen = document.activeElement && document.activeElement.id;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    const answer = await p;
+    return { focusAtOpen, answer };
+  })()`);
+  check("危险弹层默认焦点在取消", enterOnDanger.focusAtOpen === "cfCancel", `activeElement=${enterOnDanger.focusAtOpen}`);
+  check("危险弹层按 Enter 不会确认", enterOnDanger.answer === false, `resolved=${enterOnDanger.answer}`);
+
   // 真实点击路径：未选中任何软件时点「安装所选」，应当给出提示而不是打开弹层。
   const noSelection = await evaluate(ws, `(async () => {
     if (state && state.selected) state.selected.clear();

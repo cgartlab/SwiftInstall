@@ -5,6 +5,18 @@
   if (window.__cmdkInit) return;
   window.__cmdkInit = true;
 
+  // 命令面板自己带一份转义：面板出现在每一页上，而 app.js 只在主界面加载。
+  // 命令的标题/说明里有来自导入清单的文本（"逐条决策 · <清单标题>"），
+  // 直接拼进 innerHTML 就等于让清单文件决定这一页执行什么脚本。
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   // 命令面板是键盘高频动作（Ctrl+K / Esc）：打开与关闭都不做进入动画，
   // 面板也不缩放——所以不需要 transform-origin。若将来加缩放，origin 要指向
   // 触发它的那个按钮（index.html 的 Ctrl K 钮），不是屏幕中心。
@@ -130,9 +142,9 @@
     var html = "", lastG = null;
     shown.forEach(function (c, i) {
       var g = groupOf(c);
-      if (g !== lastG) { html += '<li class="cmdk-grp">' + g + '</li>'; lastG = g; }
+      if (g !== lastG) { html += '<li class="cmdk-grp">' + esc(g) + '</li>'; lastG = g; }
       html += '<li class="cmdk-item ' + (i === sel ? "on" : "") + '" data-i="' + i + '">' +
-        '<div><div class="ct">' + c.t + '</div><div class="cd">' + c.d + '</div></div>' +
+        '<div><div class="ct">' + esc(c.t) + '</div><div class="cd">' + esc(c.d) + '</div></div>' +
         '<span class="ck">↵</span></li>';
     });
     list.innerHTML = html;

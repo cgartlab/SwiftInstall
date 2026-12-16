@@ -57,6 +57,15 @@ type Options struct {
 	Open bool
 	// OpenPath is the path opened in the browser (e.g. "/audit"). Default "/".
 	OpenPath string
+	// Embedded marks the desktop window: the same handler is rendered by the
+	// system webview, which loads pages from http://wails.localhost. The request
+	// guard accepts that host only for this mode — a browser-mode server must
+	// not answer to a public-looking name, or any web page could impersonate it.
+	Embedded bool
+	// LanWrite lets devices other than this one drive installs when --lan is in
+	// effect. Off by default: a write-capable port with no authentication hands
+	// this machine's package manager to the whole subnet.
+	LanWrite bool
 }
 
 type server struct {
@@ -214,8 +223,15 @@ func Run(ctx context.Context, opts Options) error {
 		fmt.Fprintf(os.Stderr, "    %s\n", u)
 	}
 	if exposed {
-		fmt.Fprintf(os.Stderr, "\n  注意：已监听非回环地址，同一局域网内的设备均可访问；\n"+
-			"  安装/卸载会真实修改本机软件，请仅在可信网络中使用。\n")
+		if opts.LanWrite {
+			fmt.Fprintf(os.Stderr, "\n  注意：已监听非回环地址，且允许局域网写入（--lan-write）。\n"+
+				"  安装/卸载会真实修改本机软件，而这个模式没有身份校验——\n"+
+				"  同一网段的任何设备都能操作，请仅在完全可信的网络中使用。\n")
+		} else {
+			fmt.Fprintf(os.Stderr, "\n  注意：已监听非回环地址（只读预览）。\n"+
+				"  别的设备可以浏览，但不能发起安装/卸载；\n"+
+				"  确实需要远程写入，请加 --lan-write 重启。\n")
+		}
 	}
 	fmt.Fprintf(os.Stderr, "\n  按 Ctrl+C 停止。\n\n")
 	if opts.Open {
@@ -316,6 +332,16 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	src := s.currentSource()
 	installed := s.cachedInstalled(ctx, src)
 	if installed == nil {
+		// 这台机器没有可用的包管理器（Linux、或精简版 Windows 没装 winget）：
+		// 界面仍然应该能渲染出来。返回空表 + 原因，而不是 502 让整页变成
+		// 一条红色错误——「看得到但不能装」比「什么都看不到」有用得多。
+		if u, ok := s.opts.Backend.(backend.Unsupported); ok {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"installed": map[string]bool{},
+				"note":      u.Detect().Error(),
+			})
+			return
+		}
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "无法获取已安装状态"})
 		return
 	}
@@ -1344,8 +1370,7 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	eng := engine.New(s.opts.Backend, s.engineOptions(action))
-	eng.SetBackends(backend.ExtraBackends())
+	eng := s.newEngine(action)
 	eng.OnProgress(func(index, total int, res engine.Result) {
 		sse(w, flusher, "progress", map[string]any{
 			"index":       index,

@@ -366,7 +366,7 @@
     function open(){ ov.hidden=false; inp.value=""; filter(""); inp.focus(); }
     function close(){ ov.hidden=true; }
     function filter(q){ q=(q||"").trim().toLowerCase(); shown=CMDS.filter(c=>!q||(c.t+" "+c.d).toLowerCase().includes(q)); sel=0; paint(); }
-    function paint(){ list.innerHTML=shown.length?shown.map((c,i)=>`<li class="cmdk-item ${i===sel?'on':''}" data-i="${i}"><div><div class="ct">${c.t}</div><div class="cd">${c.d}</div></div><span class="ck">↵</span></li>`).join(""):'<li class="cmdk-empty">没有匹配的命令。换个关键词，或清空输入框看全部命令。</li>';
+    function paint(){ list.innerHTML=shown.length?shown.map((c,i)=>`<li class="cmdk-item ${i===sel?'on':''}" data-i="${i}"><div><div class="ct">${esc(c.t)}</div><div class="cd">${esc(c.d)}</div></div><span class="ck">↵</span></li>`).join(""):'<li class="cmdk-empty">没有匹配的命令。换个关键词，或清空输入框看全部命令。</li>';
       list.querySelectorAll(".cmdk-item").forEach(li=>li.onclick=()=>{sel=+li.dataset.i; exec();}); }
     function exec(){ const c=shown[sel]; if(c){ close(); c.run(); } }
     inp.addEventListener("input",e=>filter(e.target.value));

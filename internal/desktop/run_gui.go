@@ -53,6 +53,9 @@ func run(ctx context.Context, opts gui.Options) error {
 
 	// The window and the browser show the very same handler, so a route or a
 	// payload can never exist in one and be missing from the other.
+	// Embedded 告诉请求守卫：这个 handler 由系统 webview 渲染，页面来源是
+	// http://wails.localhost，只有这一种形态才认那个主机名。
+	opts.Embedded = true
 	h, err := gui.NewHandler(opts)
 	if err != nil {
 		return err

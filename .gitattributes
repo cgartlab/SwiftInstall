@@ -1,0 +1,17 @@
+# 行尾统一成 LF。没有这个文件时，Windows 上 core.autocrlf=true 会把工作区
+# 全写成 CRLF，于是 gofmt -l 在本机把每个文件都报一遍「未格式化」，
+# 而 CI（Linux，本来就是 LF）是干净的——同一条命令在两边结论相反，很难查。
+* text=auto eol=lf
+
+# 批处理必须是 CRLF：cmd.exe 解析 LF 结尾的 .bat 时会在 goto/标签上出错。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制：不要让 git 试图换行转换或做文本 diff。
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.exe binary
+*.zip binary

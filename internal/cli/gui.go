@@ -47,9 +47,12 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 
 	be, err := backend.ForCurrentOS()
 	if err != nil {
-		return gui.Options{}, err
-	}
-	if err := be.Detect(); err != nil {
+		// 没有包管理器的平台（目前是 Linux）上，界面仍然有用：能看清单、
+		// 能看环境体检、能查某个软件是什么。以前这里直接 return，于是
+		// `sis web` 连页面都打不开——而 README 恰恰把它推荐给 WSL 和服务器，
+		// 发布矩阵里也有 linux/amd64。真正要装东西时后端自己会报清楚原因。
+		be = backend.Unsupported{Reason: err.Error()}
+	} else if err := be.Detect(); err != nil {
 		return gui.Options{}, err
 	}
 
@@ -68,6 +71,7 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 
 	open, _ := cmd.Flags().GetBool("no-open")
 	lan, _ := cmd.Flags().GetBool("lan")
+	lanWrite, _ := cmd.Flags().GetBool("lan-write")
 	port, _ := cmd.Flags().GetInt("port")
 
 	// Loopback by default; --lan binds all interfaces for LAN preview.
@@ -97,6 +101,7 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 		Addr:         fmt.Sprintf("%s:%d", host, port),
 		Open:         !open,
 		OpenPath:     openPath,
+		LanWrite:     lan && lanWrite,
 	}, nil
 }
 
@@ -104,7 +109,8 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 // open the browser at all (a server has no screen).
 func addServeFlags(cmd *cobra.Command) {
 	cmd.Flags().Bool("no-open", false, "启动后不自动打开浏览器")
-	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备预览/访问")
+	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备浏览（默认只读）")
+	cmd.Flags().Bool("lan-write", false, "允许局域网内的设备发起安装/卸载（配合 --lan；该模式没有身份校验，仅限可信网络）")
 	cmd.Flags().Int("port", 0, "监听端口（默认 0 = 随机端口）")
 }
 
@@ -174,8 +180,10 @@ func newWebCmd() *cobra.Command {
 勾选软件并一键安装或卸载，安装状态与进度实时更新。
 
 界面默认只监听本机回环地址（127.0.0.1），不会暴露到网络。
-使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备预览；
-此时安装/卸载会真实修改本机软件，请仅在可信网络使用。按 Ctrl+C 关闭。`,
+使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备浏览——默认只读，
+别的设备只能看，装/卸仍要在这台机器上点。确实需要远程写入时再加 --lan-write：
+那个模式没有任何身份校验，同网段的任何设备都能装任意软件，仅限完全可信的网络。
+按 Ctrl+C 关闭。`,
 		RunE: runWeb,
 	}
 	addServeFlags(cmd)

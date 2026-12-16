@@ -479,12 +479,12 @@ async function loadDetail(wrap, detail, p) {
     const dm = (label, value, mono) =>
       `<span class="dm"><span class="dm-l">${label}</span><span class="dm-v${mono ? " mono" : ""}">${value}</span></span>`;
     meta.innerHTML =
-      (knownVersion(r.version) ? dm("版本", r.version) : "") +
-      (knownVersion(r.updated) ? dm("最近更新", r.updated) : "") +
+      (knownVersion(r.version) ? dm("版本", esc(r.version)) : "") +
+      (knownVersion(r.updated) ? dm("最近更新", esc(r.updated)) : "") +
       // 类型只在它真的是信息时才显示：Windows 上后端一律回 "app"，
       // 每条详情都写着「类型 应用」等于没写。
-      (kindLabel(r.kind) ? dm("类型", kindLabel(r.kind)) : "") +
-      dm("包 ID", r.id || p.id, true);
+      (kindLabel(r.kind) ? dm("类型", esc(kindLabel(r.kind))) : "") +
+      dm("包 ID", esc(r.id || p.id), true);
 
     // 用途一句话独立一行：它是给小白看的，和长篇官方说明分开。
     const head = document.createElement("div");
@@ -535,7 +535,7 @@ async function loadDetail(wrap, detail, p) {
       const ul = document.createElement("ul");
       for (const u of updates) {
         const li = document.createElement("li");
-        li.innerHTML = `<span class="upd-d">${u.date}</span><span class="upd-m"></span>`;
+        li.innerHTML = `<span class="upd-d">${esc(u.date)}</span><span class="upd-m"></span>`;
         li.querySelector(".upd-m").textContent = u.message;
         ul.appendChild(li);
       }
@@ -819,7 +819,11 @@ document.addEventListener(
     } else if (e.key === "Enter") {
       e.preventDefault();
       e.stopImmediatePropagation();
-      settleConfirm(true);
+      // Enter 跟着焦点走，不是「一律确认」。
+      // 危险操作（卸载）默认把焦点放在「取消」上，就是为了「手一抖按到 Enter
+      // 不该卸载任何东西」；这里如果无条件 settleConfirm(true)，那条默认值
+      // 会被自己抵消掉，而且抵消得无声无息。
+      settleConfirm(document.activeElement === $("cfOk"));
     } else if (e.key === "Tab") {
       const list = confirmFocusables();
       if (list.length === 0) return;

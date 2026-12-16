@@ -23,6 +23,50 @@ env:
   GOPROXY: https://goproxy.cn,https://proxy.golang.org,direct
 
 jobs:
+  # 打 tag 不等于代码可发。发布前必须先过测试：没有这一道，任何人 push 一个
+  # tag 就能把从未跑过测试的代码发到所有用户手里。
+  verify:
+    name: Verify before publishing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: gofmt
+        run: |
+          set -euo pipefail
+          out="$(gofmt -l .)"
+          if [ -n "${out}" ]; then
+            echo "::error::以下文件没有按 gofmt 格式化："
+            echo "${out}"
+            exit 1
+          fi
+
+      - name: Test
+        run: go test ./...
+
+      - name: Test（race detector）
+        run: go test -race ./...
+
+      - name: Test with packed assets
+        run: |
+          go run ./build/assetpack internal/gui/assets.zip
+          go test -tags packedassets ./internal/gui/
+
   build:
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
     runs-on: ${{ matrix.os }}
@@ -84,6 +128,9 @@ jobs:
           VERSION="${VERSION}"
           COMMIT="$(git rev-parse --short HEAD)"
           DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # 桌面壳的测试带 gui 标签，只有 Windows runner 能编出来跑；
+          # 先跑测试再打包，避免发出去的东西连自己都起不来。
+          go test -tags gui ./internal/desktop/
           # 打包 UI 资产，再编 GUI 子系统版本（无控制台窗口）。
           go run ./build/assetpack internal/gui/assets.zip
           go build -tags "gui,packedassets" -trimpath \
@@ -128,7 +175,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: build
+    needs: [build, verify]
     runs-on: ubuntu-latest
     permissions:
       contents: write

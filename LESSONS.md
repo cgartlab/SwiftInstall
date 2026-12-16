@@ -37,6 +37,8 @@
 - 失误：文档漏掉新命令 `tui` 或清单 `kind` 字段 → 规则：命令/清单字段变更时同步 README + `docs/CLI_USAGE.md`，必须包含 `sis tui` 与 `kind: formula|cask`
 - 失误：跳过本地校验 → 规则：改 Go 代码后 `go build -o sis.exe ./cmd/sis/` + `go vet ./...` 双跑（见 AGENTS.md「Build」）
 - 失误：`argus-review.yml` 在**每个** Dependabot PR 上恒红（`Input required and not supplied: app-id`）——Dependabot 触发的运行只能读 Dependabot secrets，读不到仓库普通密钥，`create-github-app-token` 直接失败，把真正的构建结果淹没 → 规则：凡依赖仓库 secrets 的 workflow，加 `if: github.event.pull_request.user.login != 'dependabot[bot]'` 跳过 Dependabot PR；若确需为其评审，则单独配置 Dependabot secrets
+- 失误：打 tag 就能发布，`release.yml` 全程只有 `go build`，测试从未成为发布前置条件；`internal/desktop/icon_test.go` 带 `gui && windows` 标签，CI 里**从来没有**被执行过 → 规则：`release.yml` 必须有 `verify` job（vet + gofmt + test + test -race + packedassets），`release` 用 `needs: [build, verify]`；Windows leg 补 `go test ./...` 与 `go test -tags gui ./internal/desktop/`。
+- 失误：`gofmt -l` 在 Windows 上把**每个**文件都报成未格式化，而 CI（Linux）是干净的——根因是 `core.autocrlf=true` 让工作区变成 CRLF，仓库又没有 `.gitattributes` → 规则：`.gitattributes` 固定 `* text=auto eol=lf`（`*.bat`/`*.cmd` 保持 CRLF）；判断格式问题前先看 `git ls-files --eol`。
 
 ## macOS / Homebrew
 
@@ -48,6 +50,12 @@
 
 - 失误：给只读 handler 批量加 GET 守卫时误伤了 `/api/preset`（它支持 POST 保存预设），且只跑了单测没跑全量，导致回归入库 → 规则：改 HTTP 方法校验前先确认该 handler 是否 GET+POST；提交前必须跑 `go test ./...`（不仅目标用例）。
 - 失误：`/api/toollist/export` 用清单 id 直接拼 `Content-Disposition` 文件名 → 规则：输出文件名统一走 `safeFilename()` 净化（防头注入/路径字符）。
+- 失误：本地 HTTP 服务只靠「端口随机、绑 127.0.0.1」当安全边界，任何网页都能用 `<img src="http://127.0.0.1:PORT/api/run?...">` 触发真实安装（实测：带 `Origin: https://evil.example` 的 `GET /api/run` 一路跑到 winget 报错为止）→ 规则：`internal/gui/guard.go` 统一校验 `Sec-Fetch-Site`、`Origin` 与 `Host`（挡 DNS rebinding），并补齐 CSP / nosniff / XFO；新增接口不许绕过这层。回归用例在 `internal/gui/guard_test.go`。
+- 失误：`--lan` 把界面开到 0.0.0.0 却没有任何身份校验，同网段任何设备一条 GET 就能装任意包 → 规则：非回环地址默认只读（`isMutating` + `isLoopbackRemote`），远程写入必须显式 `--lan-write`。方便开关的默认值必须是「最安全」而不是「最顺手」。
+- 失误：`POST /api/settings` 是整体覆盖语义，而主界面每次刷新列表都 POST 一次 `{selectedIds}`，于是用户刚选的主题、填的代理、改的重试次数被静默写回默认值（`confirmBeforeRun` 也被一起关掉，等于关掉了危险操作前的确认）→ 规则：设置类接口按「请求里出现的键」增量合并（`applySettingsPatch`），并补一条「只 POST selectedIds 后断言 theme/proxy 不变」的测试。
+- 失误：确认弹层把 Enter 无条件当成「确认」，而危险操作默认焦点在「取消」上——两句话互相抵消，卸载框刚弹出按 Enter 就卸 → 规则：Enter 跟着焦点走（`settleConfirm(document.activeElement === $("cfOk"))`），只保留 Tab 焦点陷阱与 Esc；`test/browser/ui-check.mjs` 有对应用例。
+- 失误：把后端返回的文本拼进 `innerHTML`（`cmdk.js` 的清单标题、`app.js` 的版本/更新时间、`index.html` 的命令面板）→ 规则：拼进 `innerHTML` 的每个外部值都过 `esc()`；命令面板这类「每页都加载」的脚本自己带一份 `esc`，不要指望 app.js 的全局函数。
+- 失误：浏览器控制台检查把扩展（MetaMask 之类）的 `ObjectMultiplex` / `MaxListenersExceededWarning` 也当成页面错误，导致结论不可信 → 规则：`test/browser/console-check.mjs` 按调用栈 URL 过滤 `chrome-extension://`。
 
 ## 编辑手法（Agent 自查）
 

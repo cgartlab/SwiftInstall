@@ -482,6 +482,15 @@ func (w *WingetBackend) Uninstall(ctx context.Context, id string) (*Output, erro
 // Anything unrecognised keeps winget's own words.
 func classifyWinget(out *Output, err error) error {
 	if err == nil {
+		// winget 在 InstallFlow.cpp::ReportInstallerResult 里把 0x8A150109
+		// （装完需重启）转成 S_OK，只打一行 warning。所以「需要重启」在成功
+		// 路径上只能从输出里认——上游自己的 E2E 断言就是 ExitCode == S_OK
+		// 且 stdout 含 "Restart your PC to finish installation."。
+		// 不认这一条，needsReboot 永远是 0：命令行不提示重启，窗口里的
+		// 「重启后生效」徽标也永不出现，随后复核还会把它列成「报告成功但查不到」。
+		if out != nil && mentionsReboot(out.Stdout+"\n"+out.Stderr) {
+			return &RebootRequiredError{Detail: "安装已完成，但需要重启才能生效"}
+		}
 		return nil
 	}
 	var exitErr *wingetExitError
@@ -503,6 +512,35 @@ func classifyWinget(out *Output, err error) error {
 		return wrapExit(code, text)
 	}
 	return err
+}
+
+// rebootHints 是「装完了，但要重启」在输出里的样子。
+//
+// 中英文都要认：winget 的输出跟随系统语言，本机就是 zh-CN。
+var rebootHints = []string{
+	"restart your pc",
+	"restart the computer",
+	"restart is required",
+	"a restart is required",
+	"requires a restart",
+	"reboot required",
+	"restart to finish",
+	"请重启",
+	"需要重启",
+	"重新启动",
+	"重启电脑",
+	"重启计算机",
+}
+
+// mentionsReboot reports whether winget's output says the machine has to restart.
+func mentionsReboot(s string) bool {
+	low := strings.ToLower(s)
+	for _, h := range rebootHints {
+		if strings.Contains(low, h) {
+			return true
+		}
+	}
+	return false
 }
 
 // run executes a winget command and captures output.
