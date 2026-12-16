@@ -76,14 +76,14 @@ type model struct {
 	// batch execution
 	action        string // "install" or "uninstall"
 	pendingAction string // action awaiting confirmation in modeConfirm
-	runResults []engine.Result
-	runTotal   int
-	runDone    int
-	summary    *engine.Summary
-	runErr     error
-	progressCh chan progressMsg
-	doneCh     chan runOutcome
-	cancel     context.CancelFunc
+	runResults    []engine.Result
+	runTotal      int
+	runDone       int
+	summary       *engine.Summary
+	runErr        error
+	progressCh    chan progressMsg
+	doneCh        chan runOutcome
+	cancel        context.CancelFunc
 
 	// transient inline notice (e.g. "nothing selected")
 	notice string
