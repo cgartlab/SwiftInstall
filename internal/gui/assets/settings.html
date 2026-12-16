@@ -27,10 +27,12 @@
 
   .seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 8px;
     background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
-  .seg button { height: 24px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px;
+  .seg button { height: 28px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--r-tag);
     background: none; color: var(--muted); font-size: 12.5px; cursor: pointer; font-family: inherit;
     transition: color .14s var(--ease-out), background-color .14s var(--ease-out), transform .12s var(--ease-out); }
   .seg button:active { transform: scale(.97); }
+  /* 分段按钮 28px 在桌面上够用，触屏要放大到能点中。 */
+  @media (pointer: coarse) { .seg button { height: 40px; } }
   .seg button.on { background: var(--paper); color: var(--moss); font-weight: 600;
     border-color: color-mix(in srgb, var(--moss) 22%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 
@@ -47,7 +49,7 @@
 
   .key { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px;
     display: inline-block; min-width: 76px; box-sizing: border-box; text-align: center;
-    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
+    padding: 4px 8px; border-radius: var(--r-tag); border: 1px solid var(--line); background: var(--tile); color: var(--ink); }
   .key.rec { border-color: var(--moss); color: var(--moss); }
   button.mini { height: var(--ctl-h); padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--tile); color: var(--muted); font-size: 12px; cursor: pointer; font-family: inherit;
@@ -120,10 +122,10 @@
     <p class="hint">深色主题是按「纸与墨」重新配过的一套颜色，不是简单反色。</p>
     <div class="row">
       <div class="label"><b>主题</b><span>跟随系统时会随 Windows 的浅色/深色设置变化</span></div>
-      <div class="seg" id="themeSeg">
-        <button data-theme="auto">跟随系统</button>
-        <button data-theme="light">浅色</button>
-        <button data-theme="dark">深色</button>
+      <div class="seg" id="themeSeg" role="group" aria-label="主题">
+        <button type="button" data-theme="auto" aria-pressed="true">跟随系统</button>
+        <button type="button" data-theme="light" aria-pressed="false">浅色</button>
+        <button type="button" data-theme="dark" aria-pressed="false">深色</button>
       </div>
     </div>
   </section>
@@ -291,7 +293,9 @@
   function render() {
     // 主题
     document.querySelectorAll("#themeSeg button").forEach((b) => {
-      b.classList.toggle("on", b.dataset.theme === cfg.theme);
+      const on = b.dataset.theme === cfg.theme;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     applyTheme(cfg.theme);
 
@@ -509,8 +513,11 @@
   // 事件绑定
   document.querySelectorAll("#themeSeg button").forEach((b) => {
     b.addEventListener("click", () => {
-      document.querySelectorAll("#themeSeg button").forEach((x) => x.classList.remove("on"));
-      b.classList.add("on");
+      document.querySelectorAll("#themeSeg button").forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
       save({ theme: b.dataset.theme });
     });
   });

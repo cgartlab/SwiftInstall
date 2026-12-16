@@ -34,6 +34,8 @@
   .lock i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
 
   .kicker{font-size:12px;letter-spacing:.06em;color:var(--green);font-weight:600;margin:48px 0 16px}
+  /* 结果标题比普通 h1 大一号；以前写在内联 style 里，调字号容易漏改。 */
+  #resTitle{font-size:32px}
   h1{font-family:var(--serif);font-size:44px;line-height:1.12;font-weight:600;letter-spacing:-.5px}
   .lede{font-size:15.5px;color:var(--muted);max-width:560px;margin-top:16px;line-height:1.7}
   /* 按钮高度写死 40、圆角 8；过渡只列 transform / 颜色，不用通配写法。 */
@@ -187,7 +189,7 @@
   :root{--on-accent:#FFFFFF;--red:#A24B3B;--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c;--green-hi:#4b7d60}
   @media (prefers-color-scheme:dark){:root{--red:#D97757;--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
 
-  :focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px}
   :focus:not(:focus-visible){outline:none}
 </style>
 </head>
@@ -223,7 +225,7 @@
   <!-- result -->
   <section id="result">
     <div class="kicker">体检完成</div>
-    <h1 style="font-size:32px" id="resTitle">你的电脑，看清楚了。</h1>
+    <h1 id="resTitle">你的电脑，看清楚了。</h1>
     <div class="stats">
       <div class="stat"><div class="v" id="sInst">—</div><div class="l" title="系统里能识别到的已装记录数：同一个软件可能在 winget 里既有包 ID 又有显示名">已装记录</div></div>
       <div class="stat hl"><div class="v" id="sRep">—</div><div class="l">可替换（有更优平替）</div></div>

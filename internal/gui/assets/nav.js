@@ -38,8 +38,8 @@
       position: fixed; inset: 0 0 auto 0; height: ${NAV_H}px; z-index: var(--z-nav, 60);
       display: flex; align-items: center; gap: 20px;
       padding: 0 24px;
-      background: color-mix(in srgb, var(--paper, #f4efe6) 72%, transparent);
-      backdrop-filter: blur(18px) saturate(1.6);
+      background: color-mix(in srgb, var(--paper, #f4efe6) var(--glass-tint, 72%), transparent);
+      backdrop-filter: blur(var(--glass-blur, 18px)) saturate(1.6);
       box-shadow: inset 0 1px 0 var(--glass-rim, rgba(255,255,255,.6));
       border-bottom: 1px solid color-mix(in srgb, var(--line, #ddd6c7) 72%, transparent);
       font-family: inherit;
@@ -124,6 +124,18 @@
         border-color: color-mix(in srgb, var(--moss, #7fb08f) 35%, transparent);
         box-shadow: 0 1px 2px rgba(0, 0, 0, .55);
       }
+    }
+    /* 设置页手动选「深色」时也要生效：styles.css 的深色令牌有「系统深色」与
+       「手动深色」两份，导航这边以前只做了前一份。 */
+    :root[data-theme="dark"] .appnav { background: color-mix(in srgb, var(--paper, #16140f) 92%, transparent); }
+    :root[data-theme="dark"] .navseg {
+      background: color-mix(in srgb, #fff 6%, transparent);
+      border-color: color-mix(in srgb, #fff 9%, transparent);
+    }
+    :root[data-theme="dark"] .navseg a.on {
+      background: color-mix(in srgb, #fff 15%, var(--paper, #16140f));
+      border-color: color-mix(in srgb, var(--moss, #7fb08f) 35%, transparent);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .55);
     }
     @media (max-width: 720px) {
       .appnav { gap: 12px; padding: 0 12px; }
