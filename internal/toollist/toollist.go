@@ -247,7 +247,7 @@ func LoadBuiltinNamed(name string) (*Catalog, error) {
 	}
 	b, err := builtinFS.ReadFile("builtin/" + fname)
 	if err != nil {
-		return nil, fmt.Errorf("没有这个内置清单：%s（用 sis toollist list 查看有哪些）", name)
+		return nil, &NotFoundError{ID: name}
 	}
 	return parse(b)
 }
@@ -335,4 +335,15 @@ func FreshnessCounts(c *Catalog, now time.Time) (total, fresh, aging, stale int)
 		add(c.Equivalences[i].VerifiedAt)
 	}
 	return
+}
+
+// NotFoundError 表示请求的内置清单不存在。
+//
+// 为什么要有这个类型：调用方（GUI）需要据此回 404，而以前它是靠
+// strings.Contains(err.Error(), "未找到") 判断的——文案一改，404 就退化成 500。
+// 类型不会因为改文案而失效。
+type NotFoundError struct{ ID string }
+
+func (e *NotFoundError) Error() string {
+	return fmt.Sprintf("没有这个内置清单：%s（用 sis toollist list 查看有哪些）", e.ID)
 }

@@ -640,7 +640,8 @@ func (s *server) handleToollistImport(w http.ResponseWriter, r *http.Request) {
 // handleToollist returns the full catalog (items + equivalences) for one toollist.
 // writeCatalogError maps "toollist not found" to 404 and everything else to 500.
 func writeCatalogError(w http.ResponseWriter, err error) {
-	if errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "未找到") || strings.Contains(err.Error(), "没有这个内置清单") {
+	var nf *toollist.NotFoundError
+	if errors.As(err, &nf) || errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "未找到") {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
 		return
 	}
