@@ -403,7 +403,9 @@ html, body {
 .bar-track { height: 4px; background: var(--panel-2); border-radius: var(--r-pill); overflow: hidden; }
 /* 进度条的 width 由 app.js 直接写入（本轮不改 app.js），保留 width 过渡；
    这是全文件唯一一处动 width 的地方，已在报告中列为待 lead 决定项。 */
-.bar-fill { height: 100%; width: 0; background: var(--moss); transition: width var(--dur-base) var(--ease-out); }
+/* 进度条走 transform 而不是 width：width 过渡会逐帧触发重排，
+   而这条进度在安装过程中每来一行就变一次。scaleX 只走合成层。 */
+.bar-fill { height: 100%; width: 100%; transform: scaleX(0); transform-origin: left center; background: var(--moss); transition: transform var(--dur-base) var(--ease-out); }
 .proglist { list-style: none; margin: 16px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
 .proglist li { display: flex; align-items: center; gap: 8px; padding: 8px 4px; font-size: 13px; border-bottom: 1px solid var(--line-2); }
 .proglist li .led { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
@@ -475,7 +477,12 @@ html, body {
 }
 
 @media (max-width: 680px) {
+  /* 窄屏改成上下堆叠。只写 grid-template-columns: 1fr 不够：
+     .sidebar 与 .main 各自显式声明了 grid-row: 1，两者会被硬塞进同一行的不同列，
+     于是 640px 下仍算成两列（实测 249px + 379px）。必须同时把行与列都改掉。 */
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .sidebar { grid-row: 1; grid-column: 1; }
+  .main { grid-row: 2; grid-column: 1; }
   .sidebar {
     flex-direction: column; gap: 12px; border-right: 0;
     border-bottom: 1px solid var(--line); padding: 16px;

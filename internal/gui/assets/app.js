@@ -949,7 +949,7 @@ function run(action, ids) {
   sub.textContent = `已完成 0 / 共 ${ids.length} 项`;
   badge.textContent = "";
   summary.textContent = "准备中…";
-  barFill.style.width = "0%";
+  barFill.style.transform = "scaleX(0)";
   progList.innerHTML = "";
   closeBtn.hidden = true;
   $("overlay").hidden = false;
@@ -987,7 +987,7 @@ function run(action, ids) {
       d.error ||
       (d.status === "success" ? "完成" : d.status === "failed" ? "失败" : "跳过");
     sub.textContent = `已完成 ${done} / 共 ${d.total} 项`;
-    barFill.style.width = `${Math.round((done / d.total) * 100)}%`;
+    barFill.style.transform = `scaleX(${(done / d.total).toFixed(4)})`;
   });
 
   es.addEventListener("done", (ev) => {
@@ -999,7 +999,7 @@ function run(action, ids) {
       summary.textContent = "执行中断：" + d.error +
         "。下一步：看 sis logs 的最近记录；已完成的项不回滚，可以直接重试。";
     } else {
-      barFill.style.width = "100%";
+      barFill.style.transform = "scaleX(1)";
       const parts = [`<b>${d.succeeded}</b> 项成功`];
       if (d.skipped) parts.push(`<b>${d.skipped}</b> 项跳过`);
       if (d.needsReboot) parts.push(`<b>${d.needsReboot}</b> 项需重启`);
