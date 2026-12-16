@@ -52,10 +52,10 @@ func TestExtractBinaryFromZip(t *testing.T) {
 	}
 	zw := zip.NewWriter(f)
 	entries := map[string]string{
-		"README.md":        "readme",
-		"sub/other.exe":    "wrong",
-		"nested/tool.exe":  "right-binary",
-		"../../evil.exe":   "evil",
+		"README.md":       "readme",
+		"sub/other.exe":   "wrong",
+		"nested/tool.exe": "right-binary",
+		"../../evil.exe":  "evil",
 	}
 	for name, body := range entries {
 		w, err := zw.Create(name)
