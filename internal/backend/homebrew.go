@@ -193,10 +193,8 @@ func (h *HomebrewBackend) InstalledSet(ctx context.Context) (map[string]bool, er
 			}
 			return nil, fmt.Errorf("获取已安装的 %s 包失败: %w", channel, err)
 		}
-		for _, line := range strings.Split(out.Stdout, "\n") {
-			if name := strings.TrimSpace(line); name != "" {
-				set[name] = true
-			}
+		for _, name := range parseBrewList(out.Stdout) {
+			set[name] = true
 		}
 	}
 	return set, nil
@@ -213,13 +211,7 @@ func (h *HomebrewBackend) Outdated(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("检查可更新版本失败: %w", err)
 	}
-	var names []string
-	for _, line := range strings.Split(out.Stdout, "\n") {
-		if name := strings.TrimSpace(line); name != "" {
-			names = append(names, name)
-		}
-	}
-	return names, nil
+	return parseBrewOutdated(out.Stdout), nil
 }
 
 // Search queries the full Homebrew repository (all taps, formulae and casks)
@@ -245,9 +237,39 @@ func (h *HomebrewBackend) Search(ctx context.Context, query string) ([]SearchHit
 		return nil, fmt.Errorf("搜索 Homebrew 失败: %w", err)
 	}
 
+	return parseBrewSearch(out.Stdout), nil
+}
+
+// brew 输出的解析都抽成纯函数：macOS 上真实的 `brew` 在 Windows 的 CI 里跑不了，
+// 但「这段文本怎么变成一个名字」是纯逻辑，可以在任何平台测。
+
+// splitBrewLines 把 brew 的一行一个名字的输出拆开，丢掉空行与首尾空白。
+func splitBrewLines(out string) []string {
+	var names []string
+	for _, line := range strings.Split(out, "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// parseBrewList 解析 `brew list --formula -1` / `--cask -1`。
+func parseBrewList(out string) []string { return splitBrewLines(out) }
+
+// parseBrewOutdated 解析 `brew outdated --quiet`。
+func parseBrewOutdated(out string) []string { return splitBrewLines(out) }
+
+// brewSearchCap 限制搜索结果条数，避免界面被几百个候选撑爆。
+const brewSearchCap = 60
+
+// parseBrewSearch 解析 `brew search <q>`：现代输出分成
+// `==> Formulae` 与 `==> Casks` 两节，节内是列对齐的名字。
+// 出现在任何节之前的名字 kind 留空（后端会按 formula 兜底）。
+func parseBrewSearch(out string) []SearchHit {
 	var hits []SearchHit
 	kind := ""
-	for _, line := range strings.Split(out.Stdout, "\n") {
+	for _, line := range strings.Split(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -261,20 +283,18 @@ func (h *HomebrewBackend) Search(ctx context.Context, query string) ([]SearchHit
 			}
 			continue
 		}
-		// Result lines are columnar: "git    git-absorb    git-annex".
+		// 结果行是列对齐的："git    git-absorb    git-annex"。
 		for _, name := range strings.Fields(line) {
-			name = strings.TrimSpace(name)
 			if name == "" {
 				continue
 			}
 			hits = append(hits, SearchHit{Name: name, Kind: kind, Source: "brew"})
 		}
 	}
-
-	if len(hits) > 60 {
-		hits = hits[:60]
+	if len(hits) > brewSearchCap {
+		hits = hits[:brewSearchCap]
 	}
-	return hits, nil
+	return hits
 }
 
 // Info returns detailed metadata for a package: description, version, homepage
