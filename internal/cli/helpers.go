@@ -78,8 +78,12 @@ func manifestPathFrom(cmd *cobra.Command) (string, error) {
 	}
 	// 显式指定的文件必须真的在：以前这里直接放行，错误在更深处以「解析清单
 	// 失败」的形式冒出来，用户看不出是路径写错了。
-	if _, err := os.Stat(path); err != nil {
+	if info, err := os.Stat(path); err != nil {
 		return "", withCode(ExitEnv, fmt.Errorf("清单文件不存在：%s", path))
+	} else if info.IsDir() {
+		// 传进来一个目录时，os.ReadFile 会给 "Incorrect function." 这种看不懂的
+		// Windows 原生错误；直接说清楚它是个目录。
+		return "", usageErrorf("这是个目录，不是清单文件：%s", path)
 	}
 	return path, nil
 }
