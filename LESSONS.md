@@ -75,6 +75,10 @@
 
 ## 编辑手法（Agent 自查）
 
+- 失误：第 23 轮删掉主界面的内联命令面板后，`TestCommandPaletteEscapesImportedTitles` 红了，而我在同一条命令里看到 `TEST=1` 还是提交并推送了——测试红着进了远程。→ 规则：提交前那条 `go test ./...` 的退出码必须单独判断并显式打印（`TEST_EXIT=<code>` 加一句绿/红结论），不要在一长串输出里靠肉眼扫 `FAIL`；红了先修测试再提交，不要「先推、下一条再补」。
+
+## 编辑手法（Agent 自查）
+
 - 失误：在 PowerShell 里用 `'`n'`（单引号）拼换行——单引号里的反引号是字面量，于是往 app.js 里写进了两个字面字符 `` `n ``，页面直接 `SyntaxError: Unexpected identifier '$'`，列表整个渲染不出来 → 规则：拼换行一律用双引号 `` "`n" ``；改完 HTML/JS 立刻跑 `test/browser/console-check.mjs`，语法错误会当场现形，不要等到最后一起测。
 
 - 失误：用 Node 脚本对 Go 源码做多行字符串替换，String.replace 静默不匹配、正则跨函数吞掉相邻声明，结果 icons.go 里 installedIcon 被拼成一整行重复片段、exesIn 被整段删掉，go build 才发现 → 规则：改 Go/HTML 源码优先用 edit 工具的精确字面量替换；必须用脚本时，先 assert(内容包含锚点)、改完立刻 gofmt + go build，并在替换前把「起止边界」用行号定位整段重写，不要用跨函数的正则。

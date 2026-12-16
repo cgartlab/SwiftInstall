@@ -30,11 +30,14 @@ func TestLicenseFallbackIsEscaped(t *testing.T) {
 
 // 命令面板的「逐条决策 · <清单标题>」来自导入清单，拼进 innerHTML 前必须转义。
 func TestCommandPaletteEscapesImportedTitles(t *testing.T) {
-	for _, name := range []string{"cmdk.js", "index.html"} {
-		src := readAssetForTest(t, name)
-		if !strings.Contains(src, "esc(c.t)") {
-			t.Errorf("%s 的命令面板没有转义标题", name)
-		}
+	src := readAssetForTest(t, "cmdk.js")
+	if !strings.Contains(src, "esc(c.t)") {
+		t.Error("cmdk.js 的命令面板没有转义标题")
+	}
+	// 主界面以前内联过一份副本（行为与 cmdk.js 不一致），现在只有一份：
+	// 顺带确认它确实加载了共享面板，否则面板会整个消失。
+	if !strings.Contains(readAssetForTest(t, "index.html"), "/cmdk.js") {
+		t.Error("index.html 没有加载 /cmdk.js：命令面板会消失")
 	}
 }
 
