@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"os"
 
@@ -59,7 +58,8 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 	renderer := newRenderer(cmd)
 	eng := newEngine(be, engine.Options{DryRun: dryRun})
 
-	ctx := context.Background()
+	ctx, stop := interruptContext()
+	defer stop()
 	plan, err := eng.BuildPlan(ctx, m, "uninstall")
 	if err != nil {
 		return err

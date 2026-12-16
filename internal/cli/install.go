@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -95,7 +94,8 @@ func runInstall(cmd *cobra.Command, args []string) error {
 
 	// Decide first, then show it, then ask. Nothing is touched before the user
 	// has seen what would be touched.
-	ctx := context.Background()
+	ctx, stop := interruptContext()
+	defer stop()
 	plan, err := eng.BuildPlan(ctx, m, "install")
 	if err != nil {
 		return err
