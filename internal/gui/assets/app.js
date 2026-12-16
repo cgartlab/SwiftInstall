@@ -30,6 +30,7 @@ const state = {
   query: "",
   statusLoaded: false,
   running: false,
+  planning: false, // 正在向后端要安装计划（要问包管理器，实测 53 项约 2 秒）
   statusWarned: false, // 安装状态取不到只提醒一次，不刷屏
   source: "", // 当前清单来源，作已安装状态缓存的键（换清单/预设后不串台）
 };
@@ -588,11 +589,15 @@ function updateActions() {
   const n = state.selected.size;
   // 不再用 disabled 挡空选：禁用状态下点击事件不触发，用户点了没反应，
   // 而代码里本来准备了「先勾选要安装的软件」的提示，等于白写。
-  $("install").disabled = state.running;
-  $("uninstall").disabled = state.running;
+  // 生成计划期间也要挡住：否则用户会连点，后端被问两遍。
+  const blocked = state.running || state.planning;
+  $("install").disabled = blocked;
+  $("uninstall").disabled = blocked;
   // 真正 disabled 的只有「正在跑」这一种情况，所以必须把原因写在 title 里；
   // 空闲时 title 反过来当说明用，告诉用户这两个按钮各做什么。
-  const busy = "正在执行，完成前不能再次提交";
+  const busy = state.planning
+    ? "正在向后端确认哪些需要处理，请稍候"
+    : "正在执行，完成前不能再次提交";
   $("install").title = state.running
     ? busy
     : n
@@ -603,6 +608,18 @@ function updateActions() {
     : n
       ? `卸载已勾选的 ${n} 项软件（不能撤销）`
       : "先勾选要卸载的软件";
+}
+
+// 计划是后端问包管理器算出来的：53 项实测 2003ms。这 2 秒里按钮若毫无变化，
+// 用户会以为点空了再点一次，所以把等待做成可见的按钮状态（文案 + aria-busy）。
+function setPlanning(on, which) {
+  state.planning = on;
+  if (which) {
+    const el = $(which);
+    el.textContent = on ? "正在生成计划…" : which === "install" ? "安装所选" : "卸载所选";
+    el.setAttribute("aria-busy", on ? "true" : "false");
+  }
+  updateActions();
 }
 
 function syncSelectAll(filtered) {
@@ -876,7 +893,14 @@ $("install").addEventListener("click", async () => {
     toast("还没勾选软件。下一步：在列表左侧勾选要安装的项，再点「安装所选」。");
     return;
   }
-  const plan = await fetchPlan("install", ids);
+  if (state.planning) return;
+  setPlanning(true, "install");
+  let plan = null;
+  try {
+    plan = await fetchPlan("install", ids);
+  } finally {
+    setPlanning(false, "install");
+  }
   if (!plan) {
     toast("生成安装计划失败：后端没有返回计划。下一步：重试一次；仍然失败就点侧栏的刷新按钮，或看 sis logs 的最近记录。");
     return;
@@ -901,7 +925,14 @@ $("uninstall").addEventListener("click", async () => {
     toast("还没勾选软件。下一步：在列表左侧勾选要卸载的项，再点「卸载所选」。");
     return;
   }
-  const plan = await fetchPlan("uninstall", ids);
+  if (state.planning) return;
+  setPlanning(true, "uninstall");
+  let plan = null;
+  try {
+    plan = await fetchPlan("uninstall", ids);
+  } finally {
+    setPlanning(false, "uninstall");
+  }
   if (!plan) {
     toast("生成卸载计划失败：后端没有返回计划。下一步：重试一次；仍然失败就点侧栏的刷新按钮，或看 sis logs 的最近记录。");
     return;

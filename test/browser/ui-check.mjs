@@ -124,13 +124,23 @@ function check(name, ok, detail) {
     state.packages.forEach((p) => state.selected.add(p.id));
     if (typeof updateActions === "function") updateActions();
     $("install").click();
-    await new Promise((r) => setTimeout(r, 2000));
+    // setPlanning 在第一个 await 之前同步执行，所以此刻文案应已是等待态
+    const labelAtClick = document.getElementById("install").textContent;
+    const busyAtClick = document.getElementById("install").getAttribute("aria-busy");
+    // 计划要问包管理器才算得出来：53 项实测 2003ms，死等固定时长会在
+    // 慢一点的机器上随机失败（本机正好卡在 2000ms 边界）。改成轮询等弹层出现。
     const dlg = document.getElementById("confirm");
+    const started = performance.now();
+    while (dlg.hidden && performance.now() - started < 15000) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
     return {
       hidden: dlg.hidden,
       title: document.getElementById("cfTitle").textContent,
       sub: document.getElementById("cfSub").textContent,
       items: document.querySelectorAll("#cfBody .cf-list li").length,
+      labelAtClick,
+      busyAtClick,
     };
   })()`);
   check(
@@ -140,8 +150,16 @@ function check(name, ok, detail) {
   );
   check(
     "确认标题来自真实计划（含数量）",
-    /安装 \d+ 个软件/.test((withSelection && withSelection.title) || ""),
+    /安装 \d+ (个|项)软件/.test((withSelection && withSelection.title) || ""),
     JSON.stringify(withSelection && withSelection.title)
+  );
+  // 生成计划要 2 秒左右，中间必须有可见反馈，否则用户以为点空了会连点。
+  check(
+    "生成计划期间按钮进入等待态",
+    withSelection &&
+      /正在生成计划/.test(withSelection.labelAtClick || "") &&
+      withSelection.busyAtClick === "true",
+    `label=${withSelection && withSelection.labelAtClick} busy=${withSelection && withSelection.busyAtClick}`
   );
   check(
     "确认里列出了将安装的软件",
