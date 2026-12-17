@@ -201,7 +201,7 @@ let currentId = "";
 
 async function init(){
   try{
-    const r = await fetch("/api/toollists");
+    const r = await fetch("/api/toollists"); if (!r.ok) throw new Error("服务返回 HTTP " + r.status);
     const j = await r.json();
     const lists = j.toollists || [];
     if(!lists.length){

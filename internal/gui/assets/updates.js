@@ -468,7 +468,7 @@
   // 现在页面加载后按设置决定要不要静默查一次，只有真的更新才提示。
   async function maybeAutoCheck() {
     try {
-      const cfg = await fetch("/api/settings").then((r) => r.json());
+      const cfg = await fetch("/api/settings").then((r) => { if (!r.ok) throw new Error("服务返回 HTTP " + r.status); return r.json(); });
       if (!cfg || !cfg.settings || !cfg.settings.autoCheckUpdate) return;
       const r = await jsonOK(await fetch("/api/update-check"));
       if (r && r.hasUpdate) {

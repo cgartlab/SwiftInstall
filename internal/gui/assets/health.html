@@ -94,7 +94,7 @@ function row(ok,label,det,val,opt){
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 async function load(){
   try{
-    const r=await fetch("/api/health"); const j=await r.json(); RAW=j;
+    const r=await fetch("/api/health"); if(!r.ok) throw new Error("服务返回 HTTP "+r.status); const j=await r.json(); RAW=j;
     const pm=j.package_manager||{}, ins=j.installed||{}, tt=j.toollists_total||{}, llm=j.llm||{};
     let h="";
     h+=row(true,"平台", "", (j.goos||"")+"/"+(j.goarch||""));

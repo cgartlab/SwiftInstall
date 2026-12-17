@@ -279,7 +279,7 @@ async function fillCatalogUpdated(id){
   const el = $("#catUpd"); if(!el) return;
   el.textContent = "";
   try{
-    const r = await fetch("/api/toollist" + (id ? "?toollist=" + encodeURIComponent(id) : ""));
+    const r = await fetch("/api/toollist" + (id ? "?toollist=" + encodeURIComponent(id) : "")); if (!r.ok) throw new Error("服务返回 HTTP " + r.status);
     const c = await r.json();
     const upd = (c && c.updated) ? String(c.updated).trim() : "";
     el.textContent = upd ? " · 更新 " + upd : "";
@@ -452,7 +452,7 @@ function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on");
   clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),2000); }
 async function initToollists(){
   try{
-    const r = await fetch("/api/toollists");
+    const r = await fetch("/api/toollists"); if (!r.ok) throw new Error("服务返回 HTTP " + r.status);
     const j = await r.json();
     const sel = $("#toollistSel");
     const cur = new URLSearchParams(location.search).get("toollist") || "";
