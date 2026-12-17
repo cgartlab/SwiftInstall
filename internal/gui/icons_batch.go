@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"sync"
+	"time"
 )
 
 // 一次取回一整屏图标。
@@ -15,7 +16,11 @@ import (
 // 一个请求那么长。
 const (
 	iconsBatchMax    = 200 // 一次最多解析多少个，避免被当成通用抓图接口
-	iconsBatchWorker = 12  // 并发上限：每个解析都可能触发外部网络调用
+	iconsBatchWorker = 12
+
+	// iconsItemTimeout 是批量接口里单个图标的等待上限：超时就跳过这一条，
+	// 不让少数联网解析的图标把整批拖住。
+	iconsItemTimeout = 800 * time.Millisecond // 并发上限：每个解析都可能触发外部网络调用
 )
 
 // handleIcons 批量返回图标（POST {"items":[{"id","name"}]}）。
@@ -63,13 +68,36 @@ func (s *server) handleIcons(w http.ResponseWriter, r *http.Request) {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			data, mime, source, ok := s.resolveIcon(it.ID, it.Name)
-			if !ok || len(data) == 0 {
+			// 单个图标最多等 iconsItemTimeout。
+			//
+			// 实测：缓存命中的一条只要 42ms，但 53 条里总有 6 条要联网解析，
+			// 整批被拖到 19.7 秒——比列表重绘周期长一个数量级，结果回来时
+			// 对应的行早就被重绘掉了，等于白做。
+			// 超时的这一条直接不返回，客户端会退回逐个 /api/icon 请求，
+			// 那条路径有 HTTP 缓存（max-age 7 天），不会每次都重来。
+			type iconRes struct {
+				data   []byte
+				mime   string
+				source string
+				ok     bool
+			}
+			ch := make(chan iconRes, 1)
+			go func() {
+				d, m, src, ok := s.resolveIcon(it.ID, it.Name)
+				ch <- iconRes{d, m, src, ok}
+			}()
+			var got iconRes
+			select {
+			case got = <-ch:
+			case <-time.After(iconsItemTimeout):
+				return
+			}
+			if !got.ok || len(got.data) == 0 {
 				return
 			}
 			payload := iconPayload{
-				Data:   "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data),
-				Source: source,
+				Data:   "data:" + got.mime + ";base64," + base64.StdEncoding.EncodeToString(got.data),
+				Source: got.source,
 			}
 			mu.Lock()
 			out[it.ID] = payload

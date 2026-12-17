@@ -133,6 +133,27 @@ function queueIcon(icon, id, name) {
   iconFlushTimer = setTimeout(flushIcons, 30);
 }
 
+// iconElFor 按包 id 找当前 DOM 里的图标容器。
+//
+// 批量请求要 1–2 秒，这期间列表会因 /api/status 返回而重绘一次，排队时保存的
+// icon 元素已经脱离文档。以前就是靠 `it.icon.isConnected` 判断，于是整批结果
+// 被丢弃——实测 53 行永远停在字母块（imgs=0 mono=53），但请求确实发出去了。
+// 所以按 id 去当前 DOM 里找，而不是用排队时的引用。
+function iconElFor(id) {
+  try {
+    const row = document.querySelector('#list .row[data-id="' + CSS.escape(id) + '"]');
+    return row ? row.querySelector(".pkg-icon") : null;
+  } catch (_) {
+    return null;
+  }
+}
+// 图标缓存：id -> data URL。
+//
+// 批量接口第一次要 2 秒左右（少数图标要联网解析），但重绘是高频的——
+// 搜索、切清单、刷新状态都会重跑 render()。缓存下来之后，重绘不再发请求，
+// 这就是「下载一次，下次直接出来」。
+const iconCache = new Map();
+
 async function flushIcons() {
   const batch = iconQueue;
   iconQueue = [];
@@ -161,24 +182,33 @@ async function flushIcons() {
     // 批量失败不要紧：下面退回逐个请求，行为与以前一致。
   }
 
+  // 先把拿到的存进缓存：即使对应的行已被重绘掉，下一轮重绘也能直接用，
+  // 不必再发一次请求。这就是「下载一次，下次直接出来」。
+  for (const id in icons) {
+    if (icons[id] && icons[id].data) iconCache.set(id, icons[id].data);
+  }
+
   for (const it of batch) {
-    if (!it.icon.isConnected) continue; // 这一行已经被重绘掉了
+    // 排队时的元素可能已经因重绘脱离 DOM；这种情况按 id 去当前 DOM 里找。
+    const el = it.icon.isConnected ? it.icon : iconElFor(it.id);
+    // 已经贴过图的别再贴一张：同一行可能被多次重绘，每次都会走到这里。
+    if (!el || el.querySelector("img")) continue;
     const hit = icons[it.id];
     const src = hit && hit.data ? hit.data : iconURL(it.id, it.name);
     const img = document.createElement("img");
     img.alt = "";
     img.decoding = "async";
     img.src = src;
-    it.icon.appendChild(img);
+    el.appendChild(img);
     img.addEventListener("load", () => {
       if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
         img.remove();
         return;
       }
       // 换成真图标：去掉字母块（只删文本节点，别把 img 也删了）。
-      it.icon.classList.remove("mono");
-      it.icon.style.background = "";
-      Array.from(it.icon.childNodes).forEach((n) => {
+      el.classList.remove("mono");
+      el.style.background = "";
+      Array.from(el.childNodes).forEach((n) => {
         if (n.nodeType === 3) n.remove();
       });
     });
@@ -216,6 +246,23 @@ function makeIcon(p) {
     });
     img.src = `/icons/${slug}.svg`;
     icon.appendChild(img);
+    return icon;
+  }
+  // 缓存里有就直接用，不排队、不请求。
+  const cachedIcon = iconCache.get(p.id);
+  if (cachedIcon) {
+    const ci = document.createElement("img");
+    ci.alt = "";
+    ci.decoding = "async";
+    ci.src = cachedIcon;
+    ci.addEventListener("load", () => {
+      if (ci.naturalWidth <= 1) return;
+      icon.classList.remove("mono");
+      icon.style.background = "";
+      Array.from(icon.childNodes).forEach((n) => { if (n.nodeType === 3) n.remove(); });
+    });
+    ci.addEventListener("error", () => ci.remove());
+    icon.appendChild(ci);
     return icon;
   }
   // 没有内置 SVG：先给字母块，批量接口回来再换成真图标。
@@ -1725,3 +1772,4 @@ function errText(e) {
   return "请求失败，后端没有返回结果（详情见 sis logs）";
 }
 applyModifierLabel();
+
