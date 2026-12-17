@@ -92,7 +92,14 @@ func manifestPathFrom(cmd *cobra.Command) (string, error) {
 //
 // 这一句在 install/uninstall/status/search/tui 里各写过一遍，退出码改造顺手
 // 收到一处：漏掉一处，那个命令在没装包管理器的机器上就还是退出码 1。
-func currentBackend() (backend.Backend, error) {
+// currentBackend 挑当前平台的包管理器。
+//
+// 做成变量是为了让测试能塞一个假后端进来：验证「非交互环境下 uninstall
+// 必须拒绝」这件事，需要「有东西可卸」的状态，而那在真实机器上意味着真的
+// 有已装软件——不能用真实环境验。换成假后端之后，测试可以断言「拒绝时
+// Uninstall 一次都没被调用」，这比只断言退出码更有意义。
+var currentBackend = func() (backend.Backend, error) {
+
 	be, err := backend.ForCurrentOS()
 	if err != nil {
 		return nil, withCode(ExitEnv, err)

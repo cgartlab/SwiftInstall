@@ -23,7 +23,7 @@
 | `sis status`（53 包） | ✅ **1.67s**，34 已装 / 19 未装（改前 199.6s） |
 | `sis install --dry-run` | ✅ 1.72s，计划「将安装 19 / 跳过·已装 34 / 共 53」，与 uninstall 预览互为镜像 |
 | `sis uninstall --dry-run` | ✅ 1.62s，「将卸载 34 / 跳过·未装 19 / 共 53」 |
-| 非交互 `sis install`（无 `--yes`） | ✅ 退出码 **2**（`ExitUsage`）并给出「非交互环境下安装需要 --yes」。⚠️ uninstall 的同一场景**本轮没有实跑**——机器上有 34 个可卸的包，万一没拒绝就是真删；它与 install 共用 `consentUnavailable → usageErrorf` 分支，install 已实测为 2 |
+| 非交互 `sis uninstall`（无 `--yes`） | ✅ 退出码 **2** + 「非交互环境下卸载需要 --yes」。以前写着「本轮没有实跑」——真跑意味着机器上真有 34 个可卸的软件，守卫万一失效就真删了。现在用**假后端 + 空 stdin** 覆盖：`TestUninstallRefusesWithoutTerminalAndTouchesNothing` 断言退出码是 `ExitUsage`，**且 `Uninstall` 一次都没被调用** |
 | `sis residue` | ✅ 查出 `Voidtools.Everything` 残留 53.4 MB + 20.3 KB 配置目录，**并给出匹配依据**「目录名与包 ID 末段一致（Voidtools.Everything → Everything）」 |
 | `sis logs` / `--path` / `--bundle` | ✅ 日志可读（31 行）、路径正确、反馈包含日志 + 环境信息 |
 | `sis doctor` | ✅ 六项全 ✓（包管理器 / 已装扫描 490 条 / 清单新鲜度 / LLM / 运行日志） |
