@@ -64,7 +64,10 @@ func List() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var names []string
+	// 用 make 而不是 var：nil slice 序列化成 `null`，空 slice 才是 `[]`。
+	// `sis preset list --format json` 以前在没有预设时输出 {"presets": null}，
+	// 脚本里 `j.presets.map(...)` 直接 TypeError。
+	names := make([]string, 0, len(entries))
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
