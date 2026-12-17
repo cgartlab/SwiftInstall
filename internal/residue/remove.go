@@ -22,6 +22,13 @@ var protectedNames = map[string]bool{
 	// Windows
 	"windows": true, "program files": true, "program files (x86)": true,
 	"programdata": true, "users": true, "appdata": true, "localappdata": true,
+	// %PROGRAMDATA% 下的系统目录。DefaultRoots 把 PROGRAMDATA 当扫描根，所以
+	// 这些目录会成为候选条目。实测本机：Package Cache 369 MB（Windows
+	// Installer 的原始安装包缓存，删了会导致已装程序无法修复/卸载）、
+	// Microsoft 1.3 GB、USOShared 82 MB（Windows Update）。
+	"microsoft": true, "package cache": true, "packages": true,
+	"usoshared": true, "microsoft.net": true, "common files": true,
+	"microsoft shared": true,
 	// macOS。默认扫描根就是 ~/Library 下面那四个子目录，所以这些名字平时
 	// 不会出现在相对路径里；加进来是为了「万一根被放宽」时仍然挡住。
 	// 唯一会真删用户数据的功能，纵深防御比省几行更值。

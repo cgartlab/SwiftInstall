@@ -157,3 +157,41 @@ func TestProtectedNamesCoverMacOSAndLinux(t *testing.T) {
 		t.Errorf("普通目录 %s 被误拒：%s", ok, reason)
 	}
 }
+
+// %PROGRAMDATA% 下的系统目录必须受保护。
+//
+// DefaultRoots 在 Windows 上把 PROGRAMDATA 当扫描根，所以那里的每个一级目录
+// 都会成为「残留」候选。实测本机：Package Cache 369 MB（Windows Installer
+// 的原始安装包缓存，删了会导致已装程序无法修复/卸载）、Microsoft 1.3 GB、
+// USOShared 82 MB（Windows Update）。审计 SEC-09 报的就是这一条。
+func TestProtectedNamesCoverProgramData(t *testing.T) {
+	root := t.TempDir()
+
+	cases := []string{
+		"Package Cache",
+		"Microsoft",
+		"Packages",
+		"USOShared",
+		"Microsoft.NET",
+		"Common Files",
+	}
+	for _, name := range cases {
+		p := filepath.Join(root, name, "Vendor.App")
+		mustMkdirAll(t, p)
+		if reason := unsafeReason(p, []string{root}); reason == "" {
+			t.Errorf("%s 下的路径没有被拒绝——%s 会被 --purge 删掉", name, name)
+		}
+		// 目录本身（作为扫描根下的一级条目）也必须被拒。
+		dir := filepath.Join(root, name)
+		if reason := unsafeReason(dir, []string{root}); reason == "" {
+			t.Errorf("一级目录 %q 没有被拒绝", name)
+		}
+	}
+
+	// 对照组：普通厂商目录仍然可删。
+	ok := filepath.Join(root, "Vendor.App")
+	mustMkdirAll(t, ok)
+	if reason := unsafeReason(ok, []string{root}); reason != "" {
+		t.Errorf("普通目录 %s 被误拒：%s", ok, reason)
+	}
+}
