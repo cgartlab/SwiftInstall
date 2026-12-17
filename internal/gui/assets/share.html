@@ -111,18 +111,18 @@ $("#dlBtn").onclick=()=>{
   g.fillStyle=cv("--paper","#F4EFE6"); g.fillRect(0,0,W,H);
   g.fillStyle=cv("--card","#FBF8F1"); rr(g,28,28,W-56,H-56,30); g.fill(); g.strokeStyle=cv("--line","#DDD6C7"); g.lineWidth=1; g.stroke();
   const cx=pad+8, cw=W-2*(pad+8);
-  g.fillStyle=cv("--green","#2F5D46"); g.font='600 22px -apple-system,"PingFang SC",sans-serif'; g.fillText("免费 / 开源 · 精选清单", cx, pad+44);
+  g.fillStyle=cv("--green","#2F5D46"); g.font='600 22px -apple-system,"PingFang SC",sans-serif'; g.fillText(t("share.kicker"), cx, pad+44);
   g.fillStyle=cv("--ink","#1C1B17"); g.font='700 46px "Songti SC","Iowan Old Style",serif';
   g.fillText(trim(g,RAW.title||"",W-2*pad-16), cx, pad+104);
   g.fillStyle=cv("--muted","#6E6B60"); g.font='400 22px -apple-system,"PingFang SC",sans-serif';
-  g.fillText((RAW.audience?RAW.audience+" · ":"")+((RAW.items||[]).length)+" 款精选工具", cx, pad+140);
+  g.fillText((RAW.audience?RAW.audience+" · ":"")+tf("share.itemsN",{n:(RAW.items||[]).length}), cx, pad+140);
   const gap=46, colW=(cw-gap)/2;
   for(let i=0;i<items.length;i++){ const col=i%2, row=Math.floor(i/2);
     const x=cx+col*(colW+gap), y=pad+head+row*rowH;
     g.fillStyle=cv("--ink","#1C1B17"); g.font='600 26px -apple-system,"PingFang SC",sans-serif';
     const name=trim(g,items[i].name||"", colW-96); g.fillText(name, x, y+24);
     const nw=g.measureText(name).width;
-    const lic=items[i].license||""; const label=({oss:"开源",free:"免费",freemium:"免费版够用"})[lic]||lic;
+    const lic=items[i].license||""; const label=t(LIC_KEY[lic]||"license.other");
     g.font='600 18px -apple-system,"PingFang SC",sans-serif'; const clw=g.measureText(label).width+24;
     const bgx=x+nw+14, bgy=y+2;
     g.fillStyle=(lic==="freemium")?cv("--amber-soft","#F4EAD8"):cv("--green-soft","#E7EEE8"); rr(g,bgx,bgy,clw,30,15); g.fill();
@@ -132,15 +132,15 @@ $("#dlBtn").onclick=()=>{
   const fy=H-pad-foot+40;
   g.strokeStyle=cv("--line","#DDD6C7"); g.beginPath(); g.moveTo(cx,fy-30); g.lineTo(cx+cw,fy-30); g.stroke();
   g.fillStyle=cv("--ink","#1C1B17"); g.font='700 30px "Songti SC",serif'; g.fillText("SwiftInstall", cx, fy+10);
-  g.fillStyle=cv("--muted","#6E6B60"); g.font='400 20px -apple-system,"PingFang SC",sans-serif'; g.fillText("只收免费 / 开源 · 免费版就够用", cx, fy+42);
+  g.fillStyle=cv("--muted","#6E6B60"); g.font='400 20px -apple-system,"PingFang SC",sans-serif'; g.fillText(t("share.tag"), cx, fy+42);
   // 这里必须是 canvas（画布元素）调用 toBlob；写成 cv 会抛
   // "cv.toBlob is not a function"，表现就是点「下载图片」毫无反应。
   canvas.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="toollist-"+id+".png";a.click();URL.revokeObjectURL(a.href);},"image/png");
 };
 $("#copyBtn").onclick=()=>{
     if(!RAW) return;
-    const names=(RAW.items||[]).slice(0,10).map(i=>i.name).join("、");
-    const txt=`【${RAW.title}】${(RAW.items||[]).length} 款只收免费 / 开源、免费版就够用的软件，比如：${names} 等。完整清单与一键安装见 SwiftInstall。`;
+    const names=(RAW.items||[]).slice(0,10).map(i=>i.name).join(t("share.nameSep"));
+    const txt=tf("share.quote",{title:RAW.title||"",n:(RAW.items||[]).length,names:names});
     // 复制失败也要把文案显示出来：用户至少能自己选中复制，而不是面对一个没反应的按钮。
   navigator.clipboard.writeText(txt).then(()=>{ const o=$("#out"); o.classList.add("on"); o.textContent="已复制文案（可直接粘贴到小红书 / 公众号）：\n\n"+txt; })
     .catch(()=>{ const o=$("#out"); o.classList.add("on"); o.textContent="浏览器拒绝了剪贴板写入，请手动复制下面的文案：\n\n"+txt; });

@@ -134,6 +134,8 @@
       "share.loadFailedTitle": "没能读到这份精选清单",
       "share.loadFailedSub": "发生了什么：{msg}。为什么：链接里的清单 id 可能已失效，或本地服务还没就绪。怎么办：回到<a href=\"\/toollists\">精选清单</a>重选一份。",
       "share.gen": "正在生成…",
+      "share.nameSep": "、",
+      "share.quote": "【{title}】{n} 款只收免费 / 开源、免费版就够用的软件，比如：{names} 等。完整清单与一键安装见 SwiftInstall。",
 
       "tl.intro": "精选清单 · 只收免费 / 开源",
       "tl.label": "精选清单",
@@ -349,6 +351,8 @@
       "share.loadFailedTitle": "Could not read this curated list",
       "share.loadFailedSub": "What happened: {msg}. Why: the list id in the link may be stale, or the local service is not ready yet. What to do: go back to <a href=\"\/toollists\">curated lists</a> and pick another one.",
       "share.gen": "Generating…",
+      "share.nameSep": ", ",
+      "share.quote": "{title} — {n} free / open-source tools whose free tier is enough, including {names}. Full list and one-click install in SwiftInstall.",
 
       "tl.intro": "Curated lists · free / open source only",
       "tl.label": "Curated lists",
