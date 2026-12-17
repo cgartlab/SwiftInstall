@@ -40,6 +40,20 @@
 
 > 详细证据见 `docs/audit/verification-2026-12-17.md`（运行时与体验验证）。
 
+
+### 发布产物实测（2026-12-17，两个二进制分别验证）
+
+发布包里有两个 Windows 产物，用途不同，**分别真起过二进制验证**：
+
+| 产物 | 构建参数 | 体积 | 验证内容 |
+|---|---|---|---|
+| CLI（`sis-windows-amd64.exe`） | `-tags packedassets` | **9.91 MB** | 15 个路径 Content-Type 全对（`styles.css` = `text/css`、`app.js` = `text/javascript`）；8 个页面 200；`/api/state`、`/api/health`、`/api/toollists` 200；console-check 54 张图无错误；无障碍 0 项；对比度 0 处不达 AA |
+| 桌面（`sis-desktop-windows-amd64.exe`） | `-tags "gui,packedassets"` | **15.42 MB** | 同样 15 个路径 Content-Type 全对；console-check 50 张图无错误；ui-check 焦点落点 / Tab 陷阱 / Shift+Tab / Esc 归还 / 危险弹层默认焦点全过；无障碍 0 项 |
+
+两个都走 `-trimpath -ldflags "-s -w"`，与 `release.yml` 一致。
+
+**这条以前只有单元测试（`go test -tags packedassets`），没真起过二进制**——而 `packedassets` 的历史 bug 恰恰是「测试全绿、样式没生效」（zip 里 `Stat().Name()` 为空，`http.FileServer` 挑不到扩展名，把 CSS 当 `text/plain` 发出去）。
+
 ## 三、发布步骤
 
 1. **决定版本号**：`[Unreleased]` 里的 11 项修复要么并入 0.5.0 的补发（`v0.5.1`），要么 bump 到 `0.6.0`。**推荐 `v0.5.1`**——这一批都是修复，没有新功能，且当前分支状态自洽、CI 全绿。
