@@ -42,3 +42,29 @@ node test/browser/ui-check.mjs
 
 `check(名称, 条件, 详情)` 收集结果，脚本最后统一输出。页面里需要触发的动作用
 `evaluate(ws, "...")` 执行真实 JS（不要模拟 DOM，那等于自己测自己）。
+
+## 点击扫描：`click-check.mjs`
+
+```powershell
+node test/browser/click-check.mjs
+```
+
+把 8 个页面在中文和英文下各加载一遍，**逐个点击页面上可交互的元素**，捕获
+`Runtime.exceptionThrown`。退出码 0 表示零异常。
+
+为什么单独有这一份：静态检查能证明「按钮在 DOM 里」，证明不了「点了会执行」。
+`share` 页曾经有个真 bug——`LIC_KEY` 未定义，「下载图片」的处理函数整行抛
+`ReferenceError`，按钮毫无反应；而当时所有检查都通过：元素在、`disabled` 是
+`false`、文案也对。只有真点一下才看得见。
+
+**安全闸门（两层，缺一不可）**：
+
+1. 注入脚本包住 `fetch` 和 `EventSource`，打到 `/api/run`、`/api/uninstall`、
+   `/api/install`、`/api/update` 的请求直接 reject——不可能真的装卸任何软件。
+2. 按 id / 类名 / 文案跳过会写用户配置（`save` / `import` / `reset` / `delete`
+   / `clear`）和装卸软件的控件；外链也不点。
+
+下载 / 复制 / 导出是纯前端或只读下载，放开——上一轮那个 bug 正好在下载按钮上。
+
+这条闸门的由来：第 75 轮误跑 `sis uninstall --yes`，删掉了用户 6 个软件。
+
