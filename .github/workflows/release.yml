@@ -78,10 +78,13 @@ jobs:
       matrix:
         include:
           # 每个产物都在与其 GOOS 原生匹配的 runner 上构建并直接运行校验。
-          # macos-13 (Intel) 已于 2025 退役，改用 macos-15-intel；macos-latest 是 Apple Silicon。
+          # macos-13 (Intel) 已于 2025 退役，改用 macos-15-intel。
+          # 不用 macos-latest：2026-12-17 发 v0.5.1 时它排队 15 分钟拿不到 runner
+          # 被取消，而同一次运行的 macos-15-intel 30 秒就起来了。钉到 macos-15
+          # （Apple Silicon）更可预测。
           - { goos: linux,   goarch: amd64, os: ubuntu-latest,  ext: "" }
           - { goos: windows, goarch: amd64, os: windows-latest, ext: ".exe" }
-          - { goos: darwin,  goarch: arm64, os: macos-latest,   ext: "" }
+          - { goos: darwin,  goarch: arm64, os: macos-15,       ext: "" }
           - { goos: darwin,  goarch: amd64, os: macos-15-intel, ext: "" }
 
     steps:
