@@ -20,6 +20,7 @@ npm（npmmirror）、pip（清华）镜像，以及 GitHub 下载加速。配置
   sis mirror apply     配置全部镜像（幂等，可重复执行）
   sis mirror show      查看当前镜像状态
   sis mirror restore   恢复为默认源`,
+		RunE: parentRun,
 	}
 	cmd.AddCommand(
 		&cobra.Command{Use: "apply", Short: "配置国内镜像", RunE: func(cmd *cobra.Command, args []string) error {

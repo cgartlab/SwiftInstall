@@ -20,6 +20,7 @@ func newToollistCmd() *cobra.Command {
 
 可以把软件清单导出成 YAML 分享给别人；对方用 sis audit --catalog <文件> 即可加载，
 体检结果会按他自己的机器呈现——软件清单是"活"的。`,
+		RunE: parentRun,
 	}
 	cmd.AddCommand(newToollistListCmd())
 	cmd.AddCommand(newToollistShowCmd())

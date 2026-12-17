@@ -24,6 +24,8 @@ func newLLMCmd() *cobra.Command {
   sis llm set --base-url https://api.deepseek.com/v1 --api-key sk-... --model deepseek-chat
   sis llm show
   sis llm test "用一句话介绍 git"`,
+		// 只有子命令、自己不能执行：未知子命令要报错，不能静默 exit=0。
+		RunE: parentRun,
 	}
 
 	set := &cobra.Command{

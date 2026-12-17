@@ -23,6 +23,7 @@ func newPresetCmd() *cobra.Command {
   sis preset show work
   sis preset delete work
   sis install --preset work                    # 用 work 预设安装`,
+		RunE: parentRun,
 	}
 
 	cmd.AddCommand(newPresetListCmd())
