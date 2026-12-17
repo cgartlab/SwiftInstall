@@ -96,16 +96,26 @@ func (w *WingetBackend) IsInstalled(ctx context.Context, id string) (bool, error
 	out, err := w.runWinget(ctx,
 		"list", "--id", id, "--exact", "--accept-source-agreements")
 	if err != nil {
-		// winget returns non-zero exit code when package is not found
-		var exitErr *wingetExitError
-		if errors.As(err, &exitErr) {
-			return false, nil
+		// winget 在找不到时返回非零。但 `--id ... --exact` 是**大小写敏感**的，
+		// 而清单里的写法常和 winget 记的不一样（清单 Filosottile.Mkcert、
+		// winget FiloSottile.mkcert）。直接返回 false 会让 status / plan / run
+		// 对一个装着的包报「未安装」——用户看到「明明装着却说没装」。
+		// 查不到时按 winget list 里的真实写法再确认一次。
+		if isWingetEmptyResult(err, out) {
+			return w.canonicalInstalledID(ctx, id) != "", nil
 		}
 		return false, fmt.Errorf("check installed status: %w", err)
 	}
 
-	// If output contains the package ID, it's installed
-	return strings.Contains(out.Stdout, id), nil
+	// 输出里的 ID 大小写可能与传入的不同：按大小写不敏感比对。
+	// （以前是 strings.Contains(out.Stdout, id)，同样对不上。）
+	want := strings.ToLower(strings.TrimSpace(id))
+	for _, got := range ParseWingetList(out.Stdout) {
+		if strings.ToLower(got) == want {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // InstalledSet reports every installed package identifier in a single
