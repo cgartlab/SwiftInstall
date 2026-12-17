@@ -75,6 +75,8 @@
   const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
   const $=s=>document.querySelector(s);
   const LIC={oss:"开源",free:"免费",freemium:"免费版够用"};
+  // 许可标签走 i18n：中文块里这些值也是中文，但英文界面下必须跟着换。
+  const LIC_KEY={oss:"license.oss",free:"license.free",freemium:"license.freemium",paid:"license.paid"};
   const id=new URLSearchParams(location.search).get("toollist")||"";
   let RAW=null;
   function cv(name,fb){try{const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return v||fb;}catch(e){return fb;}}
