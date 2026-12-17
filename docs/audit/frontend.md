@@ -2,6 +2,8 @@
 
 > 范围：`app.js` `store.html` `styles.css` `settings.html` `audit.html` `toollists.html` `index.html` `swap.html` `share.html` `health.html` `nav.js` `cmdk.js` `updates.js` `keys.js` `scroll.js`，以及为确认数据流读过的 `internal/gui/{gui,settings,import_url,manifest_add}.go`、`internal/toollist`、`docs/DESIGN-SYSTEM.md`、`docs/ui-polish/BRIEF.md`。
 > 只读审计，未改源码，未启动 `sis web`，未跑 `test/browser/ui-check.mjs`（见文末「没做什么」）。
+>
+> **注（2026-12-17）**：上面提到的 `docs/ui-polish/BRIEF.md` 已在一次仓库清理中删除（连同 `docs/ui-polish/` 整个目录，约 1.2 MB 的探索中间产物）。审计当时它存在，所以这句保留原样不改；现在点进去会是 404。
 
 ## 整体判断
 
