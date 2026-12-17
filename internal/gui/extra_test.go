@@ -1,10 +1,12 @@
 package gui
 
 import (
+	"bytes"
 	"encoding/json"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -311,5 +313,46 @@ func TestHandleLLM_PostAndMaskedKey(t *testing.T) {
 	srv.handleLLM(rec3, httptest.NewRequest(http.MethodPost, "/api/llm", strings.NewReader("not json")))
 	if rec3.Code != http.StatusBadRequest {
 		t.Errorf("invalid JSON = %d, want 400", rec3.Code)
+	}
+}
+
+// 预设的两个错误必须用不同状态码区分。
+//
+// 以前 `loadPreset` 与 `preset.Delete` 的任何错误都被映射成 404：名字不合法
+// （`../../x`）和「名字合法但没有这个预设」得到同一个 404，客户端只能去正则
+// 匹配中文报错文案才能分清「你写错了」和「没有这个东西」。这是它不该承担的事。
+func TestPresetErrorsUseDistinctStatusCodes(t *testing.T) {
+	ts := newTestServer(t)
+	defer ts.Close()
+
+	get := func(name string) int {
+		resp, err := http.Get(ts.URL + "/api/preset?name=" + url.QueryEscape(name))
+		if err != nil {
+			t.Fatalf("GET preset %q: %v", name, err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+	del := func(name string) int {
+		body, _ := json.Marshal(map[string]string{"name": name})
+		resp, err := http.Post(ts.URL+"/api/preset?action=delete", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("delete preset %q: %v", name, err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	if got := get("../../x"); got != http.StatusBadRequest {
+		t.Errorf("GET 非法名 = %d，want 400（这是输入错误，不是资源不存在）", got)
+	}
+	if got := get("definitely-no-such-preset"); got != http.StatusNotFound {
+		t.Errorf("GET 不存在的合法名 = %d，want 404", got)
+	}
+	if got := del("../../x"); got != http.StatusBadRequest {
+		t.Errorf("delete 非法名 = %d，want 400", got)
+	}
+	if got := del("definitely-no-such-preset"); got != http.StatusNotFound {
+		t.Errorf("delete 不存在的合法名 = %d，want 404", got)
 	}
 }

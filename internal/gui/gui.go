@@ -1202,7 +1202,14 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 		}
 		m, err := s.loadPreset(name)
 		if err != nil {
-			writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
+			// 名字不合法是「你写错了」（400）；名字合法但没有这个预设才是
+			// 「不存在」（404）。以前两者都回 404，客户端只能去正则匹配中文
+			// 报错文案才能分清，这是它不该承担的事。
+			status := http.StatusNotFound
+			if errors.Is(err, preset.ErrInvalidName) {
+				status = http.StatusBadRequest
+			}
+			writeJSON(w, status, map[string]any{"error": err.Error()})
 			return
 		}
 		pkgs := pkgViews(m)
@@ -1231,7 +1238,12 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 		switch action {
 		case "delete":
 			if err := preset.Delete(body.Name); err != nil {
-				writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
+				// 与 GET 同一个区分：名字不合法 → 400，名字合法但没有 → 404。
+				status := http.StatusNotFound
+				if errors.Is(err, preset.ErrInvalidName) {
+					status = http.StatusBadRequest
+				}
+				writeJSON(w, status, map[string]any{"error": err.Error()})
 				return
 			}
 			// 如果当前正在用这个预设当数据源，退回启动时的那份清单。

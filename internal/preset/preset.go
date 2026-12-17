@@ -9,6 +9,7 @@
 package preset
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,10 +37,15 @@ func Dir() (string, error) {
 	return dir, nil
 }
 
+// ErrInvalidName 表示预设名本身不合法——这是调用方写错了，不是"这个名字下
+// 没有东西"。GUI 据此把 400 与 404 分开：以前两者都回 404，客户端分不清
+// 「你的输入不对」和「预设不存在」，只能去正则匹配中文报错文案。
+var ErrInvalidName = errors.New("预设名不合法")
+
 // Path returns the file path for a preset name. The name is validated.
 func Path(name string) (string, error) {
 	if !validName(name) {
-		return "", fmt.Errorf("预设名只能包含字母（含中文）、数字、点、下划线或连字符，且不能以符号开头：%q", name)
+		return "", fmt.Errorf("%w（只能包含字母（含中文）、数字、点、下划线或连字符，且不能以符号开头）：%q", ErrInvalidName, name)
 	}
 	dir, err := Dir()
 	if err != nil {
