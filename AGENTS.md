@@ -80,8 +80,18 @@ window and `sis web`, a `gui` build tag keeping the CLI free of GUI
 dependencies, and the UI packed as a zip for release builds. Measured on
 Windows: CLI 9.02 MB, desktop 14.52 MB, ~44 MB resident.
 
-Shipped in 0.5.0. Still open: tray, single instance, `sis://` import, a
-WebView2-missing fallback, macOS/Linux desktop artifacts, signing and updates.
+Shipped in 0.5.0, all verified present and wired: system tray (`tray.go`,
+`setupTray` in `run_gui.go`), single instance (`single_windows.go` +
+`claimSingleInstance`), `sis://` import on Windows (`protocol_windows.go`), a
+WebView2-missing fallback (`run_gui.go` 在开窗前先查 `webView2Installed()`，
+缺了就弹框给出微软官方下载页), and `sis update` (`internal/update` +
+`newUpdateCmd`). `go build -tags gui ./...` is part of CI.
+
+Still open: macOS/Linux desktop artifacts — `release.yml` 只编
+`sis-desktop-windows-amd64.exe`，macOS/Linux 拿到的是 CLI 版（macOS 上
+`sis shortcut` 会在本地生成 `~/Applications/SwiftInstall.app`，但发布包里没有
+.dmg）；`sis://` 在 macOS 上未实现（`protocol_other.go` 明说仅 Windows）；
+代码签名。
 
 Earlier waves also shipped `internal/config`, `internal/proxy` and the
 `config`/`mirror` subcommands. They were deleted as dead weight — `sis` is
