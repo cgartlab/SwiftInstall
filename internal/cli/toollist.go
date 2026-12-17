@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"text/tabwriter"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
@@ -66,12 +65,16 @@ func newToollistListCmd() *cobra.Command {
 			if format == "silent" {
 				return nil
 			}
-			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-			fmt.Fprintln(tw, "软件清单 id\t标题\t条目\t平替\t含迁移指导")
+			table := [][]string{{"软件清单 id", "标题", "条目", "平替", "含迁移指导"}}
 			for _, r := range rows {
-				fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\n", r.ID, r.Title, r.Items, r.Equivalences, r.Playbooks)
+				table = append(table, []string{
+					r.ID, r.Title,
+					fmt.Sprint(r.Items), fmt.Sprint(r.Equivalences), fmt.Sprint(r.Playbooks),
+				})
 			}
-			tw.Flush()
+			for _, line := range formatDisplayTable(table) {
+				fmt.Println(line)
+			}
 			return nil
 		},
 	}
@@ -243,8 +246,7 @@ func newToollistVerifyCmd() *cobra.Command {
 				enc.SetIndent("", "  ")
 				return enc.Encode(out)
 			}
-			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-			fmt.Fprintln(tw, "项目\t类型\t状态\t距上次复核")
+			table := [][]string{{"项目", "类型", "状态", "距上次复核"}}
 			stale, unknown := 0, 0
 			for _, it := range c.Items {
 				st, days := toollist.Staleness(it.VerifiedAt, now)
@@ -254,7 +256,7 @@ func newToollistVerifyCmd() *cobra.Command {
 				if st == toollist.FreshnessUnknown {
 					unknown++
 				}
-				fmt.Fprintf(tw, "%s\t条目\t%s\t%s\n", it.Name, freshnessLabel(st), ageStr(days))
+				table = append(table, []string{it.Name, "条目", freshnessLabel(st), ageStr(days)})
 			}
 			for i := range c.Equivalences {
 				eq := &c.Equivalences[i]
@@ -269,9 +271,11 @@ func newToollistVerifyCmd() *cobra.Command {
 				if st == toollist.FreshnessUnknown {
 					unknown++
 				}
-				fmt.Fprintf(tw, "%s → %s\t平替\t%s\t%s\n", from, eq.To.Name, freshnessLabel(st), ageStr(days))
+				table = append(table, []string{from + " → " + eq.To.Name, "平替", freshnessLabel(st), ageStr(days)})
 			}
-			tw.Flush()
+			for _, line := range formatDisplayTable(table) {
+				fmt.Println(line)
+			}
 			fmt.Printf("\n共 %d 条目 + %d 平替；需复核 %d 项，未知 %d 项。\n", len(c.Items), len(c.Equivalences), stale, unknown)
 			return nil
 		},

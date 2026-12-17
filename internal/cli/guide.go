@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"text/tabwriter"
 
 	"github.com/cgartlab/SwiftInstall/internal/audit"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
@@ -81,8 +80,9 @@ func listGuides(cat *toollist.Catalog, format string) error {
 		}
 		return json.NewEncoder(os.Stdout).Encode(rows)
 	}
-	tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "从\t→ 到\t许可\t含指导")
+	// 按显示宽度对齐，见 table.go 里 formatDisplayTable 的注释。
+	// 以前用 text/tabwriter（按 rune 补齐），表头的箭头比数据行右移一列。
+	table := [][]string{{"从", "→ 到", "许可", "含指导"}}
 	for i := range cat.Equivalences {
 		eq := &cat.Equivalences[i]
 		has := "—"
@@ -93,9 +93,12 @@ func listGuides(cat *toollist.Catalog, format string) error {
 		if len(eq.From) > 0 {
 			from = eq.From[0]
 		}
-		fmt.Fprintf(tw, "%s\t→ %s\t%s\t%s\n", from, eq.To.Name, licenseLabel(eq.To.License), has)
+		table = append(table, []string{from, "→ " + eq.To.Name, licenseLabel(eq.To.License), has})
 	}
-	tw.Flush()
+
+	for _, line := range formatDisplayTable(table) {
+		fmt.Fprintln(os.Stdout, line)
+	}
 	return nil
 }
 
