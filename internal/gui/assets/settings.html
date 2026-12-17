@@ -121,7 +121,7 @@
     <h2>外观</h2>
     <p class="hint">深色主题是按「纸与墨」重新配过的一套颜色，不是简单反色。</p>
     <div class="row">
-      <div class="label"><b>主题</b><span>跟随系统时会随 Windows 的浅色/深色设置变化</span></div>
+        <div class="label"><b>主题</b><span id="themeHint">跟随系统时会随系统的浅色/深色设置变化</span></div>
       <div class="seg" id="themeSeg" role="group" aria-label="主题">
         <button type="button" data-theme="auto" aria-pressed="true">跟随系统</button>
         <button type="button" data-theme="light" aria-pressed="false">浅色</button>
@@ -403,6 +403,10 @@
 
     $("#aboutVersion").textContent = cfg._version || "未知";
     $("#aboutPlatform").textContent = cfg._platform || "未知";
+    // 主题说明要跟着平台走：写死 Windows 的话，Mac 用户读到的是别人的系统。
+    const osName = cfg._platform === "windows" ? "Windows" : cfg._platform === "darwin" ? "macOS" : "";
+    const th = document.getElementById("themeHint");
+    if (th) th.textContent = osName ? "跟随系统时会随 " + osName + " 的浅色/深色设置变化" : "跟随系统时会随系统的浅色/深色设置变化";
     $("#aboutBuild").textContent = [cfg._commit, cfg._date].filter(Boolean).join(" · ") || "未知";
   }
 
