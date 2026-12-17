@@ -11,12 +11,13 @@
 // 子页面各有各的容器），一处注入、全站一致。
 (() => {
   const items = [
-    { href: "/", label: "安装清单", match: ["/"] },
-    { href: "/store", label: "软件库", match: ["/store", "/toollists", "/swap", "/share"] },
-    { href: "/audit", label: "环境体检", match: ["/audit"] },
-    { href: "/health", label: "系统自检", match: ["/health"] },
-    { href: "/settings", label: "设置", match: ["/settings"] },
+    { href: "/", label: "nav.library", match: ["/"] },
+    { href: "/store", label: "nav.discover", match: ["/store", "/toollists", "/swap", "/share"] },
+    { href: "/audit", label: "nav.scan", match: ["/audit"] },
+    { href: "/health", label: "nav.health", match: ["/health"] },
+    { href: "/settings", label: "nav.settings", match: ["/settings"] },
   ];
+  const t = (window.sisI18n && window.sisI18n.t) || ((k) => k);
   const NAV_H = 56;
 
   const path = (location.pathname || "/").replace(/\/+$/, "") || "/";
@@ -187,11 +188,11 @@
 
   const nav = document.createElement("nav");
   nav.className = "navseg";
-  nav.setAttribute("aria-label", "主导航");
+  nav.setAttribute("aria-label", t("nav.rail"));
   for (const it of items) {
     const a = document.createElement("a");
     a.href = it.href;
-    a.textContent = it.label;
+    a.textContent = t(it.label);
     if (isActive(it)) {
       a.className = "on";
       a.setAttribute("aria-current", "page");
