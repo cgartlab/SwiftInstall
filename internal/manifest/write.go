@@ -1,10 +1,17 @@
 package manifest
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
 )
+
+// ErrInvalidPackage 表示这条记录本身就不该写进清单（ID 为空、含换行等）。
+//
+// 调用方据此区分「你给的这条数据有问题」和「文件写不进去」——两者的提示
+// 完全不同：前者要用户改数据，后者要用户查权限。
+var ErrInvalidPackage = errors.New("这条记录不能写进清单")
 
 // AppendPackage 把一条软件追加到清单文件末尾。
 //
@@ -15,7 +22,18 @@ import (
 // 失败，也不能把用户的清单弄坏。
 func AppendPackage(path string, pkg Package) error {
 	if strings.TrimSpace(pkg.ID) == "" {
-		return fmt.Errorf("软件 ID 不能为空")
+		return fmt.Errorf("%w：软件 ID 不能为空", ErrInvalidPackage)
+	}
+	// 纯文本清单是「一行一个 ID」的格式，ID 里带换行会变成两条记录——
+	// `{"id":"git\nevil"}` 追加进去就是 git 与 evil 两个包。YAML 分支有
+	// quoteYAML 兜着，但 TXT 分支没有任何净化，写之前也不会重新解析验证
+	// （validateManifestText 只对 YAML 跑）。
+	//
+	// 带换行或控制字符的 ID 在任何格式下都没有意义，所以这里统一拒绝，
+	// 而不是分格式处理。
+	if i := firstControlRune(pkg.ID); i >= 0 {
+		return fmt.Errorf("%w：软件 ID 不能包含换行或控制字符（第 %d 个字符是 %q）：%q", ErrInvalidPackage,
+			i+1, pkg.ID[i], pkg.ID)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -137,4 +155,15 @@ func validateManifestText(text string) error {
 		return fmt.Errorf("清单为空")
 	}
 	return nil
+}
+
+// firstControlRune 返回字符串里第一个控制字符（含换行、制表、NUL）的字节下标，
+// 没有就返回 -1。ID 里出现这类字符在任何清单格式下都没有意义。
+func firstControlRune(s string) int {
+	for i := 0; i < len(s); i++ {
+		if c := s[i]; c < 0x20 || c == 0x7f {
+			return i
+		}
+	}
+	return -1
 }
