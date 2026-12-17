@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/spf13/cobra"
 
@@ -16,6 +17,19 @@ import (
 // 为什么这个命令必须存在：装完之后没有入口的软件，对不熟悉命令行的人来说等于没装。
 // 他会去开始菜单找，找不到就认为装失败了。安装脚本会在装完后自动调它，
 // 用户也可以随时自己重建（比如误删了桌面图标）。
+// shortcutEntryName 返回这个平台上「能点开的东西」叫什么。
+//
+// Windows 是开始菜单 + 桌面快捷方式，macOS 是 ~/Applications 下的一个 .app。
+// 帮助文案写死 Windows 的说法，Mac 用户会照着去找一个不存在的东西。
+func shortcutEntryName() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "开始菜单与桌面快捷方式"
+	case "darwin":
+		return "~/Applications 里的 SwiftInstall.app"
+	}
+	return "启动入口"
+}
 func newShortcutCmd() *cobra.Command {
 	var (
 		exePath  string
@@ -23,10 +37,10 @@ func newShortcutCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "shortcut",
-		Short: "创建开始菜单与桌面快捷方式",
-		Long: `为 SwiftInstall 创建开始菜单与桌面快捷方式，点击即可打开窗口。
+		Short: "创建" + shortcutEntryName(),
+		Long: fmt.Sprintf(`为 SwiftInstall 创建%s，点击即可打开窗口。
 
-使用 "sis shortcut remove" 可删除这两个快捷方式。`,
+使用 "sis shortcut remove" 可删除。`, shortcutEntryName()),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			exe, err := resolveShortcutTarget(exePath)
@@ -56,7 +70,7 @@ func newShortcutCmd() *cobra.Command {
 
 	removeCmd := &cobra.Command{
 		Use:   "remove",
-		Short: "删除开始菜单与桌面快捷方式",
+		Short: "删除" + shortcutEntryName(),
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			res, err := shortcut.Remove()

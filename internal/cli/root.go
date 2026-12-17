@@ -119,14 +119,14 @@ func newRootCmd(version, commit, date string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "sis",
 		Short: "SwiftInstall — 跨平台批量软件安装工具",
-		Long: `SwiftInstall (sis) 帮助你在新系统上一键安装所有常用软件。
+		Long: fmt.Sprintf(`SwiftInstall (sis) 帮助你在新系统上一键安装所有常用软件。
 
 支持从 YAML 或 TXT 清单文件批量安装/卸载软件包，
 内置国内镜像加速和代理支持，开箱即用。
 
 常用命令:
   sis app              桌面窗口：原生窗口内浏览、勾选、一键安装/卸载
-  sis shortcut         创建开始菜单与桌面快捷方式（装完找不到入口时用）
+  sis shortcut         %s（装完找不到入口时用）
   sis web              浏览器界面（同一套页面，适合 WSL / 服务器 / 局域网预览）
   sis tui              交互式终端界面：浏览清单、勾选、批量安装/卸载
   sis audit            体检本机已装软件，给出免费/开源平替建议
@@ -138,7 +138,7 @@ func newRootCmd(version, commit, date string) *cobra.Command {
   sis doctor           环境自检（含日志位置与本次运行的错误数）
   sis logs             查看日志，或打包一份用于反馈
 
-使用 "sis <command> --help" 查看各命令的详细用法。`,
+使用 "sis <command> --help" 查看各命令的详细用法。`, shortcutEntryName()),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// 双击 sis-desktop.exe（不带参数）的人想看到窗口，不是一屏帮助。
 			if desktop.Available() {
