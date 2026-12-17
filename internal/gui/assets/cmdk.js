@@ -2,6 +2,8 @@
 // Self-injects its styles and overlay; binds ⌘K / Ctrl-K. Generic navigation
 // commands work on any page, so the keyboard-first experience is consistent.
 (function () {
+  var t = function (k) { return window.sisI18n ? window.sisI18n.t(k) : k; };
+  var tf = function (k, v) { return window.sisI18n ? window.sisI18n.tf(k, v) : k; };
   if (window.__cmdkInit) return;
   window.__cmdkInit = true;
 
@@ -69,34 +71,34 @@
   ov.className = "cmdk";
   ov.hidden = true;
   ov.innerHTML =
-    '<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="命令面板">' +
-    '<input id="cmdkInput" class="cmdk-input" type="text" aria-label="搜索命令" placeholder="搜索命令…（环境体检 / 精选清单 / 逐条决策）" autocomplete="off" spellcheck="false">' +
+    '<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="' + esc(t("cmdk.panel")) + '">' +
+    '<input id="cmdkInput" class="cmdk-input" type="text" aria-label="' + esc(t("cmdk.inputAria")) + '" placeholder="' + esc(t("cmdk.placeholder")) + '" autocomplete="off" spellcheck="false">' +
     '<ul id="cmdkList" class="cmdk-list"></ul>' +
-    '<div class="cmdk-foot">↑↓ 选择 · ↵ 执行 · Esc 关闭</div></div>';
+    '<div class="cmdk-foot">' + esc(t("cmdk.footer")) + '</div></div>';
   document.body.appendChild(ov);
 
   var CMDS = [
-    { t: "环境体检", d: "扫描已装软件，看该装 / 该换什么", run: function () { location.href = "/audit"; } },
-    { t: "精选清单", d: "按主题浏览免费 / 开源软件", run: function () { location.href = "/toollists"; } },
-    { t: "逐条决策这些平替", d: "用平替滑卡逐条决定（当前平台默认清单）", run: function () { location.href = "/swap"; } },
-    { t: "软件库", d: "搜索 winget / npm / GitHub 并直接安装", run: function () { location.href = "/store"; } },
-    { t: "系统自检", d: "看包管理器 / 清单新鲜度 / AI 配置", run: function () { location.href = "/health"; } },
-    { t: "设置", d: "主题 / 安装行为 / 快捷键 / 路径", run: function () { location.href = "/settings"; } },
-    { t: "回到主界面", d: "返回清单管理", run: function () { location.href = "/"; } },
-    { t: "回到顶部", d: "滚动到页面顶部", run: function () { close(); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-    { t: "刷新", d: "重新加载页面", run: function () { location.reload(); } }
+    { tk: "cmdk.audit", dk: "cmdk.auditD", run: function () { location.href = "/audit"; } },
+    { tk: "cmdk.lists", dk: "cmdk.listsD", run: function () { location.href = "/toollists"; } },
+    { tk: "cmdk.swap", dk: "cmdk.swapD", run: function () { location.href = "/swap"; } },
+    { tk: "cmdk.store", dk: "cmdk.storeD", run: function () { location.href = "/store"; } },
+    { tk: "cmdk.health", dk: "cmdk.healthD", run: function () { location.href = "/health"; } },
+    { tk: "cmdk.settings", dk: "cmdk.settingsD", run: function () { location.href = "/settings"; } },
+    { tk: "cmdk.home", dk: "cmdk.homeD", run: function () { location.href = "/"; } },
+    { tk: "cmdk.toTop", dk: "cmdk.toTopD", act: true, run: function () { close(); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    { tk: "cmdk.reload", dk: "cmdk.reloadD", act: true, run: function () { location.reload(); } }
   ];
   // 主界面独有的两条：只在对应元素存在时出现，别的页面看不到它们。
   // （主界面以前自己内联了一份命令面板，行为与这份不一致——现在只有一份。）
   if (document.getElementById("search")) {
-    CMDS.push({ t: "在安装清单里搜索", d: "聚焦顶部搜索框", run: function () {
+    CMDS.push({ tk: "cmdk.searchMf", dk: "cmdk.searchMfD", run: function () {
       close();
       var el = document.getElementById("search");
       if (el) el.focus();
     } });
   }
   if (document.getElementById("checkUpdates")) {
-    CMDS.push({ t: "更新已安装软件", d: "列出可升级的已装软件，逐项更新", run: function () {
+    CMDS.push({ tk: "cmdk.updateInstalled", dk: "cmdk.updateInstalledD", run: function () {
       close();
       var b = document.getElementById("checkUpdates");
       if (b) b.click();
@@ -106,11 +108,13 @@
   fetch("/api/toollists").then(function (r) { return r.json(); }).then(function (d) {
     (d.toollists || []).forEach(function (b) {
       if (b.equivalences > 0) {
-        CMDS.push({ t: "逐条决策 · " + b.title, d: "用平替滑卡逐条决定", run: function () { location.href = "/swap?toollist=" + encodeURIComponent(b.id); } });
+        CMDS.push({ t: tf("cmdk.decideOf", { name: b.title }), d: t("cmdk.decideOfD"), run: function () { location.href = "/swap?toollist=" + encodeURIComponent(b.id); } });
       }
     });
     filter("");
-  }).catch(function () {});
+  }).catch(function () {
+  var t = function (k) { return window.sisI18n ? window.sisI18n.t(k) : k; };
+  var tf = function (k, v) { return window.sisI18n ? window.sisI18n.tf(k, v) : k; };});
 
   var inp = ov.querySelector("#cmdkInput");
   var list = ov.querySelector("#cmdkList");
@@ -124,7 +128,20 @@
     CMDS.forEach(function (c) { if (r.indexOf(c) < 0) r.push(c); });
     return r;
   }
-  function open() { ov.hidden = false; inp.value = ""; filter(""); inp.focus(); }
+  // 面板骨架是在脚本加载时就拼好的，而 i18n.js 在 cmdk.js 之后才加载——
+  // 那时 t() 还拿不到译文，骨架上的 aria-label / placeholder / 页脚会永远停在
+  // key 上（实测就是 foot 显示成 "cmdk.footer"）。所以每次打开时重刷这三处。
+  function localize() {
+    var box = ov.querySelector(".cmdk-box");
+    if (box) box.setAttribute("aria-label", t("cmdk.panel"));
+    if (inp) {
+      inp.setAttribute("aria-label", t("cmdk.inputAria"));
+      inp.setAttribute("placeholder", t("cmdk.placeholder"));
+    }
+    var foot = ov.querySelector(".cmdk-foot");
+    if (foot) foot.textContent = t("cmdk.footer");
+  }
+  function open() { ov.hidden = false; localize(); inp.value = ""; filter(""); inp.focus(); }
   function close() { ov.hidden = true; }
   function fscore(hay, q) {
     var h = (hay || "").toLowerCase();
@@ -144,7 +161,7 @@
     if (!q) { shown = ordered(); sel = 0; paint(); return; }
     var scored = [];
     for (var i = 0; i < CMDS.length; i++) {
-      var c = CMDS[i], st = fscore(c.t, q), sd = fscore(c.d, q);
+      var c = CMDS[i], ct = c.tk ? t(c.tk) : c.t, cd = c.dk ? t(c.dk) : c.d; var st = fscore(ct, q), sd = fscore(cd, q);
       var sc = st >= 0 ? st : (sd >= 0 ? sd - 300 : -1);
       if (sc >= 0) scored.push({ c: c, s: sc });
     }
@@ -152,15 +169,15 @@
     shown = scored.map(function (x) { return x.c; });
     sel = 0; paint();
   }
-  function groupOf(c) { return (c.t === "回到顶部" || c.t === "刷新") ? "动作" : "导航"; }
+  function groupOf(c) { return c.act ? t("cmdk.groupAction") : t("cmdk.groupNav"); }
   function paint() {
-    if (!shown.length) { list.innerHTML = '<li class="cmdk-empty">没有匹配的命令</li>'; return; }
+    if (!shown.length) { list.innerHTML = '<li class="cmdk-empty">' + esc(t("cmdk.noMatch")) + '</li>'; return; }
     var html = "", lastG = null;
     shown.forEach(function (c, i) {
       var g = groupOf(c);
       if (g !== lastG) { html += '<li class="cmdk-grp">' + esc(g) + '</li>'; lastG = g; }
       html += '<li class="cmdk-item ' + (i === sel ? "on" : "") + '" data-i="' + i + '">' +
-        '<div><div class="ct">' + esc(c.t) + '</div><div class="cd">' + esc(c.d) + '</div></div>' +
+        '<div><div class="ct">' + esc(c.tk ? t(c.tk) : c.t) + '</div><div class="cd">' + esc(c.dk ? t(c.dk) : c.d) + '</div></div>' +
         '<span class="ck">↵</span></li>';
     });
     list.innerHTML = html;
