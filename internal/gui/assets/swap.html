@@ -99,31 +99,34 @@
 <body>
   <div class="wrap">
     <div class="head">
-      <div class="kicker">逐条决策 · 平替滑卡</div>
-      <h1 id="title">这些平替，值得换吗？</h1>
-      <p class="sub">拖一下：← 保留、→ 换；点卡片翻面看「数据保真 + 迁移第一步」。也支持键盘 ←/→/Enter/Z。</p>
+      <div class="kicker" data-i18n="swap.kicker">逐条决策 · 平替滑卡</div>
+      <h1 id="title" data-i18n="swap.title">这些平替，值得换吗？</h1>
+      <p class="sub" data-i18n="swap.sub">拖一下：← 保留、→ 换；点卡片翻面看「数据保真 + 迁移第一步」。也支持键盘 ←/→/Enter/Z。</p>
     </div>
-    <div class="stage" id="stage" aria-live="polite"><div class="empty" id="loading">正在读取…</div></div>
+    <div class="stage" id="stage" aria-live="polite"><div class="empty" id="loading" data-i18n="swap.loading">正在读取…</div></div>
     <div class="controls" id="controls" style="display:none">
-      <button class="btn ghost" id="undoBtn" type="button">撤销</button>
-      <button class="btn ghost" id="flipBtn" type="button">详情</button>
-      <button class="btn keep" id="keepBtn" type="button">← 保留</button>
-      <button class="btn swap" id="swapBtn" type="button">换 →</button>
+      <button class="btn ghost" id="undoBtn" type="button" data-i18n="swap.undo">撤销</button>
+      <button class="btn ghost" id="flipBtn" type="button" data-i18n="swap.detail">详情</button>
+      <button class="btn keep" id="keepBtn" type="button" data-i18n="swap.keep">← 保留</button>
+      <button class="btn swap" id="swapBtn" type="button" data-i18n="swap.swap">换 →</button>
     </div>
-    <div class="tally" id="tally" style="display:none">已换 <b id="nSwap">0</b> 项 · 已留 <b id="nKeep">0</b> 项 · 剩余 <b id="nLeft">0</b> 项</div>
+    <div class="tally" id="tally" style="display:none"><span data-i18n="swap.tallySwapped">已换</span> <b id="nSwap">0</b> <span data-i18n="swap.tallyItem">项</span> · <span data-i18n="swap.tallyKept">已留</span> <b id="nKeep">0</b> <span data-i18n="swap.tallyItem">项</span> · 剩余 <b id="nLeft">0</b> 项</div>
     <div class="done" id="done">
-      <h2>这一轮翻完了</h2>
-      <p id="doneP">可把「已换」的这批存成安装清单，去主界面一键装。</p>
-      <button class="btn ghost" id="resetBtn" type="button">再来一轮</button>
-      <button class="btn swap" id="saveBtn" type="button">把已换的存成安装清单</button>
+      <h2 data-i18n="swap.doneTitle">这一轮翻完了</h2>
+      <p id="doneP" data-i18n="swap.doneP">可把「已换」的这批存成安装清单，去主界面一键装。</p>
+      <button class="btn ghost" id="resetBtn" type="button" data-i18n="swap.again">再来一轮</button>
+      <button class="btn swap" id="saveBtn" type="button" data-i18n="swap.save">把已换的存成安装清单</button>
       <div class="out" id="out"></div>
     </div>
   </div>
 
 <script src="/safe.js"></script>
 <script>
+const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
 const $=s=>document.querySelector(s);
 const LIC={oss:"开源",free:"免费",freemium:"免费版够用",paid:"付费"};
+  const LIC_KEY={oss:"license.oss",free:"license.free",freemium:"license.freemium",paid:"license.paid"};
+  const licLabel=(v)=>t(LIC_KEY[v]||"license.other");
 const qp=k=>new URLSearchParams(location.search).get(k);
 let id=qp("toollist")||"";
 let CARDS=[], deck=[], swapN=0, keepN=0, hist=[], swaps=[], title="";
@@ -142,34 +145,36 @@ async function load(){
       return {
         from:(eq.from&&eq.from[0])||"", to:eq.to.name, lic:eq.to.license, brew:(eq.to.brew&&eq.to.brew!=="homebrew")?eq.to.brew:(eq.to.winget||""),
         role:eq.from_role||"", why:eq.why||"",
-        fid:pb&&pb.data_fidelity?pb.data_fidelity:"（暂无数据保真说明）",
+        fid:pb&&pb.data_fidelity?pb.data_fidelity:t("swap.noFidelity"),
         step:step,
         src:(pb&&pb.steps&&pb.steps[0]&&pb.steps[0].source_url)||(eq.sources&&eq.sources[0])||""
       };
     });
     if(!CARDS.length){
       // 空状态要说清「现在什么情况 + 下一步做什么」，而不是只留一句「暂无」。
-      $("#loading").innerHTML='这份精选清单里没有可逐条决策的平替。'+
-        '<div class="empty-hint">没有要比较的项就不必在这里停留；<a href="/toollists">回精选清单看别的</a>。</div>';
+      $("#loading").innerHTML=esc(t("swap.noItems"))+
+        '<div class="empty-hint">' +
+        esc(t("swap.noItemsHint")) + '</div>';
       return;
     }
     deck=[...CARDS]; render();
   }catch(e){
-    $("#loading").innerHTML='读取精选清单失败：'+esc(e.message)+
-      '<div class="empty-hint">可能是本地服务刚启动还没就绪。<a href="" id="retryLink">刷新重试</a>。</div>';
+    $("#loading").innerHTML=esc(t("swap.loadFailed"))+esc(e.message)+
+      '<div class="empty-hint">' +
+      esc(t("swap.loadFailedHint")) + '</div>';
     const rl=document.getElementById("retryLink");
     if(rl) rl.onclick=(ev)=>{ ev.preventDefault(); location.reload(); };
   }
 }
 function front(c){return `<div class="face front">
-  <div class="chips"><span>你现在</span><span class="chip paid">付费</span><span class="role">${esc(c.role)}</span></div>
+  <div class="chips"><span>${esc(t("swap.youNow"))}</span><span class="chip paid">付费</span><span class="role">${esc(c.role)}</span></div>
   <div class="names"><span class="from">${esc(c.from)}</span><span class="arrow">→</span><span class="to">${esc(c.to)}</span></div>
-  <div class="chips"><span>更好的</span><span class="chip free">${LIC[c.lic]||esc(c.lic)}</span></div>
+  <div class="chips"><span>${esc(t("swap.better"))}</span><span class="chip free">${esc(licLabel(c.lic))}</span></div>
   <p class="why">${esc(c.why)}</p><div class="spacer"></div>
-  <div class="hint"><span>拖动决定 · 点卡片翻面</span><button class="flipbtn" type="button">详情</button></div>
+  <div class="hint"><span>${esc(t("swap.dragHint"))}</span><button class="flipbtn" type="button">详情</button></div>
 </div>`;}
 function back(c){return `<div class="face back">
-  <h3>${esc(c.from)} → ${esc(c.to)} · 怎么换</h3>
+  <h3>${esc(c.from)} → ${esc(c.to)} · ${esc(t("swap.howTo"))}</h3>
   <div class="fid"><b>数据保真</b>：${esc(c.fid)}</div>
   <div class="step"><b>第一步</b>：${esc(c.step)}</div>
   ${c.src && safeHref(c.src) ? `<a class="src" href="${esc(safeHref(c.src))}" target="_blank" rel="noopener">官方来源 ↗</a>` : ""}
