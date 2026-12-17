@@ -38,7 +38,9 @@ func newShortcutCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "shortcut",
 		Short: "创建" + shortcutEntryName(),
-		Long: fmt.Sprintf(`为 SwiftInstall 创建%s，点击即可打开窗口。
+		// 用「准备好入口：%s」而不是「创建%s」：macOS 的 %s 以 ~ 开头，
+		// 直接拼出来是「创建~/Applications 里的…」，中间缺一个空格，读起来像乱码。
+		Long: fmt.Sprintf(`为 SwiftInstall 准备好入口：%s，点击即可打开窗口。
 
 使用 "sis shortcut remove" 可删除。`, shortcutEntryName()),
 		Args: cobra.NoArgs,
