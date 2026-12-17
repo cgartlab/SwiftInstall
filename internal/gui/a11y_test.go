@@ -135,3 +135,43 @@ func TestSkipLinkIsFirstAndPointsAtActionbar(t *testing.T) {
 		t.Error("nav.js 没有为 .skip-link 让位——导航插到 body 最前面会让跳转链接失去意义")
 	}
 }
+
+// 服务端错误不能被当成「空结果」渲染。
+//
+// 全站以前都是 `.then(r => r.json())`：5xx 的响应体是合法 JSON，json() 不抛，
+// 于是 /api/status 挂了显示「全都未安装」、/api/outdated 挂了显示「没有可更新」、
+// /api/search 挂了显示「没搜到」——三种都是误导，界面上还没有任何提示。
+// 实测：注入 /api/state 返回 500，页面显示「未识别 / 共 0 项 / 空列表」，
+// 和「清单本来就是空的」一模一样。
+func TestServerErrorsAreNotRenderedAsEmptyResults(t *testing.T) {
+	app, err := os.ReadFile(filepath.Join("assets", "app.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(app)
+	if !strings.Contains(src, "async function jsonOK(") {
+		t.Fatal("app.js 里没有 jsonOK：非 2xx 会被当成空结果")
+	}
+	// 关键的三处：状态、详情、预设列表。挂了都会渲染成「没有」。
+	for _, want := range []string{
+		`jsonOK(await fetchT("/api/status"`,
+		`jsonOK(await fetch("/api/presets"))`,
+		`jsonOK(await fetch(` + "`" + `/api/info?name=`,
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("app.js 里 %q 没有走 jsonOK——这个接口 5xx 时会被当成空结果", want)
+		}
+	}
+	// loadState 自己那条也要守住（它是最容易看出来的那处）。
+	if strings.Contains(src, `fetchT("/api/state", null, 15000).then((r) => r.json())`) {
+		t.Error("loadState 又回到 .then(r => r.json()) 了：500 会被当成空清单")
+	}
+
+	upd, err := os.ReadFile(filepath.Join("assets", "updates.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(upd), `jsonOK(await fetch("/api/outdated"))`) {
+		t.Error("updates.js 的 /api/outdated 没有走 jsonOK：挂了会显示「没有可更新」")
+	}
+}

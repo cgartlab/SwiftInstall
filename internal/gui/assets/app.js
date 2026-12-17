@@ -17,6 +17,21 @@ function esc(s) {
 //
 // 后端卡住（winget 卡死、磁盘忙）时 fetch 会一直挂着，按钮就永远停在
 // 「正在生成计划…」——用户唯一能做的是刷新页面。有了超时至少能给出失败提示。
+// jsonOK 把「非 2xx」当失败。
+//
+// 全站以前都是 `.then(r => r.json())`：5xx 的响应体是合法 JSON，json() 不抛，
+// 于是服务端错误被当成「空结果」渲染——/api/status 挂了显示「全都未安装」、
+// /api/outdated 挂了显示「没有可更新」、/api/search 挂了显示「没搜到」。
+// 三种都是误导，而且界面上没有任何提示。
+async function jsonOK(resp) {
+  if (resp.ok) return resp.json();
+  let detail = "";
+  try {
+    const j = await resp.json();
+    if (j && j.error) detail = String(j.error);
+  } catch (_) {}
+  throw new Error(detail || "服务返回 HTTP " + resp.status);
+}
 async function fetchT(url, opts, ms) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
@@ -388,7 +403,20 @@ handleProtocolImport();
 
 async function loadState() {
   try {
-    const s = await fetchT("/api/state", null, 15000).then((r) => r.json());
+    const resp = await fetchT("/api/state", null, 15000);
+    // 非 2xx 必须当失败。以前直接 .then(r => r.json())：5xx 的响应体是合法
+    // JSON（{"error":"…"}），json() 不会抛，于是「后端挂了」被当成「清单是
+    // 空的」渲染出来——用户看到空列表，完全不知道出了什么事。下面那段
+    // 「安装清单没加载出来」的空状态因此只在断网时才出现。
+    if (!resp.ok) {
+      let detail = "";
+      try {
+        const j = await resp.json();
+        if (j && j.error) detail = String(j.error);
+      } catch (_) {}
+      throw new Error(detail || "服务返回 HTTP " + resp.status);
+    }
+    const s = await resp.json();
     state.packages = s.packages || [];
     state.source = s.source || "";
     $("backend").textContent = s.backend || "未识别";
@@ -447,7 +475,7 @@ async function loadStatus() {
   updateStats();
   render();
   try {
-    const r = await fetchT("/api/status", null, 30000).then((r) => r.json());
+    const r = await jsonOK(await fetchT("/api/status", null, 30000));
     if (r.error) throw new Error(r.error);
     state.installed = r.installed || {};
     state.statusWarned = false; // 这次拿到了，下次失败要重新提醒
@@ -704,7 +732,7 @@ function renderRow(p) {
 
 async function loadDetail(wrap, detail, p) {
   try {
-    const r = await fetch(`/api/info?name=${encodeURIComponent(p.id)}`).then((r) => r.json());
+    const r = await jsonOK(await fetch(`/api/info?name=${encodeURIComponent(p.id)}`));
     if (r.error) {
       // 后端已经用内置中文表打底，走到这里说明连内置信息都没有。
       // 即使如此也要给出能读的回应，不要甩一句"无法获取详情"就完事。
@@ -1425,7 +1453,7 @@ $("llmClear").addEventListener("click", clearLLM);
 async function openLLM() {
   $("llmError").textContent = "";
   try {
-    const r = await fetch("/api/llm").then((r) => r.json());
+    const r = await jsonOK(await fetch("/api/llm"));
     $("llmBase").value = r.base_url || "";
     $("llmModel").value = r.model || "";
     $("llmKey").value = r.api_key || "";
@@ -1489,7 +1517,7 @@ async function saveLLM() {
 
 async function loadPresetList(selected) {
   try {
-    const r = await fetch("/api/presets").then((r) => r.json());
+    const r = await jsonOK(await fetch("/api/presets"));
     const ul = $("presetList");
     ul.innerHTML = "";
     const names = r.presets || [];

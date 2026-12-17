@@ -38,7 +38,7 @@
       btn.innerHTML = "正在检查…";
     }
     try {
-      const r = await fetch("/api/outdated").then((r) => r.json());
+      const r = await jsonOK(await fetch("/api/outdated"));
       if (r.error) {
         toast("更新检查失败：" + r.error + "。下一步：重试一次；仍然失败就打开「系统自检」，看包管理器是否可用。");
         return;
@@ -449,7 +449,7 @@
       btn.textContent = "检查中…";
     }
     try {
-      const r = await fetch("/api/update-check").then((r) => r.json());
+      const r = await jsonOK(await fetch("/api/update-check"));
       if (r.error) toast("更新检查失败：" + r.error + "。下一步：确认网络或代理可用后重试。");
       else if (r.hasUpdate) toast(`有新版本 ${r.latest}，到「设置 → 更新」里下载`);
       else if (r.warning) toast(r.warning);
@@ -470,7 +470,7 @@
     try {
       const cfg = await fetch("/api/settings").then((r) => r.json());
       if (!cfg || !cfg.settings || !cfg.settings.autoCheckUpdate) return;
-      const r = await fetch("/api/update-check").then((r) => r.json());
+      const r = await jsonOK(await fetch("/api/update-check"));
       if (r && r.hasUpdate) {
         toast(`SwiftInstall 有新版本 ${r.latest}，可在「设置 → 更新」里下载`);
       }
