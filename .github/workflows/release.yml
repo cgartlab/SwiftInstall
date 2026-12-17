@@ -117,6 +117,10 @@ jobs:
             -ldflags "-s -w -X main.Version=${VERSION} -X main.Commit=${COMMIT} -X main.Date=${DATE}" \
             -o "${OUT}" ./cmd/sis/
           echo "OUT=${OUT}" >> "$GITHUB_ENV"
+          # 构建时间戳留给「Verify binary version matches tag」用来证明 -X 真的生效。
+          # 它不可能出现在 buildinfo 里（vcs.time 是提交时间，不是构建时间），
+          # 所以「二进制里有这个串」等价于「-ldflags -X 注入成功」。
+          echo "BUILD_DATE=${DATE}" >> "$GITHUB_ENV"
 
       - name: Build desktop window (Windows only)
         if: matrix.goos == 'windows'
@@ -144,10 +148,22 @@ jobs:
         run: |
           set -euo pipefail
           tag="${VERSION}"
-          # 1) 嵌入的 ldflags 检查：适用于任何交叉编译产物。
-          if command -v go >/dev/null 2>&1; then
-            go version -m "./${OUT}" | grep -q -- "-ldflags=.*main.Version=${tag}" \
-              && echo "Embedded ldflags OK: Version=${tag}"
+          # 1) 嵌入的版本号检查：适用于任何交叉编译产物。
+          #
+          # 以前这里写的是 `go version -m | grep -q -- "-ldflags=.*main.Version=${tag}"`，
+          # 而本流水线带 -trimpath 构建——**带 -trimpath 时 Go 不把 -ldflags
+          # 记进 buildinfo**（实测：不带 trimpath 能记录，带上就没有）。于是那条
+          # 检查从来没有匹配过，而下面原生执行失败时还打印「已用嵌入 ldflags
+          # 校验兜底」——兜底其实不存在，跨平台产物（darwin 在 linux runner 上）
+          # 的版本号从来没有被验证过。
+          #
+          # 改为在二进制里找**构建时间戳**（BUILD_DATE，由构建步骤经 $GITHUB_ENV 传出）：
+          # 它是 -X main.Date 注入的值，唯一且不可能出现在 buildinfo 里（那里记的是提交时间），所以匹配上就等价于「-X 注入成功」。不能只 grep 版本号——实测过，不注入时二进制里也有 v0.5.1（来自 buildinfo 的模块版本 v0.5.1-0.2026…+dirty），会假通过。
+          if grep -aq -- "${BUILD_DATE}" "./${OUT}"; then
+            echo "Embedded ldflags OK: 注入的构建时间戳 ${BUILD_DATE} 在产物里"
+          else
+            echo "::error::${OUT} 里找不到构建时间戳 ${BUILD_DATE}，-ldflags -X 注入失败"
+            exit 1
           fi
           # 2) 原生执行检查：每个矩阵 leg 的 runner 与其 GOOS/GOARCH 匹配。
           if actual="$(./${OUT} version 2>/dev/null)"; then
@@ -158,7 +174,7 @@ jobs:
               *) echo "::error::Version mismatch: '${actual}' does not contain '${tag}'"; exit 1 ;;
             esac
           else
-            echo "note: ${OUT} 无法在本 runner 执行，已用嵌入 ldflags 校验兜底"
+            echo "note: ${OUT} 无法在本 runner 执行（交叉编译），版本号已由上面的嵌入检查验证"
           fi
 
       - name: Upload artifact
