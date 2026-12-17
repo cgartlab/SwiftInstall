@@ -147,12 +147,55 @@ function iconElFor(id) {
     return null;
   }
 }
-// 图标缓存：id -> data URL。
+// 图标缓存：id -> data URL，落在 localStorage 里。
 //
-// 批量接口第一次要 2 秒左右（少数图标要联网解析），但重绘是高频的——
-// 搜索、切清单、刷新状态都会重跑 render()。缓存下来之后，重绘不再发请求，
-// 这就是「下载一次，下次直接出来」。
+// 批量接口第一次要 2 秒左右（少数图标要联网解析），而列表在打开窗口、搜索、
+// 切清单、刷新状态时都会重跑 render()。只放内存的话，每次打开窗口又要重新取
+// 一遍——用户看到的就是「图标又下载了一遍」。存进 localStorage 之后，同一个
+// 缓存版本下只有第一次会真的发请求。
+// 「清空图标缓存」会改 sis.iconCacheV，key 跟着变，旧缓存自然失效。
+const ICON_CACHE_MAX = 2 * 1024 * 1024; // 超过 2MB 不落盘，避免撑爆配额
 const iconCache = new Map();
+let iconCacheDirty = false;
+let iconCacheTimer = 0;
+
+function iconCacheKey() { return "sis.icons." + iconCacheV(); }
+
+function iconCacheLoad() {
+  try {
+    const raw = localStorage.getItem(iconCacheKey());
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    for (const k in obj) if (typeof obj[k] === "string") iconCache.set(k, obj[k]);
+  } catch (_) {
+    // 读不出来（隐私模式、坏数据）就当没有，功能照常。
+  }
+}
+
+function iconCacheSave() {
+  if (!iconCacheDirty) return;
+  iconCacheDirty = false;
+  try {
+    const obj = {};
+    for (const [k, v] of iconCache) obj[k] = v;
+    const raw = JSON.stringify(obj);
+    if (raw.length <= ICON_CACHE_MAX) localStorage.setItem(iconCacheKey(), raw);
+  } catch (_) {
+    // 配额满或被禁用：放弃持久化，本次会话内仍走内存缓存。
+  }
+}
+
+// 空字符串表示「这个包确认没有图标」，也要记住——否则每次打开窗口
+// 都要为它再发一次请求（服务端回 1×1 占位图，肉眼看不见但确实是请求）。
+function iconCacheSet(id, data) {
+  if (iconCache.get(id) === data) return;
+  iconCache.set(id, data);
+  iconCacheDirty = true;
+  clearTimeout(iconCacheTimer);
+  iconCacheTimer = setTimeout(iconCacheSave, 400);
+}
+
+iconCacheLoad();
 
 async function flushIcons() {
   const batch = iconQueue;
@@ -185,7 +228,7 @@ async function flushIcons() {
   // 先把拿到的存进缓存：即使对应的行已被重绘掉，下一轮重绘也能直接用，
   // 不必再发一次请求。这就是「下载一次，下次直接出来」。
   for (const id in icons) {
-    if (icons[id] && icons[id].data) iconCache.set(id, icons[id].data);
+    if (icons[id] && icons[id].data) iconCacheSet(id, icons[id].data);
   }
 
   for (const it of batch) {
@@ -212,7 +255,11 @@ async function flushIcons() {
         if (n.nodeType === 3) n.remove();
       });
     });
-    img.addEventListener("error", () => img.remove());
+    img.addEventListener("error", () => { img.remove(); iconCacheSet(it.id, ""); });
+    img.addEventListener("load", () => {
+      // 服务端未命中会回 1×1 占位图：这也是「没有图标」，记下来别再问。
+      if (img.naturalWidth <= 1 || img.naturalHeight <= 1) iconCacheSet(it.id, "");
+    });
   }
   // 给自动化检查一个「图标已全部挂上」的信号（test/browser/console-check.mjs 用）。
   window.__sisIconFlush = (window.__sisIconFlush || 0) + 1;
@@ -250,6 +297,11 @@ function makeIcon(p) {
   }
   // 缓存里有就直接用，不排队、不请求。
   const cachedIcon = iconCache.get(p.id);
+  if (cachedIcon === "") {
+    // 确认过没有图标：直接字母块，不再请求。
+    fallback();
+    return icon;
+  }
   if (cachedIcon) {
     const ci = document.createElement("img");
     ci.alt = "";
