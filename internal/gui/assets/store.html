@@ -336,6 +336,7 @@
 <script>
 const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
 const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
+const catName = (n) => (window.sisI18n ? window.sisI18n.cat(n) : n);
 (() => {
   "use strict";
 
@@ -833,7 +834,7 @@ async function loadJSON(url, init) {
 
     let h = "";
     for (const cat of cats) {
-      h += '<h3 class="st-cat">' + esc(cat) + ' <span class="n">' + byCat[cat].length + "</span></h3>";
+      h += '<h3 class="st-cat">' + esc(catName(cat)) + ' <span class="n">' + byCat[cat].length + "</span></h3>";
       for (const it of byCat[cat]) {
         const id = it.winget || it.brew || it.name;
         const source = it.winget ? "winget" : (it.brew ? "brew" : "");

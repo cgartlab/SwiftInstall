@@ -9,6 +9,7 @@ const $ = (id) => document.getElementById(id);
 // 实测就是这个问题：按钮的 title 和「已选 N / 共 M 项」显示成 bar.pickFirstInstall。
 const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
 const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
+const catName = (n) => (window.sisI18n ? window.sisI18n.cat(n) : n);
 
 // esc 把任何要拼进 innerHTML 的外部文本转义掉。
 // 搜索词、后端返回的 error/hint 都是外部输入，直接插进模板串等于把它们当 HTML 执行。
@@ -586,7 +587,7 @@ function render() {
     head.className = "section-head";
     const title = document.createElement("span");
     title.className = "section-title";
-    title.textContent = categoryLabel(cat);
+    title.textContent = catName(categoryLabel(cat));
     const count = document.createElement("span");
     count.className = "section-count";
     // 「13 项」不够用：用户想知道的是这里面还有几个没装。

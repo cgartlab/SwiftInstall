@@ -156,6 +156,7 @@
 <script>
   const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
   const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
+const catName = (n) => (window.sisI18n ? window.sisI18n.cat(n) : n);
 const $ = s => document.querySelector(s);
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
 const TILE = ["#7A4E7E","#3B5C8A","#C77D2E","#2F6D73","#6B7B5A","#5A6B7A","#8A5A3B","#4C6B8A"];
@@ -275,7 +276,7 @@ function render(c){
   const cats = []; const byCat = {};
   (c.items||[]).forEach(it=>{ const k=it.category||"其他"; if(!byCat[k]){byCat[k]=[]; cats.push(k);} byCat[k].push(it); });
   cats.forEach(cat=>{
-    h += `<h2 class="cat">${esc(cat)} <span class="n">${byCat[cat].length}</span></h2>`;
+    h += `<h2 class="cat">${esc(catName(cat))} <span class="n">${byCat[cat].length}</span></h2>`;
     byCat[cat].forEach(it=>{
       const src = (it.sources||[])[0];
       // data-pkg 给图标用：清单条目要能取到真实图标（brew / winget 的安装 ID）
