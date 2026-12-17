@@ -118,20 +118,27 @@
   <p class="lede">改动会立即生效并保存到本机（不需要重启）。这里只影响窗口的显示与操作方式，不会改变安装清单里写着的东西。</p>
 
   <section class="card">
-    <h2>外观</h2>
+    <h2 data-i18n="set.appearance">外观</h2>
     <p class="hint">深色主题是按「纸与墨」重新配过的一套颜色，不是简单反色。</p>
     <div class="row">
-        <div class="label"><b>主题</b><span id="themeHint">跟随系统时会随系统的浅色/深色设置变化</span></div>
+        <div class="label"><b data-i18n="set.theme">主题</b><span id="themeHint" data-i18n="set.themeHint">跟随系统时会随系统的浅色/深色设置变化</span></div>
       <div class="seg" id="themeSeg" role="group" aria-label="主题">
-        <button type="button" data-theme="auto" aria-pressed="true">跟随系统</button>
-        <button type="button" data-theme="light" aria-pressed="false">浅色</button>
-        <button type="button" data-theme="dark" aria-pressed="false">深色</button>
+        <button type="button" data-theme="auto" aria-pressed="true" data-i18n="set.themeAuto">跟随系统</button>
+        <button type="button" data-theme="light" aria-pressed="false" data-i18n="set.themeLight">浅色</button>
+        <button type="button" data-theme="dark" aria-pressed="false" data-i18n="set.themeDark">深色</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="label"><b data-i18n="set.lang">语言</b><span data-i18n="set.langHint">界面文字用哪种语言；数据（软件名、简介）按清单里的原文显示</span></div>
+      <div class="seg" id="langSeg" role="group" aria-label="语言">
+        <button type="button" data-lang="zh-CN" aria-pressed="true">中文</button>
+        <button type="button" data-lang="en" aria-pressed="false">English</button>
       </div>
     </div>
   </section>
 
   <section class="card">
-    <h2>安装行为</h2>
+    <h2 data-i18n="set.behavior">安装行为</h2>
     <p class="hint">这些是默认值；安装清单里的 <span class="key">settings:</span> 与你手动加的 <span class="key">--proxy</span> 仍然有效，这里的设置优先。</p>
     <div class="row">
       <div class="label"><b>已安装的软件</b><span>重跑安装时怎么处理已经装好的项</span></div>
@@ -156,14 +163,14 @@
   </section>
 
   <section class="card">
-    <h2>快捷键</h2>
+    <h2 data-i18n="set.shortcuts">快捷键</h2>
     <p class="hint">点「修改」后按下新的组合键，Esc 取消。列表里的 j / k / g / 空格 是固定的列表浏览键，不在这里改。</p>
     <div id="shortcutList"></div>
   </section>
 
   <div class="grid2">
     <section class="card">
-      <h2>更新 SwiftInstall</h2>
+      <h2 data-i18n="set.update">更新 SwiftInstall</h2>
       <p class="hint">这里只检查程序本体的新版本，跟已装软件的升级无关。</p>
       <div class="row">
         <div class="label"><b>启动时检查新版本</b><span>只在后台比对版本号，不下载、不安装</span></div>
@@ -184,7 +191,7 @@
     </section>
 
     <section class="card">
-      <h2>关于</h2>
+      <h2 data-i18n="set.about">关于</h2>
       <div class="row">
         <div class="label"><b>版本</b><span id="aboutVersion" class="path">…</span></div>
       </div>
@@ -198,14 +205,14 @@
   </div>
 
   <section class="card">
-    <h2>路径与缓存</h2>
+    <h2 data-i18n="set.paths">路径与缓存</h2>
     <p class="hint">这些都只在这台机器上。</p>
     <div id="pathList"></div>
   </section>
 
   <!-- 危险动作单独一区，离上面的读写操作远一点：两个都是次要 + 危险色，没有实心主按钮。 -->
   <section class="card">
-    <h2>重置</h2>
+    <h2 data-i18n="set.reset">重置</h2>
     <p class="hint">下面两个动作会丢掉本机已有的东西，做了不能撤销。</p>
     <div class="row">
       <div class="label"><b>清空图标缓存</b><span>图标取错了或想重新下载时用；下次打开会重新获取</span></div>
@@ -322,6 +329,15 @@
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     applyTheme(cfg.theme);
+
+    // 语言。语言存在 localStorage（sis.lang），不进 gui.json——它决定的是
+    // 「这个界面怎么显示」，和主题一样是纯前端的偏好。
+    const curLang = (window.sisI18n && window.sisI18n.getLang && window.sisI18n.getLang()) || "zh-CN";
+    document.querySelectorAll("#langSeg button").forEach((b) => {
+      const on = b.dataset.lang === curLang;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
 
     // 行为
     const be = cfg.behavior || {};
@@ -550,6 +566,19 @@
         x.setAttribute("aria-pressed", on ? "true" : "false");
       });
       save({ theme: b.dataset.theme });
+    });
+  });
+
+  // 语言切换：和主题不同，它不写 gui.json，只写 localStorage 并立刻重绘。
+  document.querySelectorAll("#langSeg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (!window.sisI18n || !window.sisI18n.setLang) return;
+      window.sisI18n.setLang(b.dataset.lang);
+      document.querySelectorAll("#langSeg button").forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
     });
   });
 

@@ -57,7 +57,24 @@
       "bar.uninstallN": "卸载已勾选的 {n} 项软件（不能撤销）",
       "bar.selectedOut": "已选 {n} / 共 {t} 项",
 
-      "empty.noMatch": "没有匹配的软件"
+      "empty.noMatch": "没有匹配的软件",
+
+      "set.appearance": "外观",
+      "set.behavior": "安装行为",
+      "set.shortcuts": "快捷键",
+      "set.update": "更新 SwiftInstall",
+      "set.about": "关于",
+      "set.paths": "路径与缓存",
+      "set.reset": "重置",
+      "set.theme": "主题",
+      "set.themeHint": "跟随系统时会随系统的浅色/深色设置变化",
+      "set.themeAuto": "跟随系统",
+      "set.themeLight": "浅色",
+      "set.themeDark": "深色",
+      "set.lang": "语言",
+      "set.langHint": "界面文字用哪种语言；数据（软件名、简介）按清单里的原文显示",
+      "set.zh": "中文",
+      "set.en": "English"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -99,7 +116,24 @@
       "bar.uninstallN": "Uninstall the {n} selected (cannot be undone)",
       "bar.selectedOut": "{n} of {t} selected",
 
-      "empty.noMatch": "No matching software"
+      "empty.noMatch": "No matching software",
+
+      "set.appearance": "Appearance",
+      "set.behavior": "Install behaviour",
+      "set.shortcuts": "Keyboard shortcuts",
+      "set.update": "Update SwiftInstall",
+      "set.about": "About",
+      "set.paths": "Paths and cache",
+      "set.reset": "Reset",
+      "set.theme": "Theme",
+      "set.themeHint": "Follow system tracks the OS light/dark setting",
+      "set.themeAuto": "System",
+      "set.themeLight": "Light",
+      "set.themeDark": "Dark",
+      "set.lang": "Language",
+      "set.langHint": "Language for interface text; data (software names, descriptions) stays as written in the catalog",
+      "set.zh": "中文",
+      "set.en": "English"
     }
   };
 
