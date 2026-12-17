@@ -67,19 +67,20 @@
 <body>
   <div class="wrap">
     <div class="head">
-      <div class="kicker">系统自检</div>
-      <h1>环境是否健康，一眼看清</h1>
-      <p class="sub">包管理器、已装扫描、精选清单新鲜度、AI 配置。只读检查，不改动任何东西。</p>
+      <div class="kicker" data-i18n="health.kicker">系统自检</div>
+      <h1 data-i18n="health.title">环境是否健康，一眼看清</h1>
+      <p class="sub" data-i18n="health.sub">包管理器、已装扫描、精选清单新鲜度、AI 配置。只读检查，不改动任何东西。</p>
     </div>
     <div class="card" id="rows"><div class="row"><div class="ic na">…</div><div class="lbl">正在检查…</div><div class="val"></div></div></div>
     <div class="foot"><span class="hint" id="hint"></span>
       <span class="foot-actions">
-        <button class="btn" id="copyBtn" type="button" title="把这次自检的原始结果复制成 JSON，便于贴到反馈里">复制诊断 JSON</button>
-        <button class="btn primary" id="reBtn" type="button">重新检测</button>
+        <button class="btn" id="copyBtn" type="button" title="把这次自检的原始结果复制成 JSON，便于贴到反馈里" data-i18n="health.copyJson" data-i18n-title="health.copyJsonTitle">复制诊断 JSON</button>
+        <button class="btn primary" id="reBtn" type="button" data-i18n="health.recheck">重新检测</button>
       </span>
     </div>
   </div>
 <script>
+const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
 const $=s=>document.querySelector(s);
 let RAW=null;
 function row(ok,label,det,val,opt){
@@ -110,7 +111,7 @@ async function load(){
       c.classList.add("enter"); }
     $("#hint").textContent="检查于 "+new Date().toLocaleString("zh-CN");
     // 重新检测后，复制按钮回到初始文案（否则会一直停在「已复制 ✓」）。
-    $("#copyBtn").textContent="复制诊断 JSON";
+    $("#copyBtn").textContent=t("health.copyJson");
   }catch(e){
     // 错误态按三段写：发生了什么 / 为什么 / 怎么办，而不是只甩一行异常。
     $("#rows").innerHTML =
@@ -128,14 +129,14 @@ $("#copyBtn").onclick=async()=>{
   // 复制失败要说话：以前没有 catch，剪贴板被拒时按钮毫无变化，像没点。
   try{
     await navigator.clipboard.writeText(JSON.stringify(RAW,null,2));
-    $("#copyBtn").textContent="已复制 ✓";
+    $("#copyBtn").textContent=t("health.copied");
   }catch(e){
-    $("#copyBtn").textContent="复制失败";
-    $("#hint").textContent="浏览器拒绝了剪贴板写入。请手动选中页面文字复制，或换用新版 Edge / Chrome。";
-    setTimeout(()=>{ $("#copyBtn").textContent="复制诊断 JSON"; }, 2500);
+    $("#copyBtn").textContent=t("health.copyFailed");
+    $("#hint").textContent=t("health.copyRejected");
+    setTimeout(()=>{ $("#copyBtn").textContent=t("health.copyJson"); }, 2500);
   }
 };
-$("#reBtn").onclick=()=>{ $("#hint").textContent="正在重新检测…"; load(); };
+$("#reBtn").onclick=()=>{ $("#hint").textContent=t("health.rechecking"); load(); };
 load();
 </script>
   <script src="/keys.js"></script>

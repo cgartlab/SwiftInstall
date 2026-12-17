@@ -74,7 +74,19 @@
       "set.lang": "语言",
       "set.langHint": "界面文字用哪种语言；数据（软件名、简介）按清单里的原文显示",
       "set.zh": "中文",
-      "set.en": "English"
+      "set.en": "English",
+
+      "health.kicker": "系统自检",
+      "health.title": "环境是否健康，一眼看清",
+      "health.sub": "包管理器、已装扫描、精选清单新鲜度、AI 配置。只读检查，不改动任何东西。",
+      "health.checking": "正在检查…",
+      "health.copyJson": "复制诊断 JSON",
+      "health.copyJsonTitle": "把这次自检的原始结果复制成 JSON，便于贴到反馈里",
+      "health.recheck": "重新检测",
+      "health.copied": "已复制 ✓",
+      "health.copyFailed": "复制失败",
+      "health.copyRejected": "浏览器拒绝了剪贴板写入。请手动选中页面文字复制，或换用新版 Edge / Chrome。",
+      "health.rechecking": "正在重新检测…"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -133,7 +145,20 @@
       "set.lang": "Language",
       "set.langHint": "Language for interface text; data (software names, descriptions) stays as written in the catalog",
       "set.zh": "中文",
-      "set.en": "English"
+      "set.en": "English",
+
+      "health.kicker": "Diagnostics",
+      "health.title": "See at a glance whether your environment is healthy",
+      "health.sub": "Package manager, installed-app scan, catalog freshness, AI config. Read-only — nothing is changed.",
+      "health.checking": "Checking…",
+      "health.copyJson": "Copy diagnostics JSON",
+      "health.copyJsonTitle": "Copy this run's raw result as JSON, for pasting into a report",
+      "health.recheck": "Check again",
+      "health.copied": "Copied ✓",
+      "health.copyFailed": "Copy failed",
+      "health.copyRejected": "The browser refused the clipboard write. Select the text and copy it manually, or use a newer Edge / Chrome.",
+      "health.rechecking": "Checking again…"
+
     }
   };
 
