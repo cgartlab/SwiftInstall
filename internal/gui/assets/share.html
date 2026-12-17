@@ -56,21 +56,23 @@
 </head>
 <body>
   <div class="poster" id="poster">
-    <div class="kicker">免费 / 开源 · 精选清单</div>
-    <h1 id="title">正在生成…</h1>
+    <div class="kicker" data-i18n="share.kicker">免费 / 开源 · 精选清单</div>
+    <h1 id="title" data-i18n="share.gen">正在生成…</h1>
     <p class="sub" id="sub"></p>
     <div class="grid" id="grid"></div>
     <div class="more" id="more"></div>
     <div class="foot">
-      <div><div class="brand">SwiftInstall</div><div class="tag">只收免费 / 开源 · 免费版就够用</div></div>
+      <div><div class="brand">SwiftInstall</div><div class="tag" data-i18n="share.tag">只收免费 / 开源 · 免费版就够用</div></div>
       <div class="controls">
-        <button class="btn" id="copyBtn" type="button" disabled title="清单读取完成后可用">复制文案</button>
-        <button class="btn primary" id="dlBtn" type="button" disabled title="清单读取完成后可用">下载图片</button>
+        <button class="btn" id="copyBtn" type="button" disabled title="清单读取完成后可用" data-i18n="share.copy" data-i18n-title="share.notReady">复制文案</button>
+        <button class="btn primary" id="dlBtn" type="button" disabled title="清单读取完成后可用" data-i18n="share.download" data-i18n-title="share.notReady">下载图片</button>
       </div>
     </div>
   </div>
   <div class="out" id="out"></div>
   <script>
+  const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
+  const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
   const $=s=>document.querySelector(s);
   const LIC={oss:"开源",free:"免费",freemium:"免费版够用"};
   const id=new URLSearchParams(location.search).get("toollist")||"";
@@ -81,9 +83,9 @@
   async function load(){
     try{
       const r=await fetch("/api/toollist?toollist="+encodeURIComponent(id)); const c=await r.json();
-      if(!r.ok) throw new Error(c.error||"读取失败"); RAW=c;
+      if(!r.ok) throw new Error(c.error||t("share.readFailed")); RAW=c;
       $("#title").textContent=c.title;
-      $("#sub").textContent=(c.audience?c.audience+" · ":"")+(c.items||[]).length+" 款精选工具";
+      $("#sub").textContent=(c.audience?c.audience+" · ":"")+tf("share.itemsN",{n:(c.items||[]).length});
       const items=(c.items||[]).slice(0,14);
       $("#grid").innerHTML=items.map(it=>`<div class="it"><span class="nm">${esc(it.name)}</span> <span class="chip ${esc(it.license)}">${LIC[it.license]||esc(it.license)}</span></div>`).join("");
       const rest=(c.items||[]).length-items.length;
@@ -91,7 +93,7 @@
       ready(true);
     }catch(e){
       // 三段式：发生了什么 / 为什么 / 怎么办。
-      $("#title").textContent="没能读到这份精选清单";
+      $("#title").textContent=t("share.loadFailedTitle");
       $("#sub").innerHTML="发生了什么：" + esc(e.message) + "。为什么：链接里的清单 id 可能已失效，或本地服务还没就绪。怎么办：回到<a href=\"/toollists\" style=\"color:var(--green)\">精选清单</a>重新生成一张卡片。";
       ready(false,"清单没读到，暂时生成不了");
     }

@@ -117,7 +117,19 @@
       "license.free": "免费",
       "license.freemium": "免费版够用",
       "license.paid": "付费",
-      "license.other": "许可"
+      "license.other": "许可",
+
+      "share.kicker": "免费 / 开源 · 精选清单",
+      "share.tag": "只收免费 / 开源 · 免费版就够用",
+      "share.copy": "复制文案",
+      "share.download": "下载图片",
+      "share.notReady": "清单读取完成后可用",
+      "share.readFailed": "读取失败",
+      "share.itemsN": "{n} 款精选工具",
+      "share.more": "还有 {n} 款…",
+      "share.loadFailedTitle": "没能读到这份精选清单",
+      "share.loadFailedSub": "发生了什么：{msg}。为什么：链接里的清单 id 可能已失效，或本地服务还没就绪。怎么办：回到<a href=\"\/toollists\">精选清单</a>重选一份。",
+      "share.gen": "正在生成…"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -219,7 +231,19 @@
       "license.free": "Free",
       "license.freemium": "Free tier is enough",
       "license.paid": "Paid",
-      "license.other": "License"
+      "license.other": "License",
+
+      "share.kicker": "Free / open source · curated lists",
+      "share.tag": "Only free / open source, or a free tier that's enough",
+      "share.copy": "Copy text",
+      "share.download": "Download image",
+      "share.notReady": "Available once the list has loaded",
+      "share.readFailed": "Could not read",
+      "share.itemsN": "{n} curated tools",
+      "share.more": "and {n} more…",
+      "share.loadFailedTitle": "Could not read this curated list",
+      "share.loadFailedSub": "What happened: {msg}. Why: the list id in the link may be stale, or the local service is not ready yet. What to do: go back to <a href=\"\/toollists\">curated lists</a> and pick another one.",
+      "share.gen": "Generating…"
 
     }
   };
