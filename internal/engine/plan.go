@@ -184,7 +184,13 @@ func (e *Engine) installedLookup(ctx context.Context, pkgs []manifest.Package) m
 	return out
 }
 
-// pkgKey keeps the same ID on two different backends from colliding.
+// pkgKey 是计划里「这个包装没装」的键。
+//
+// 只用 ID，不带 source：`manifest.Dedupe` 已经按 ID 去重，同一个 ID 的两个
+// source 条目只剩第一条，所以这里不可能看到「同 ID 不同后端」的碰撞。
+// （这句注释以前写的是「keeps the same ID on two different backends from
+// colliding」——描述的意图和实现不符，读的人会以为碰撞被处理了。）
+// 去重时丢掉的那条现在会在清单解析阶段给出警告，见 manifest.keys.go。
 func pkgKey(pkg manifest.Package) string {
 	return pkg.ID
 }
