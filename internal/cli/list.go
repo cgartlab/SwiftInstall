@@ -111,7 +111,7 @@ func listTable(packages []manifest.Package, source string, color bool) error {
 			name := displayName(pkg)
 			line := "    " + pkg.ID
 			if name != "" && name != pkg.ID {
-				line = fmt.Sprintf("    %-30s %s%s%s", name, dim, pkg.ID, reset)
+				line = fmt.Sprintf("    %s %s%s%s", padDisplay(name, 30), dim, pkg.ID, reset)
 			}
 			if pkg.Optional {
 				line += fmt.Sprintf(" %s(可选)%s", dim, reset)

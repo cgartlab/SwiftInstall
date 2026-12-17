@@ -125,7 +125,7 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		// 没有 kind 就不显示括号内容：以前一律写成 (auto)，winget 的每条结果后面
 		// 都挂着一个 "(auto)"，看着像某种状态，其实只是空值兜底。
 		if h.Kind != "" {
-			fmt.Fprintf(os.Stderr, "  %s%-28s %s(%s)%s\n", mark, h.Name, dim, h.Kind, reset)
+			fmt.Fprintf(os.Stderr, "  %s%s %s(%s)%s\n", mark, padDisplay(h.Name, 28), dim, h.Kind, reset)
 			continue
 		}
 		fmt.Fprintf(os.Stderr, "  %s%s\n", mark, h.Name)

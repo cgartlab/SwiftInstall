@@ -44,3 +44,14 @@ func formatDisplayTable(table [][]string) []string {
 	}
 	return lines
 }
+
+// padDisplay 把 s 补空格到 width 个**显示列**（中文算两列）。
+//
+// 直接写 `%-28s` 是按 rune 数补的：`iCloud`（6 rune）补到 28 列，
+// 而 `网易云音乐`（5 rune / 10 列）补到 33 列——同一张表里对不齐。
+func padDisplay(s string, width int) string {
+	if w := runewidth.StringWidth(s); w < width {
+		return s + strings.Repeat(" ", width-w)
+	}
+	return s
+}
