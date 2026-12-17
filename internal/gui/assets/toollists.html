@@ -139,21 +139,23 @@
 <body>
 <div class="app">
   <aside class="rail">
-    <div class="rail-intro">精选清单 · 只收免费 / 开源</div>
-    <div class="rail-label">精选清单</div>
+    <div class="rail-intro" data-i18n="tl.intro">精选清单 · 只收免费 / 开源</div>
+    <div class="rail-label" data-i18n="tl.label">精选清单</div>
     <ul id="rail" class="rail-list"></ul>
     <div class="rail-foot">
-      <label class="raillink" style="cursor:pointer">导入精选清单…<input id="importFile" type="file" accept=".yaml,.yml,text/yaml" hidden></label>
+      <label class="raillink" style="cursor:pointer"><span data-i18n="tl.import">导入精选清单…</span><input id="importFile" type="file" accept=".yaml,.yml,text/yaml" hidden></label>
     </div>
   </aside>
   <main class="pane">
     <div id="head"></div>
-    <div id="body" aria-live="polite"><div class="loading">正在读取精选清单…</div></div>
+    <div id="body" aria-live="polite"><div class="loading" data-i18n="tl.loading">正在读取精选清单…</div></div>
   </main>
 </div>
 
 <script src="/safe.js"></script>
 <script>
+  const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
+  const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
 const $ = s => document.querySelector(s);
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
 const TILE = ["#7A4E7E","#3B5C8A","#C77D2E","#2F6D73","#6B7B5A","#5A6B7A","#8A5A3B","#4C6B8A"];
@@ -229,11 +231,11 @@ function renderRail(lists, active){
   });
 }
 async function loadToollist(id){
-  $("#body").innerHTML = '<div class="loading">正在读取精选清单…</div>';
+  $("#body").innerHTML = '<div class="loading" data-i18n="tl.loading">正在读取精选清单…</div>';
   try{
     const r = await fetch("/api/toollist?toollist=" + encodeURIComponent(id));
     const c = await r.json();
-    if(!r.ok) throw new Error(c.error || "读取失败");
+    if(!r.ok) throw new Error(c.error || t("tl.readFailed"));
     render(c);
   }catch(e){
     $("#body").innerHTML = '<div class="error"><b>这份精选清单读不出来。</b>' +
@@ -245,21 +247,21 @@ function render(c){
   const staleN = [...(c.items||[]), ...(c.equivalences||[])].filter(x=>freshState(x.verified_at)==='stale').length;
   $("#head").innerHTML = `
     <div class="head">
-      <div class="kicker">精选清单</div>
+      <div class="kicker">${esc(t("tl.kicker"))}</div>
       <h1>${esc(c.title)}</h1>
       <p class="lede">这是一份人工挑选的精选清单：只收免费或开源、而且免费版就足够用的工具。每款都写了它适合谁、为什么值得装。拿不准？点「用这份精选清单体检」，看看你电脑上已经装了什么、哪些可以换。</p>
       ${staleN ? `<div class="banner">这份精选清单里有 ${staleN} 项资料超过一年未复核，仅供参考；想复核可以运行 <code>sis toollist verify</code>。</div>` : ''}
       <dl class="meta">
-        <div><dt>面向</dt><dd>${esc(c.audience||"—")}</dd></div>
-        <div><dt>更新</dt><dd>${esc(c.updated||"—")}</dd></div>
-        <div><dt>收录</dt><dd>${(c.items||[]).length} 款 · 平替 ${(c.equivalences||[]).length} 组</dd></div>
+        <div><dt>${esc(t("tl.audience"))}</dt><dd>${esc(c.audience||"—")}</dd></div>
+        <div><dt>${esc(t("tl.updated"))}</dt><dd>${esc(c.updated||"—")}</dd></div>
+        <div><dt>${esc(t("tl.collected"))}</dt><dd>${esc(tf("tl.count",{n:(c.items||[]).length,m:(c.equivalences||[]).length}))}</dd></div>
       </dl>
       <div class="head-actions">
-        <input id="filter" class="filterin" type="text" placeholder="过滤这份清单…" autocomplete="off" spellcheck="false" aria-label="过滤这份精选清单">
-        <a class="btn" href="/api/toollist/export?toollist=${encodeURIComponent(c.id)}" download="${esc(c.id)}.yaml">导出精选清单</a>
-        <a class="btn" href="/share?toollist=${encodeURIComponent(c.id)}">生成分享卡片</a>
-        ${(c.equivalences&&c.equivalences.length)?`<a class="btn" href="/swap?toollist=${encodeURIComponent(c.id)}">逐条决策这些平替</a>`:""}
-        <button id="savePresetBtn" class="btn" type="button">设为安装清单</button>
+        <input id="filter" class="filterin" type="text" placeholder="${esc(t("tl.filter"))}" autocomplete="off" spellcheck="false" aria-label="过滤这份精选清单">
+        <a class="btn" href="/api/toollist/export?toollist=${encodeURIComponent(c.id)}" download="${esc(c.id)}.yaml">${esc(t("tl.export"))}</a>
+        <a class="btn" href="/share?toollist=${encodeURIComponent(c.id)}">${esc(t("tl.shareCard"))}</a>
+        ${(c.equivalences&&c.equivalences.length)?`<a class="btn" href="/swap?toollist=${encodeURIComponent(c.id)}">${esc(t("tl.decideBtn"))}</a>`:""}
+        <button id="savePresetBtn" class="btn" type="button">${esc(t("tl.setAsManifest"))}</button>
         <a class="btn primary" href="/audit?toollist=${encodeURIComponent(c.id)}">用这份精选清单体检</a>
       </div>
       <div class="ai"><input id="aiApp" type="text" placeholder="这份精选清单里没有的软件？用 AI 查它是什么、有没有免费平替（需先配置 LLM）" autocomplete="off" aria-label="要查的软件名"><button id="aiBtn" class="btn" type="button">查询</button></div>

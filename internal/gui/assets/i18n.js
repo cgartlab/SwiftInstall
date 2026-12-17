@@ -7,6 +7,10 @@
    - 数据（清单标题、why、平替说明）不属于这里——它们在 YAML 里，
      将来按内容本地化单独处理；
    - 缺键时回退中文，并原样返回 key，方便一眼看出没抽取的串。
+   - **静态 HTML 用 data-i18n，JS 模板里必须直接 t()**：apply() 只在
+     DOMContentLoaded 跑一次，之后由 JS 拼出来的节点（清单卡片、表格行、空状态）
+     永远不会被处理，data-i18n 加了也不生效。toollists 页的 kicker 和 dt 就是
+     这么漏掉的——先加了 data-i18n 没反应，改成 ${t("key")} 才对。
 
    语言选择：?lang=en / ?lang=zh-CN 显式指定；否则跟随
    localStorage 里的 sis.lang；都没有就用中文。
@@ -129,7 +133,24 @@
       "share.more": "还有 {n} 款…",
       "share.loadFailedTitle": "没能读到这份精选清单",
       "share.loadFailedSub": "发生了什么：{msg}。为什么：链接里的清单 id 可能已失效，或本地服务还没就绪。怎么办：回到<a href=\"\/toollists\">精选清单</a>重选一份。",
-      "share.gen": "正在生成…"
+      "share.gen": "正在生成…",
+
+      "tl.intro": "精选清单 · 只收免费 / 开源",
+      "tl.label": "精选清单",
+      "tl.import": "导入精选清单…",
+      "tl.loading": "正在读取精选清单…",
+      "tl.kicker": "精选清单",
+      "tl.audience": "面向",
+      "tl.updated": "更新",
+      "tl.collected": "收录",
+      "tl.count": "{n} 款 · 平替 {m} 组",
+      "tl.filter": "过滤这份清单…",
+      "tl.export": "导出",
+      "tl.shareCard": "生成分享卡片",
+      "tl.auditBtn": "用这份精选清单体检",
+      "tl.decideBtn": "逐条决定平替",
+      "tl.readFailed": "读取失败",
+      "tl.setAsManifest": "设为安装清单"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -243,7 +264,24 @@
       "share.more": "and {n} more…",
       "share.loadFailedTitle": "Could not read this curated list",
       "share.loadFailedSub": "What happened: {msg}. Why: the list id in the link may be stale, or the local service is not ready yet. What to do: go back to <a href=\"\/toollists\">curated lists</a> and pick another one.",
-      "share.gen": "Generating…"
+      "share.gen": "Generating…",
+
+      "tl.intro": "Curated lists · free / open source only",
+      "tl.label": "Curated lists",
+      "tl.import": "Import a curated list…",
+      "tl.loading": "Reading curated lists…",
+      "tl.kicker": "Curated list",
+      "tl.audience": "For",
+      "tl.updated": "Updated",
+      "tl.collected": "Contents",
+      "tl.count": "{n} tools · {m} equivalents",
+      "tl.filter": "Filter this list…",
+      "tl.export": "Export",
+      "tl.shareCard": "Make a share card",
+      "tl.auditBtn": "Audit against this list",
+      "tl.decideBtn": "Decide equivalents one by one",
+      "tl.readFailed": "Could not read",
+      "tl.setAsManifest": "Use as install manifest"
 
     }
   };
