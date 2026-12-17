@@ -3,6 +3,7 @@ package residue
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -137,5 +138,49 @@ func TestDefaultRootsExistAndAreDirs(t *testing.T) {
 		if err != nil || !fi.IsDir() {
 			t.Errorf("root %q is not a directory", r)
 		}
+	}
+}
+
+// --purge 会真删数据，报告里的理由必须说清「是 ID 完全一致，还是从末段推的」。
+// 以前两种情况都写「名称完全匹配」，等于把推断说成事实。
+func TestScanReasonDistinguishesFullAndShortMatch(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "Gyan.FFmpeg"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "FFmpeg"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	entries, err := Scan([]string{"Gyan.FFmpeg"}, Options{Roots: []string{root}})
+	if err != nil {
+		t.Fatalf("Scan: %v", err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("命中 %d 条，want 2：%+v", len(entries), entries)
+	}
+
+	byDir := map[string]Entry{}
+	for _, e := range entries {
+		byDir[filepath.Base(e.Path)] = e
+	}
+
+	full, ok := byDir["Gyan.FFmpeg"]
+	if !ok {
+		t.Fatal("没有命中 Gyan.FFmpeg")
+	}
+	if !strings.Contains(full.Reason, "包 ID 一致") {
+		t.Errorf("全 ID 命中的理由应当是「与包 ID 一致」，实际 %q", full.Reason)
+	}
+
+	short, ok := byDir["FFmpeg"]
+	if !ok {
+		t.Fatal("没有命中 FFmpeg")
+	}
+	if !strings.Contains(short.Reason, "末段") {
+		t.Errorf("末段命中的理由应当写明是推断，实际 %q", short.Reason)
+	}
+	if !strings.Contains(short.Reason, "Gyan.FFmpeg") {
+		t.Errorf("末段命中的理由应当写明是从哪个 ID 推的，实际 %q", short.Reason)
 	}
 }

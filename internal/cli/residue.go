@@ -125,7 +125,7 @@ func runResidue(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	printResidue(manifestPath, len(ids), all, entries)
+	printResidue(manifestPath, len(ids), all, purge, entries)
 
 	if purge {
 		return purgeResidue(entries)
@@ -191,7 +191,7 @@ func purgeResidue(entries []residue.Entry) error {
 	}
 }
 
-func printResidue(source string, scanned int, all bool, entries []residue.Entry) {
+func printResidue(source string, scanned int, all, purge bool, entries []residue.Entry) {
 	fmt.Fprintf(os.Stderr, "\n  残留检查 · %s\n", source)
 	fmt.Fprintf(os.Stderr, "  %s\n", strings.Repeat("─", 56))
 
@@ -214,8 +214,18 @@ func printResidue(source string, scanned int, all bool, entries []residue.Entry)
 			fmt.Fprintf(os.Stderr, "    %s\n", e.Package)
 		}
 		fmt.Fprintf(os.Stderr, "      %s  ·  %s  ·  %s\n", e.Path, e.Kind, residue.HumanSize(e.Size))
+		// 理由要写出来：--purge 会真删数据，用户得知道这条是怎么匹配上的。
+		if e.Reason != "" {
+			fmt.Fprintf(os.Stderr, "        匹配依据：%s\n", e.Reason)
+		}
 	}
 
 	fmt.Fprintf(os.Stderr, "\n  只按名称匹配，同名目录可能属于别的软件。\n")
-	fmt.Fprintf(os.Stderr, "  SwiftInstall 不会删除任何文件，请确认后自行清理。\n\n")
+	if purge {
+		// 以前这里无条件写「不会删除任何文件」，可 --purge 紧接着就要删——
+		// 在破坏性操作之前说这句话，等于把用户往反方向推。
+		fmt.Fprintf(os.Stderr, "  加 --purge 并确认后，上面列出的条目会被真的删除，不可撤销。\n\n")
+	} else {
+		fmt.Fprintf(os.Stderr, "  SwiftInstall 不会删除任何文件，请确认后自行清理。\n\n")
+	}
 }

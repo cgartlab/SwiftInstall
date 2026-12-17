@@ -149,8 +149,8 @@ func Scan(ids []string, opts Options) ([]Entry, error) {
 // tokensByPackage derives the names an application's data folder is likely to
 // use from its manifest ID: the whole ID, the part after the last dot, and the
 // same with common separators removed.
-func tokensByPackage(ids []string) map[string]string {
-	out := map[string]string{}
+func tokensByPackage(ids []string) map[string]tokenHit {
+	out := map[string]tokenHit{}
 	for _, id := range ids {
 		short := id
 		if i := strings.LastIndexAny(id, "./"); i >= 0 && i+1 < len(id) {
@@ -163,20 +163,34 @@ func tokensByPackage(ids []string) map[string]string {
 				continue
 			}
 			if _, exists := out[n]; !exists {
-				out[n] = id
+				out[n] = tokenHit{pkg: id, token: candidate, fromFull: candidate == id}
 			}
 		}
 	}
 	return out
 }
 
+// tokenHit 记录一个匹配词是从哪来的，这样报告能说清「为什么认为这个目录
+// 属于这个软件」。--purge 会真删数据，理由写得含糊就等于没写。
+type tokenHit struct {
+	pkg      string
+	token    string
+	fromFull bool
+}
+
 // matchToken finds the package a directory name belongs to. Exact normalised
 // equality only: substring matching would let "git" claim "digital-garden".
-func matchToken(name string, tokens map[string]string) (pkg, reason string) {
-	if pkg, ok := tokens[name]; ok {
-		return pkg, "名称完全匹配"
+func matchToken(name string, tokens map[string]tokenHit) (pkg, reason string) {
+	hit, ok := tokens[name]
+	if !ok {
+		return "", ""
 	}
-	return "", ""
+	if hit.fromFull {
+		return hit.pkg, "目录名与包 ID 一致（" + hit.pkg + "）"
+	}
+	// 末段匹配是推断出来的，必须写明是从哪个 ID 推的——用户要据此决定
+	// 能不能删，一句「名称完全匹配」把推断说成了事实。
+	return hit.pkg, "目录名与包 ID 末段一致（" + hit.pkg + " → " + hit.token + "）"
 }
 
 // normalize folds a name to the form used for comparison.
