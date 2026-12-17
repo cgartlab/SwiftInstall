@@ -8,7 +8,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-blue?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/backend-Homebrew%20%7C%20winget-orange?style=flat-square" alt="Backend">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/language-Go-00ADD8?style=flat-square" alt="Language">
 </p>
 
@@ -632,25 +632,15 @@ SwiftInstall/
 
 ## 许可证
 
-本项目采用 [GNU General Public License v3.0](LICENSE)。
+**版权所有 © 2024–2026 cgartlab，保留所有权利。**
 
-```text
-SwiftInstall — Cross-platform batch software installer
-Copyright (C) 2024 cgartlab
+源码公开是为了让人能读、能验证、能提 Issue 和 PR，但这**不等于**授权使用。
+完整条款见 [LICENSE](LICENSE)，要点如下：
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
-```
+- 可以阅读本仓库的源码与文档；
+- 未经作者事先书面同意，不得复制、修改、分发、再发布本项目的源码或二进制，也不得用于商业目的；
+- Fork / Clone 取到本地、提 Issue 或 Pull Request，不构成对上述限制的豁免；合并进来的贡献，著作权归作者；
+- 作者保留将来另行提供商业授权的权利。
 
 ---
 
