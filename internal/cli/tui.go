@@ -41,6 +41,20 @@ func newTUICmd() *cobra.Command {
 }
 
 func runTUI(cmd *cobra.Command, args []string) error {
+	// 先确认有终端，再干别的。
+	//
+	// 放在最前面有两个原因：一是后面要解析清单、探测后端，那些活干完才发现
+	// 没有终端是白费；二是退出码要与 install/uninstall 的「非交互拒绝」一致
+	// （都是 ExitUsage 2）——同一个问题不该给两种码。
+	//
+	// 实测：`sis tui < NUL`（管道、重定向、CI 都是这个形状）以前会**永久挂住**，
+	// 没有任何输出。全屏界面拿不到按键就永远等下去。
+	if !tui.StdinIsConsole() {
+		return usageErrorf("交互界面需要终端：当前标准输入不是终端（管道、重定向或 CI）\n\n" +
+			"下一步：在真正的终端里运行 `sis tui`；只想看计划就运行 `sis install --dry-run`；" +
+			"脚本里批量安装用 `sis install --yes`")
+	}
+
 	// Resolve manifest path (--preset > --file > auto-discovery).
 	manifestPath, err := manifestPathFrom(cmd)
 	if err != nil {
