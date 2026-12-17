@@ -161,7 +161,28 @@ let iconCacheTimer = 0;
 
 function iconCacheKey() { return "sis.icons." + iconCacheV(); }
 
+// 只保留当前版本的缓存条目。
+//
+// 每次「清空图标缓存」都会把 sis.iconCacheV 改成一个新值，于是 iconCacheKey()
+// 变了，旧 key 再也读不到——但 localStorage 里还占着位置。一个版本约 24 张图、
+// 上百 KB，清几次就把配额占满；配额满之后 iconCacheSave 抛异常被 catch 吞掉，
+// 持久化静默失效，「下载一次下次直接出来」也就跟着失效。
+// 所以每次读写之前顺手清掉别的版本。
+function iconCachePurgeOld() {
+  try {
+    const cur = iconCacheKey();
+    const drop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf("sis.icons.") === 0 && k !== cur) drop.push(k);
+    }
+    for (let i = 0; i < drop.length; i++) localStorage.removeItem(drop[i]);
+  } catch (_) {
+    // 隐私模式下 localStorage 可能不可用，忽略即可。
+  }
+}
 function iconCacheLoad() {
+  iconCachePurgeOld();
   try {
     const raw = localStorage.getItem(iconCacheKey());
     if (!raw) return;
@@ -175,6 +196,7 @@ function iconCacheLoad() {
 function iconCacheSave() {
   if (!iconCacheDirty) return;
   iconCacheDirty = false;
+  iconCachePurgeOld();
   try {
     const obj = {};
     for (const [k, v] of iconCache) obj[k] = v;
