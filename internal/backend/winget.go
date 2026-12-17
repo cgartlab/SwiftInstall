@@ -215,31 +215,16 @@ func (w *WingetBackend) Outdated(ctx context.Context) ([]string, error) {
 //
 // 表格列与 `winget list` 相同（名称 / ID / 版本 / 可用 / 源），所以复用同一套
 // 列定位与溢出处理；尾部的中文统计行（"N 个升级可用"）没有 ID 单元格，自然被跳过。
+// parseWingetUpgrade 从 `winget upgrade` 的表格里取出包 ID。
+//
+// 只保留这一份实现。以前这里和 parseWingetUpgradeDetailed 是两套独立解析，
+// 第 42 轮修了前者的列溢出、后者没跟着修，于是界面「更新」列表一直吐出
+// 空版本号——同一个命令两份解析，修一份等于没修。
 func parseWingetUpgrade(stdout string) []string {
-	lines := strings.Split(stdout, "\n")
-	idIdx, headerLine := wingetIDColumn(lines)
-	seen := map[string]bool{}
-	var ids []string
-	for i, raw := range lines {
-		line := strings.TrimRight(raw, "\r")
-		if i == headerLine || strings.TrimSpace(line) == "" || isWingetRule(line) {
-			continue
-		}
-		cells := wingetColumnGap.Split(line, -1)
-		if len(cells) <= idIdx {
-			continue
-		}
-		id := strings.TrimSpace(cells[idIdx])
-		if wingetVersionLike.MatchString(id) && idIdx > 0 {
-			if merged := wingetOverflowedID(cells[idIdx-1]); merged != "" {
-				id = merged
-			}
-		}
-		if !isWingetID(id) || seen[strings.ToLower(id)] {
-			continue
-		}
-		seen[strings.ToLower(id)] = true
-		ids = append(ids, id)
+	entries := parseWingetUpgradeDetailed(stdout)
+	ids := make([]string, 0, len(entries))
+	for _, e := range entries {
+		ids = append(ids, e.ID)
 	}
 	return ids
 }
@@ -666,49 +651,69 @@ func (w *WingetBackend) OutdatedDetailed(ctx context.Context) ([]OutdatedEntry, 
 }
 
 // parseWingetUpgradeDetailed 解析 `winget upgrade`：名称 / ID / 版本 / 可用 / 源。
+// parseWingetUpgradeDetailed 解析 `winget upgrade` 的表格。
+//
+// 不能按列位置取。winget 的列宽按显示宽度算，中文名或超长名会把相邻列挤到
+// 只剩一个空格，真实输出里有两种畸形行：
+//
+//	名称 + ID + 当前版本 挤进一格：
+//	  Microsoft Visual C++ v14 Redistributable (x64) - 14.51.36247 Microsoft.VCRedist.2015+.x64 14.51.36247.0   14.52.37029.0   winget
+//	版本 + 可用 + 源 挤进一格：
+//	  Outlook for Windows            Microsoft.Outlook            1.2026.1103.200 1.2026.1201.200 winget
+//
+// 两种的共同点是**右端永远是「源」列**。所以从右往左剥：源 → 可用版本 →
+// 当前版本；剩下的 token 里最后一个像 ID 的就是 ID，再往前是名称。
 func parseWingetUpgradeDetailed(stdout string) []OutdatedEntry {
-	lines := strings.Split(stdout, "\n")
-	idIdx, headerLine := wingetIDColumn(lines)
-	seen := map[string]bool{}
 	var out []OutdatedEntry
-	for i, raw := range lines {
+	seen := map[string]bool{}
+	for _, raw := range strings.Split(stdout, "\n") {
 		line := strings.TrimRight(raw, "\r")
-		if i == headerLine || strings.TrimSpace(line) == "" || isWingetRule(line) {
+		if strings.TrimSpace(line) == "" || isWingetRule(line) {
 			continue
 		}
-		cells := wingetColumnGap.Split(line, -1)
-		if len(cells) <= idIdx {
+		tokens := strings.Fields(line)
+		// 至少要凑出：名称 + ID + 版本 + 可用 + 源
+		if len(tokens) < 5 {
 			continue
 		}
-		id := strings.TrimSpace(cells[idIdx])
-		version, available := "", ""
-		if plausibleWingetID(id) {
-			version = cellAt(cells, idIdx+1)
-			available = cellAt(cells, idIdx+2)
-		} else {
-			// 名称列溢出：ID 与版本被挤进前一格。
-			id = recoverWingetID(cellAt(cells, idIdx-1))
-			available = cellAt(cells, idIdx)
+		// 表头（名称/ID/版本/可用/源）和统计行（"39 升级可用。"）都不以源列结尾，
+		// 用这一点把它们挡掉，不必依赖表头行号。
+		if !isWingetSource(tokens[len(tokens)-1]) {
+			continue
 		}
-		if !plausibleWingetID(id) || seen[strings.ToLower(id)] {
+		available := tokens[len(tokens)-2]
+		version := tokens[len(tokens)-3]
+		rest := tokens[:len(tokens)-3]
+
+		id := ""
+		for i := len(rest) - 1; i >= 0; i-- {
+			if isWingetID(rest[i]) && !wingetVersionLike.MatchString(rest[i]) {
+				id = rest[i]
+				rest = rest[:i]
+				break
+			}
+		}
+		if id == "" || seen[strings.ToLower(id)] {
 			continue
 		}
 		seen[strings.ToLower(id)] = true
-		name := cellAt(cells, idIdx-1)
-		if strings.HasSuffix(strings.ToLower(name), strings.ToLower(id)) {
-			name = strings.TrimSpace(name[:len(name)-len(id)])
-		}
-		out = append(out, OutdatedEntry{ID: id, Name: name, Version: version, Available: available})
+		out = append(out, OutdatedEntry{
+			ID:        id,
+			Name:      strings.Join(rest, " "),
+			Version:   version,
+			Available: available,
+		})
 	}
 	return out
 }
 
-// cellAt 安全取一列，越界返回空串。
-func cellAt(cells []string, i int) string {
-	if i < 0 || i >= len(cells) {
-		return ""
+// isWingetSource 判断一个 token 是不是 winget 表格的「源」列取值。
+func isWingetSource(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "winget", "msstore":
+		return true
 	}
-	return strings.TrimSpace(cells[i])
+	return false
 }
 
 // Upgrade 把一个已装软件升到最新版。
