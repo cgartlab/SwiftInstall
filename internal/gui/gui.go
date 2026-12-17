@@ -1410,7 +1410,9 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 		"failed":      failed,
 		"needsReboot": needsReboot,
 		"failedIds":   failedIDs,
-		"duration_ms": time.Since(start).Milliseconds(),
+		// 字段名要和安装/卸载那条流一致：前端读的是 d.duration（人类可读），
+		// 这里以前发的是 duration_ms，于是升级完摘要行显示「用时 undefined」。
+		"duration": humanDuration(time.Since(start)),
 	})
 }
 func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {

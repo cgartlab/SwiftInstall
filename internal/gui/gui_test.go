@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -176,5 +177,46 @@ func TestRunUpgradeInvalidatesStatusCache(t *testing.T) {
 	s.statusMu.Unlock()
 	if cached != nil {
 		t.Error("升级之后状态缓存没清掉：/api/status 会在 60 秒内继续回旧数据")
+	}
+}
+
+// 升级流的 done 载荷必须和安装/卸载那条流同名同义。
+// 前端摘要行读的是 d.duration（人类可读的「1.2 秒」），而升级这里以前发的是
+// duration_ms，于是升完级界面显示「用时 undefined」。
+func TestRunUpgradeDonePayloadMatchesClientContract(t *testing.T) {
+	up := &upgradingFake{calls: make(chan string, 4)}
+	s := &server{opts: Options{
+		Manifest: &manifest.Manifest{Packages: []manifest.Package{{ID: "git"}}},
+		Source:   "test.yaml",
+		Backend:  up,
+	}}
+	rec := httptest.NewRecorder()
+	s.runUpgrade(rec, httptest.NewRequest(http.MethodGet, "/api/run", nil), []string{"git"})
+
+	// 找到 done 事件后面那一行 data。
+	body := rec.Body.String()
+	const marker = "event: done\ndata: "
+	i := strings.Index(body, marker)
+	if i < 0 {
+		t.Fatalf("没有 done 事件，实际输出:\n%s", body)
+	}
+	rest := body[i+len(marker):]
+	if j := strings.Index(rest, "\n"); j >= 0 {
+		rest = rest[:j]
+	}
+	var done map[string]any
+	if err := json.Unmarshal([]byte(rest), &done); err != nil {
+		t.Fatalf("done 载荷不是合法 JSON: %v (%q)", err, rest)
+	}
+
+	dur, ok := done["duration"]
+	if !ok {
+		t.Fatalf("done 里没有 duration 字段——前端会显示「用时 undefined」。实际字段: %v", done)
+	}
+	if str, isStr := dur.(string); !isStr || strings.TrimSpace(str) == "" {
+		t.Errorf("duration 应当是非空字符串，实际 %#v", dur)
+	}
+	if _, bad := done["duration_ms"]; bad {
+		t.Error("升级流不该发 duration_ms——前端读的是 duration，两个名字只会再次跑偏")
 	}
 }
