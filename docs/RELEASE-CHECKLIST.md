@@ -43,6 +43,34 @@
 
 ### 发布产物实测（2026-12-17，两个二进制分别验证）
 
+
+### 发布结果（v0.5.1，2026-12-17）
+
+**已发布。** https://github.com/cgartlab/SwiftInstall/releases/tag/v0.5.1
+
+| 产物 | 大小 |
+|---|---|
+| `sis-windows-amd64.exe` | 10.1 MB |
+| `sis-desktop-windows-amd64.exe` | 15.4 MB |
+| `sis-darwin-arm64` | 9.2 MB |
+| `sis-darwin-amd64` | 9.8 MB |
+| `sis-linux-amd64` | 9.6 MB |
+| `SwiftInstall.ico` | 61 KB |
+| `SHA256SUMS` | 515 B |
+
+发布后验证（下载已发布的二进制）：`sis version` → `sis v0.5.1 (1fb7382, 2026-12-17T15:54:56Z)`；
+`Get-FileHash` 的 SHA256 与 `SHA256SUMS` 里那一行逐字符一致。
+
+**第一次发布失败过，原因值得记：**`darwin/arm64` 那条 job 用 `macos-latest`，
+排队 15 分钟没拿到 runner 就被 GitHub 取消（0 个步骤执行），「Create GitHub Release」
+随之跳过，整个发布失败。同一次运行里 `macos-15-intel` 30 秒就起来了——所以不是没有
+macOS runner，是 `macos-latest` 这个标签的池子在积压。改成钉死 `macos-15` 之后
+重跑一次就过了。
+
+还有一条被这次失败暴露出来：**发布失败时 tag 已经推上去了，但 Release 页不存在**。
+重跑用 `gh workflow run release.yml --ref <分支> -f tag=v0.5.1`（`workflow_dispatch`
+会从分支取 workflow、从 tag 取代码），不需要删 tag 重推。
+
 发布包里有两个 Windows 产物，用途不同，**分别真起过二进制验证**：
 
 | 产物 | 构建参数 | 体积 | 验证内容 |
