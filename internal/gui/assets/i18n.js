@@ -165,7 +165,33 @@
       "audit.sRep": "可替换（有更优平替）",
       "audit.sAdd": "建议补充",
       "audit.sKeep": "已装且够用",
-      "audit.again": "重新体检"
+      "audit.again": "重新体检",
+
+      "store.kicker": "软件库",
+      "store.title": "想装点什么，先在这里搜",
+      "store.lede1": "搜一次，同时问 {pm}、npm、GitHub 三个仓库；看中哪一款，点「安装」，确认之后它就开始装。",
+      "store.lede2": "不知道装什么也不要紧，下面那份精选清单是人工挑过的，每条都写了它替你解决什么问题。",
+      "store.searchPlaceholder": "搜索软件名，例如：git、压缩、截图",
+      "store.searchAria": "搜索软件",
+      "store.clear": "清空搜索",
+      "store.try": "试试",
+      "store.markedTip": "已写进你的安装清单，可在「安装清单」页看到",
+      "store.clearMarks": "清空标记",
+      "store.clearMarksTitle": "只清掉这一页的标记；已经写进安装清单的条目要到安装清单页删除",
+      "store.discoverTitle": "精选清单",
+      "store.discoverSub": "人工挑过：免费或开源，免费版就够用",
+      "store.browse": "浏览精选清单（按主题）→",
+      "store.resultsTitle": "搜索结果",
+      "store.cfTitle": "确认安装",
+      "store.cfSub": "正在获取安装计划…",
+      "store.close": "关闭",
+      "store.cancel": "取消",
+      "store.startInstall": "开始安装",
+      "store.pgTitle": "安装进度",
+      "store.pgSub": "正在连接安装进程…",
+      "store.pgInfo": "安装进行中，请先不要关掉这个页面。",
+      "store.done": "完成",
+      "store.noscript": "这个页面需要 JavaScript 才能搜索和安装软件。"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -311,7 +337,33 @@
       "audit.sRep": "Replaceable (better free alternative)",
       "audit.sAdd": "Worth adding",
       "audit.sKeep": "Installed and good enough",
-      "audit.again": "Audit again"
+      "audit.again": "Audit again",
+
+      "store.kicker": "Catalog",
+      "store.title": "Search here first",
+      "store.lede1": "One search queries {pm}, npm and GitHub at once. Pick something, click Install, and it starts once you confirm.",
+      "store.lede2": "Not sure what to install? The curated list below is hand-picked, and every entry says what it solves for you.",
+      "store.searchPlaceholder": "Search by name, e.g. git, compression, screenshot",
+      "store.searchAria": "Search software",
+      "store.clear": "Clear search",
+      "store.try": "Try",
+      "store.markedTip": "Added to your manifest — find it on the Manifest page",
+      "store.clearMarks": "Clear marks",
+      "store.clearMarksTitle": "Clears only the marks on this page; entries already added to the manifest must be removed there",
+      "store.discoverTitle": "Curated lists",
+      "store.discoverSub": "Hand-picked: free or open source, with a free tier that's enough",
+      "store.browse": "Browse curated lists by theme →",
+      "store.resultsTitle": "Search results",
+      "store.cfTitle": "Confirm install",
+      "store.cfSub": "Fetching the install plan…",
+      "store.close": "Close",
+      "store.cancel": "Cancel",
+      "store.startInstall": "Start installing",
+      "store.pgTitle": "Install progress",
+      "store.pgSub": "Connecting to the installer…",
+      "store.pgInfo": "Installing — please keep this page open.",
+      "store.done": "Done",
+      "store.noscript": "This page needs JavaScript to search for and install software."
 
     }
   };
@@ -383,6 +435,10 @@
     nodes = document.querySelectorAll("[data-i18n-aria]");
     for (var k = 0; k < nodes.length; k++) {
       nodes[k].setAttribute("aria-label", t(nodes[k].getAttribute("data-i18n-aria")));
+    }
+    nodes = document.querySelectorAll("[data-i18n-ph]");
+    for (var m = 0; m < nodes.length; m++) {
+      nodes[m].setAttribute("placeholder", t(nodes[m].getAttribute("data-i18n-ph")));
     }
   }
 

@@ -228,8 +228,8 @@
 
 <div class="st-wrap">
   <header>
-    <div class="st-kicker">软件库</div>
-    <h1 class="st-title">想装点什么，先在这里搜</h1>
+    <div class="st-kicker" data-i18n="store.kicker">软件库</div>
+    <h1 class="st-title" data-i18n="store.title">想装点什么，先在这里搜</h1>
     <p class="st-lede">
       搜一次，同时问 <span id="pmLabel">winget</span>、npm、GitHub 三个仓库；看中哪一款，点「安装」，确认之后它就开始装。
       不知道装什么也不要紧，下面那份精选清单是人工挑过的，每条都写了它替你解决什么问题。
@@ -241,14 +241,14 @@
           stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
       </span>
       <input id="q" type="search" autocomplete="off" spellcheck="false"
-        placeholder="搜索软件名，例如：git、压缩、截图"
-        aria-label="搜索软件" aria-describedby="resState">
+        placeholder="搜索软件名，例如：git、压缩、截图" data-i18n-ph="store.searchPlaceholder"
+        aria-label="搜索软件" aria-describedby="resState" data-i18n-aria="store.searchAria">
       <span id="spin" class="st-spin" hidden aria-hidden="true"></span>
-      <button id="clear" class="st-clear" type="button" title="清空搜索" aria-label="清空搜索" hidden>×</button>
+      <button id="clear" class="st-clear" type="button" title="清空搜索" aria-label="清空搜索" data-i18n-title="store.clear" data-i18n-aria="store.clear" hidden>×</button>
     </div>
 
     <div class="st-hots" id="hots">
-      <span class="lbl">试试</span>
+      <span class="lbl" data-i18n="store.try">试试</span>
       <button class="st-hot" type="button" data-q="7zip">7zip</button>
       <button class="st-hot" type="button" data-q="截图">截图</button>
       <button class="st-hot" type="button" data-q="压缩">压缩</button>
@@ -259,17 +259,17 @@
 
     <div class="st-marks" id="marks">
       <span id="marksText"></span>
-      <span class="tip">已写进你的安装清单，可在「安装清单」页看到</span>
-      <button class="st-b sm" id="marksClear" type="button" title="只清掉这一页的标记；已经写进安装清单的条目要到安装清单页删除">清空标记</button>
+      <span class="tip" data-i18n="store.markedTip">已写进你的安装清单，可在「安装清单」页看到</span>
+      <button class="st-b sm" id="marksClear" type="button" title="只清掉这一页的标记；已经写进安装清单的条目要到安装清单页删除" data-i18n-title="store.clearMarksTitle">清空标记</button>
     </div>
   </header>
 
   <!-- 默认视图：精选清单 -->
   <section id="discover" class="st-sec" aria-label="精选清单">
     <div class="st-sec-head">
-      <h2 class="st-sec-title">精选清单</h2>
-      <span class="st-sec-sub" id="discoverSub">人工挑过：免费或开源，免费版就够用</span>
-      <a href="/toollists" class="st-b st-link">浏览精选清单（按主题）→</a>
+      <h2 class="st-sec-title" data-i18n="store.discoverTitle">精选清单</h2>
+      <span class="st-sec-sub" id="discoverSub" data-i18n="store.discoverSub">人工挑过：免费或开源，免费版就够用</span>
+      <a href="/toollists" class="st-b st-link" data-i18n="store.browse">浏览精选清单（按主题）→</a>
     </div>
     <div class="st-cols">
       <div class="st-lists" id="lists" role="group" aria-label="精选清单"></div>
@@ -280,7 +280,7 @@
   <!-- 搜索结果 -->
   <section id="results" class="st-sec" aria-label="搜索结果" hidden>
     <div class="st-sec-head">
-      <h2 class="st-sec-title" id="resTitle">搜索结果</h2>
+      <h2 class="st-sec-title" id="resTitle" data-i18n="store.resultsTitle">搜索结果</h2>
       <span class="st-sec-sub" id="resSub"></span>
     </div>
     <div id="resState" class="st-state" aria-live="polite"></div>
@@ -293,8 +293,8 @@
   <div class="st-panel" id="cfPanel" role="dialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfSub" tabindex="-1">
     <div class="st-panel-head">
       <div class="txt">
-        <div class="st-panel-title" id="cfTitle">确认安装</div>
-        <div class="st-panel-sub" id="cfSub">正在获取安装计划…</div>
+        <div class="st-panel-title" id="cfTitle" data-i18n="store.cfTitle">确认安装</div>
+        <div class="st-panel-sub" id="cfSub" data-i18n="store.cfSub">正在获取安装计划…</div>
       </div>
       <button class="st-x" id="cfX" type="button" title="关闭" aria-label="关闭">×</button>
     </div>
@@ -302,8 +302,8 @@
     <div class="st-panel-foot">
       <div class="info" id="cfInfo"></div>
       <div class="acts">
-        <button class="st-b" id="cfCancel" type="button">取消</button>
-        <button class="st-b go" id="cfOk" type="button" disabled>开始安装</button>
+        <button class="st-b" id="cfCancel" type="button" data-i18n="store.cancel">取消</button>
+        <button class="st-b go" id="cfOk" type="button" disabled data-i18n="store.startInstall">开始安装</button>
       </div>
     </div>
   </div>
@@ -314,8 +314,8 @@
   <div class="st-panel" id="pgPanel" role="dialog" aria-modal="true" aria-labelledby="pgTitle" aria-describedby="pgSub" tabindex="-1">
     <div class="st-panel-head">
       <div class="txt">
-        <div class="st-panel-title" id="pgTitle">安装进度</div>
-        <div class="st-panel-sub" id="pgSub">正在连接安装进程…</div>
+        <div class="st-panel-title" id="pgTitle" data-i18n="store.pgTitle">安装进度</div>
+        <div class="st-panel-sub" id="pgSub" data-i18n="store.pgSub">正在连接安装进程…</div>
       </div>
       <button class="st-x" id="pgX" type="button" title="关闭" aria-label="关闭" hidden>×</button>
     </div>
@@ -325,8 +325,8 @@
       <div class="st-sum" id="pgSum"></div>
     </div>
     <div class="st-panel-foot">
-      <div class="info" id="pgInfo">安装进行中，请先不要关掉这个页面。</div>
-      <div class="acts"><button class="st-b go" id="pgDone" type="button" hidden>完成</button></div>
+      <div class="info" id="pgInfo" data-i18n="store.pgInfo">安装进行中，请先不要关掉这个页面。</div>
+      <div class="acts"><button class="st-b go" id="pgDone" type="button" hidden data-i18n="store.done">完成</button></div>
     </div>
   </div>
 </div>
