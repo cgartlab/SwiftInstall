@@ -194,19 +194,19 @@
 <div class="wrap">
   <!-- 顶部导航由 nav.js 统一提供：这一行只放本页自己的工具，不再重复品牌与页面链接。 -->
   <header class="pagebar">
-    <select id="toollistSel" class="blsel" title="选择要体检的精选清单"></select>
-    <a href="/api/toollist/export" id="exportLink" download>导出精选清单</a>
-    <span class="lock"><i></i> 本地扫描 · 数据不外传</span>
+    <select id="toollistSel" class="blsel" title="选择要体检的精选清单" data-i18n-title="audit.selTitle"></select>
+    <a href="/api/toollist/export" id="exportLink" download data-i18n="audit.export">导出精选清单</a>
+    <span class="lock"><i></i> <span data-i18n="audit.lockLocal">本地扫描 · 数据不外传</span></span>
   </header>
 
   <!-- hero -->
   <section id="hero">
-    <div class="kicker">首次启动 · 环境体检</div>
+    <div class="kicker" data-i18n="audit.firstKicker">首次启动 · 环境体检</div>
     <h1>先看看你的电脑<br>装了什么。</h1>
     <p class="lede">这一步只是「看一眼」你的电脑：<b>不会改动、也不会卸载任何东西</b>。我们扫描你已安装的软件，按可核验的维度给出客观评价，并找出其中更适合你的<b>免费 / 开源平替</b>。全程本地完成，你决定要不要换。</p>
     <div class="start-row">
-      <button class="btn" id="startBtn" type="button">开始体检</button>
-      <span class="lock"><i></i> 安装清单不会离开这台电脑</span>
+      <button class="btn" id="startBtn" type="button" data-i18n="audit.start">开始体检</button>
+      <span class="lock"><i></i> <span data-i18n="audit.lockManifest">安装清单不会离开这台电脑</span></span>
     </div>
     <div class="errbox" id="auditErr" hidden></div>
   </section>
@@ -214,24 +214,24 @@
   <!-- scanning -->
   <section id="scan">
     <div class="ring"><div class="n" id="scanN">0</div></div>
-    <div class="scan-l">正在扫描已安装的应用</div>
-    <div class="scan-s" id="scanS">读取本机已安装软件…</div>
+    <div class="scan-l" data-i18n="audit.scanning">正在扫描已安装的应用</div>
+    <div class="scan-s" id="scanS" data-i18n="audit.scanSub">读取本机已安装软件…</div>
     <div class="track"><i id="scanBar"></i></div>
   </section>
 
   <!-- result -->
   <section id="result">
-    <div class="kicker">体检完成</div>
-    <h1 id="resTitle">你的电脑，看清楚了。</h1>
+    <div class="kicker" data-i18n="audit.doneKicker">体检完成</div>
+    <h1 id="resTitle" data-i18n="audit.doneTitle">你的电脑，看清楚了。</h1>
     <div class="stats">
       <div class="stat"><div class="v" id="sInst">—</div><div class="l" title="系统里能识别到的已装记录数：同一个软件可能在 winget 里既有包 ID 又有显示名">已装记录</div></div>
-      <div class="stat hl"><div class="v" id="sRep">—</div><div class="l">可替换（有更优平替）</div></div>
-      <div class="stat am"><div class="v" id="sAdd">—</div><div class="l">建议补充</div></div>
-      <div class="stat"><div class="v" id="sKeep">—</div><div class="l">已装且够用</div></div>
+      <div class="stat hl"><div class="v" id="sRep">—</div><div class="l" data-i18n="audit.sRep">可替换（有更优平替）</div></div>
+      <div class="stat am"><div class="v" id="sAdd">—</div><div class="l" data-i18n="audit.sAdd">建议补充</div></div>
+      <div class="stat"><div class="v" id="sKeep">—</div><div class="l" data-i18n="audit.sKeep">已装且够用</div></div>
     </div>
     <div id="sections" aria-live="polite"></div>
     <div class="result-actions" id="resActions">
-      <button class="btn ghost" id="againBtn" type="button">重新体检</button>
+      <button class="btn ghost" id="againBtn" type="button" data-i18n="audit.again">重新体检</button>
     </div>
     <div class="legend">判断基于可核验维度（授权、免费版范围、维护活跃度、隐私、可导出性），非主观好坏。精选清单：<span id="catName"></span><span id="catUpd"></span></div>
   </section>

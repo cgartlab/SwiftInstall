@@ -150,7 +150,22 @@
       "tl.auditBtn": "用这份精选清单体检",
       "tl.decideBtn": "逐条决定平替",
       "tl.readFailed": "读取失败",
-      "tl.setAsManifest": "设为安装清单"
+      "tl.setAsManifest": "设为安装清单",
+
+      "audit.export": "导出精选清单",
+      "audit.lockLocal": "本地扫描 · 数据不外传",
+      "audit.lockManifest": "安装清单不会离开这台电脑",
+      "audit.selTitle": "选择要体检的精选清单",
+      "audit.firstKicker": "首次启动 · 环境体检",
+      "audit.start": "开始体检",
+      "audit.scanning": "正在扫描已安装的应用",
+      "audit.scanSub": "读取本机已安装软件…",
+      "audit.doneKicker": "体检完成",
+      "audit.doneTitle": "你的电脑，看清楚了。",
+      "audit.sRep": "可替换（有更优平替）",
+      "audit.sAdd": "建议补充",
+      "audit.sKeep": "已装且够用",
+      "audit.again": "重新体检"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -281,7 +296,22 @@
       "tl.auditBtn": "Audit against this list",
       "tl.decideBtn": "Decide equivalents one by one",
       "tl.readFailed": "Could not read",
-      "tl.setAsManifest": "Use as install manifest"
+      "tl.setAsManifest": "Use as install manifest",
+
+      "audit.export": "Export curated list",
+      "audit.lockLocal": "Local scan · nothing leaves this machine",
+      "audit.lockManifest": "Your manifest never leaves this computer",
+      "audit.selTitle": "Pick the curated list to audit against",
+      "audit.firstKicker": "First run · environment audit",
+      "audit.start": "Start the audit",
+      "audit.scanning": "Scanning installed applications",
+      "audit.scanSub": "Reading the software installed on this machine…",
+      "audit.doneKicker": "Audit complete",
+      "audit.doneTitle": "Your machine, in plain sight.",
+      "audit.sRep": "Replaceable (better free alternative)",
+      "audit.sAdd": "Worth adding",
+      "audit.sKeep": "Installed and good enough",
+      "audit.again": "Audit again"
 
     }
   };
