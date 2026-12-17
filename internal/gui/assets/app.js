@@ -597,6 +597,9 @@ function renderRow(p) {
 
   const cb = document.createElement("input");
   cb.type = "checkbox";
+  // 读屏器念的是可访问名称，不是 placeholder 也不是视觉上的位置。
+  // 以前 53 个复选框全是无名控件，用户只能听到「复选框」四个字。
+  cb.setAttribute("aria-label", "选择 " + (p.name || p.id));
   cb.checked = state.selected.has(p.id);
   cb.addEventListener("change", () => {
     if (cb.checked) state.selected.add(p.id);

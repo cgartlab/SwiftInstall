@@ -70,7 +70,7 @@
   ov.hidden = true;
   ov.innerHTML =
     '<div class="cmdk-box" role="dialog" aria-modal="true" aria-label="命令面板">' +
-    '<input id="cmdkInput" class="cmdk-input" type="text" placeholder="搜索命令…（环境体检 / 精选清单 / 逐条决策）" autocomplete="off" spellcheck="false">' +
+    '<input id="cmdkInput" class="cmdk-input" type="text" aria-label="搜索命令" placeholder="搜索命令…（环境体检 / 精选清单 / 逐条决策）" autocomplete="off" spellcheck="false">' +
     '<ul id="cmdkList" class="cmdk-list"></ul>' +
     '<div class="cmdk-foot">↑↓ 选择 · ↵ 执行 · Esc 关闭</div></div>';
   document.body.appendChild(ov);

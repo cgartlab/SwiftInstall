@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -72,6 +74,33 @@ func TestKeyFetchesHaveTimeout(t *testing.T) {
 	} {
 		if !strings.Contains(src, call) {
 			t.Errorf("这个请求没有超时：%s", call)
+		}
+	}
+}
+
+// 无障碍：可交互元素必须有可访问名称。
+//
+// 这不是「锦上添花」——审计实测发现过这些：
+//
+//	/ 页 53 个复选框全是无名控件，读屏器只念「复选框」
+//	每个页面的命令面板输入框只有 placeholder（不算可靠名称）
+//	品牌链接的文字被 CSS display:none 隐藏、图片 alt=""，链接无名
+//
+// 修完之后 8 个页面的无名控件是 0。用静态断言钉住，免得改界面时又退回去。
+func TestInteractiveElementsHaveAccessibleNames(t *testing.T) {
+	cases := []struct{ file, want, why string }{
+		{"app.js", `cb.setAttribute("aria-label"`, "清单里的复选框"},
+		{"cmdk.js", `aria-label="搜索命令"`, "命令面板输入框"},
+		{"nav.js", `brand.setAttribute("aria-label"`, "导航栏的品牌链接"},
+		{"index.html", `aria-label="预设名称"`, "预设名称输入框"},
+	}
+	for _, tc := range cases {
+		data, err := os.ReadFile(filepath.Join("assets", tc.file))
+		if err != nil {
+			t.Fatalf("读取 %s 失败: %v", tc.file, err)
+		}
+		if !strings.Contains(string(data), tc.want) {
+			t.Errorf("%s 里缺少 %s（%s 需要可访问名称）", tc.file, tc.want, tc.why)
 		}
 	}
 }
