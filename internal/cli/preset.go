@@ -89,7 +89,7 @@ func newPresetSaveCmd() *cobra.Command {
 						fmt.Fprintln(os.Stderr, "  已取消，没有覆盖任何预设。")
 						return nil
 					case consentUnavailable:
-						return fmt.Errorf("非交互环境下覆盖预设需要 --yes")
+						return usageErrorf("非交互环境下覆盖预设需要 --yes")
 					}
 				}
 			}
@@ -160,7 +160,7 @@ func newPresetDeleteCmd() *cobra.Command {
 					fmt.Fprintln(os.Stderr, "  已取消，没有删除任何预设。")
 					return nil
 				case consentUnavailable:
-					return fmt.Errorf("非交互环境下删除预设需要 --yes")
+					return usageErrorf("非交互环境下删除预设需要 --yes")
 				}
 			}
 			if err := preset.Delete(name); err != nil {

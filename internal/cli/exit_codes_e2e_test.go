@@ -74,3 +74,42 @@ func TestExitCodesEndToEnd(t *testing.T) {
 		})
 	}
 }
+
+// 同一类拒绝——「当前没有能回答的人」——在 install / uninstall / residue /
+// preset 上必须给同一个退出码。
+//
+// preset 以前用的是 fmt.Errorf（→1），其余命令是 usageErrorf（→2，ExitUsage）。
+// 脚本里因此没法统一判断「是不是少写了 --yes」：一个当成运行时失败、
+// 一个当成调用方式不对。
+func TestNonInteractiveRefusalIsConsistent(t *testing.T) {
+	dir := t.TempDir()
+	mf := filepath.Join(dir, "m.yaml")
+	if err := os.WriteFile(mf, []byte("packages:\n  - id: git\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 先存一个预设（不存在时不会询问，非交互也能成功）。
+	save := newRootCmd("t", "t", "t")
+	save.SetArgs([]string{"preset", "save", "t86", "-f", mf})
+	save.SetOut(io.Discard)
+	save.SetErr(io.Discard)
+	if err := save.Execute(); err != nil {
+		t.Fatalf("preset save: %v", err)
+	}
+
+	// 再删它：没有终端可回答，必须拒绝，且退出码是 ExitUsage。
+	del := newRootCmd("t", "t", "t")
+	del.SetArgs([]string{"preset", "delete", "t86"})
+	del.SetOut(io.Discard)
+	del.SetErr(io.Discard)
+	err := del.Execute()
+	if err == nil {
+		t.Fatal("非交互环境下删除预设应当被拒绝")
+	}
+	if err = humanizeError(err); err != nil {
+		if got := ExitCodeOf(err); got != ExitUsage {
+			t.Errorf("删除预设的退出码 = %d，want %d（ExitUsage）——与 install/uninstall 不一致",
+				got, ExitUsage)
+		}
+	}
+}
