@@ -11,11 +11,25 @@ import (
 // 一个 return err 写成 return fmt.Errorf 就会悄悄把 2 变回 1，
 // 只有真跑一遍才看得见。
 func TestExitCodesEndToEnd(t *testing.T) {
-	// 隔离配置目录：preset 之类的命令会读 %APPDATA%\sis，不能碰用户真实的。
+	// 隔离用户目录：preset 之类的命令会读 %APPDATA%\sis，不能碰用户真实的。
+	// LOCALAPPDATA 也要设——诊断日志在 %LOCALAPPDATA%\sis\logs，漏了它测试会
+	// 往用户真实日志里写（实测日志里出现过一条来自 `-test.paniconexit0` 的
+	// `sis llm set --api-key sk-TESTLEAK…`，就是漏这一项留下的）。
 	home := t.TempDir()
+	// 日志目录单独管：刚退出的子进程可能还短暂持有 sis.log 的句柄，Windows 上
+	// 这会让 t.TempDir() 的自动清理偶发失败（unlinkat: being used by another
+	// process）。自己建、自己删，删不掉就当临时目录留给系统，不算测试失败。
+	logHome, err := os.MkdirTemp("", "sis-e2e-home-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(logHome) })
+
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("APPDATA", home)
+	t.Setenv("LOCALAPPDATA", logHome)
+	t.Setenv("XDG_STATE_HOME", logHome)
 
 	manifest := filepath.Join(t.TempDir(), "m.yaml")
 	if err := os.WriteFile(manifest, []byte("packages:\n  - id: git\n"), 0o644); err != nil {
