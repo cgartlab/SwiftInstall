@@ -134,6 +134,12 @@ let CARDS=[], deck=[], swapN=0, keepN=0, hist=[], swaps=[], title="";
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 async function load(){
+  // 这个元素从一开始由本函数全权写入（读取中 / 空状态 / 错误）。
+  // 必须先摘掉 data-i18n：apply() 在 DOMContentLoaded 跑，若那时 fetch 已经
+  // 失败并写好了错误提示，apply() 会把 #loading 覆盖回「正在读取…」——
+  // 实测接口全挂时页面永远停在 Loading…，错误提示被吃掉。
+  const loadingEl = document.getElementById("loading");
+  if (loadingEl) loadingEl.removeAttribute("data-i18n");
   try{
     const r=await fetch("/api/toollist?toollist="+encodeURIComponent(id));
     const c=await r.json(); if(!id) id=c.id||"current";
@@ -187,7 +193,7 @@ function render(){
   $("#controls").style.display = deck.length? "flex":"none";
   $("#tally").style.display = deck.length? "flex":"none";
   $("#done").style.display = deck.length? "none":"block";
-  if(!deck.length){ $("#doneP").textContent = swapN>0 ? "可把「已换」的这批存成安装清单，去主界面一键装。" : "这一轮没有选择要换的。"; }
+  if(!deck.length){ $("#doneP").removeAttribute("data-i18n"); $("#doneP").textContent = swapN > 0 ? t("swap.doneP") : t("store.nothingToSwap"); }
   const vis=deck.slice(0,3);
   for(let k=vis.length-1;k>=0;k--){
     // k 从深到浅倒序遍历，depth=k：k=0 是当前这张（c0，最后 append 所以在最上层），

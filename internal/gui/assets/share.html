@@ -84,7 +84,12 @@
   function ready(on,why){ ["copyBtn","dlBtn"].forEach(b=>{ const el=document.getElementById(b); if(el){ el.disabled=!on; el.title=on?"":(why||"清单读取完成后可用"); } }); }
   async function load(){
     try{
-      const r=await fetch("/api/toollist?toollist="+encodeURIComponent(id)); const c=await r.json();
+      // #title 从一开始由这里全权写入（清单名 / 读取失败的标题）。必须先摘掉
+  // data-i18n：apply() 在 DOMContentLoaded 跑，若那时 fetch 已经返回并写好了
+  // 标题，apply() 会把它覆盖回「正在生成…」。实测接口全挂时页面永远停在
+  // 「正在生成…」——swap 页的 #loading 就是这个 bug。
+  document.getElementById("title").removeAttribute("data-i18n");
+  const r=await fetch("/api/toollist?toollist="+encodeURIComponent(id)); const c=await r.json();
       if(!r.ok) throw new Error(c.error||t("share.readFailed")); RAW=c;
       $("#title").textContent=c.title;
       $("#sub").textContent=(c.audience?c.audience+" · ":"")+tf("share.itemsN",{n:(c.items||[]).length});

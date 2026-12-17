@@ -152,7 +152,7 @@
       "tl.auditBtn": "用这份精选清单体检",
       "tl.decideBtn": "逐条决定平替",
       "tl.readFailed": "读取失败",
-      "tl.setAsManifest": "设为安装清单","tl.querying": "正在查询…","tl.queryFailed": "查询失败","tl.queryFailedMsg": "查询失败：{msg}","tl.guideOnly": "只给指导，不自动安装 / 卸载","store.marksCleared": "已清空标记。","swap.back": "返回","tl.aiPh": "这份精选清单里没有的软件？用 AI 查它是什么、有没有免费平替（需先配置 LLM）","tl.aiAria": "要查的软件名","tl.aiQuery": "查询",
+      "tl.setAsManifest": "设为安装清单","tl.querying": "正在查询…","tl.queryFailed": "查询失败","tl.queryFailedMsg": "查询失败：{msg}","tl.guideOnly": "只给指导，不自动安装 / 卸载","store.marksCleared": "已清空标记。","swap.back": "返回","store.fetchingPlan": "正在获取安装计划…","store.planFailed": "没能拿到安装计划","store.planEmpty": "计划里没有可执行的条目","store.planTotal": "共 {n} 项","store.connecting": "正在连接安装进程…","store.progressN": "{d} / {t} 项","store.finished": "已完成","store.notFinished": "没有完成","store.nothingToSwap": "这一轮没有选择要换的。","store.installBusy": "安装进行中，请先不要关掉这个页面。","tl.aiPh": "这份精选清单里没有的软件？用 AI 查它是什么、有没有免费平替（需先配置 LLM）","tl.aiAria": "要查的软件名","tl.aiQuery": "查询",
 
       "audit.export": "导出精选清单",
       "audit.lockLocal": "本地扫描 · 数据不外传",
@@ -401,7 +401,7 @@
       "tl.auditBtn": "Audit against this list",
       "tl.decideBtn": "Decide equivalents one by one",
       "tl.readFailed": "Could not read",
-      "tl.setAsManifest": "Use as install manifest","tl.querying": "Querying…","tl.queryFailed": "Query failed","tl.queryFailedMsg": "Query failed: {msg}","tl.guideOnly": "Guidance only — nothing is installed or removed automatically","store.marksCleared": "Marks cleared.","swap.back": "Back","tl.aiPh": "Not in this list? Ask AI what it is…","tl.aiAria": "Software name to look up","tl.aiQuery": "Look up",
+      "tl.setAsManifest": "Use as install manifest","tl.querying": "Querying…","tl.queryFailed": "Query failed","tl.queryFailedMsg": "Query failed: {msg}","tl.guideOnly": "Guidance only — nothing is installed or removed automatically","store.marksCleared": "Marks cleared.","swap.back": "Back","store.fetchingPlan": "Fetching the install plan…","store.planFailed": "Could not get the install plan","store.planEmpty": "The plan has nothing to run","store.planTotal": "{n} items","store.connecting": "Connecting to the installer…","store.progressN": "{d} / {t} items","store.finished": "Done","store.notFinished": "Did not finish","store.nothingToSwap": "Nothing was selected to swap this round.","store.installBusy": "Installing — please keep this page open.","tl.aiPh": "Not in this list? Ask AI what it is…","tl.aiAria": "Software name to look up","tl.aiQuery": "Look up",
 
       "audit.export": "Export curated list",
       "audit.lockLocal": "Local scan · nothing leaves this machine",

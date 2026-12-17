@@ -68,3 +68,29 @@ node test/browser/click-check.mjs
 
 这条闸门的由来：第 75 轮误跑 `sis uninstall --yes`，删掉了用户 6 个软件。
 
+## 故障态：`error-state.mjs`
+
+```powershell
+node test/browser/error-state.mjs
+```
+
+在页面脚本执行前把所有 `/api/*` 换成 500，再逐页加载，检查界面上有没有
+**可读的说明**。退出码 0 表示每个页面都说得清楚。
+
+这条检查抓到过三种「说错话」，正常路径下永远看不到：
+
+| 现象 | 根因 |
+|---|---|
+| toollists 说「现在还没有可用的精选清单」，还建议去导入 YAML | `fetch` 之后没查 `r.ok`，500 的 JSON 能解析成功，被当成正常数据走进空状态 |
+| audit 显示成「首次启动」，像从来没扫过 | 同上 |
+| swap 永远停在「正在读取…」 | `load()` 已经把错误写好了，`apply()` 在 DOMContentLoaded 又用 `data-i18n` 覆盖回去 |
+
+第三种的通用教训：**JS 会全权写入的元素不能带 `data-i18n`**。`apply()` 只跑一次，
+但跑的时刻和异步结果谁先到不确定——数据先到，`apply()` 就把错误提示盖掉。
+修法是让负责写入的 JS 先 `removeAttribute("data-i18n")`，这样首帧文案仍然由
+`apply()` 翻译，之后不会再被覆盖。
+
+配套：`internal/gui/app.js` 里的 `jsonOK()` 是标准写法（读服务端的 `error`，
+没有就报「服务返回 HTTP <status>」）。新页面直接用，别裸调 `r.json()`。
+
+

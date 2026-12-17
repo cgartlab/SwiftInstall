@@ -821,7 +821,7 @@ async function loadJSON(url, init) {
         '<div class="hint">可以先换左边其它清单，或者用上面的搜索框直接找软件。</div></div>';
       return;
     }
-    if (c.audience) $("#discoverSub").textContent = tf("store.discoverSubDyn", { aud: c.audience });
+    if (c.audience) { const ds = $("#discoverSub"); if (ds) ds.removeAttribute("data-i18n"); ds.textContent = tf("store.discoverSubDyn", { aud: c.audience }); }
 
     // 按分类分组，保持首次出现的顺序——和「精选清单」页的读法一致。
     const cats = [];
@@ -901,7 +901,7 @@ async function loadJSON(url, init) {
     const cf = $("#cf");
     S.pending = { item, plan: null };
     $("#cfTitle").textContent = "确认安装";
-    $("#cfSub").textContent = "正在获取安装计划…";
+    $("#cfSub").textContent = t("store.fetchingPlan");
     $("#cfBody").innerHTML = '<div class="st-state left"><span class="st-spin"></span> 正在获取安装计划…</div>';
     $("#cfInfo").textContent = "";
     const ok = $("#cfOk");
@@ -919,7 +919,7 @@ async function loadJSON(url, init) {
       renderPlan(plan, item);
     } catch (e) {
       if (cf.hidden) return;
-      $("#cfSub").textContent = "没能拿到安装计划";
+      $("#cfSub").textContent = t("store.planFailed");
       $("#cfBody").innerHTML =
         '<div class="st-state left err">没能拿到安装计划。' +
         '<div class="why">' + esc(tf("store.whatHappened", { msg: errText(e) })) + '</div>' +
@@ -936,7 +936,7 @@ async function loadJSON(url, init) {
     const skipped = Number(plan.skipped) || 0;
 
     if (!total) {
-      $("#cfSub").textContent = "计划里没有可执行的条目";
+      $("#cfSub").textContent = t("store.planEmpty");
       $("#cfBody").innerHTML =
         '<div class="st-state left">这款软件没有出现在安装计划里，所以不会安装任何东西。' +
         '<div class="hint">换一个来源（winget / npm / GitHub）再试，或者到主界面搜索它。</div></div>';
@@ -946,7 +946,7 @@ async function loadJSON(url, init) {
       return;
     }
 
-    $("#cfSub").textContent = "共 " + total + " 项" +
+    $("#cfSub").textContent = tf("store.planTotal", { n: total }) +
       " · 将安装 " + toDo + " 项" +
       (skipped ? " · 跳过 " + skipped + " 项（已经装过）" : "");
 
@@ -1015,10 +1015,10 @@ async function loadJSON(url, init) {
     S.runStatus = {};
     const pg = $("#pg");
     $("#pgTitle").textContent = "安装进度";
-    $("#pgSub").textContent = "正在连接安装进程…";
+    $("#pgSub").textContent = t("store.connecting");
     $("#pgBar").style.transform = "scaleX(0)";
     $("#pgSum").innerHTML = "";
-    $("#pgInfo").textContent = "安装进行中，请先不要关掉这个页面。";
+    $("#pgInfo").textContent = t("store.installBusy");
     $("#pgDone").hidden = true;
     $("#pgX").hidden = true;
     pgRenderItems(
@@ -1038,7 +1038,7 @@ async function loadJSON(url, init) {
 
     const onStart = (p) => {
       total = Number(p.total) || total;
-      $("#pgSub").textContent = "0 / " + total + " 项";
+      $("#pgSub").textContent = tf("store.progressN", { d: 0, t: total });
     };
     const onProgress = (p) => {
       done += 1;
@@ -1051,7 +1051,7 @@ async function loadJSON(url, init) {
       else if (p.status === "needs_reboot") text = "已安装，需重启";
       else text = p.status || "完成";
       pgSetItemState(id, p.status, text);
-      $("#pgSub").textContent = Math.min(done, total) + " / " + total + " 项";
+      $("#pgSub").textContent = tf("store.progressN", { d: Math.min(done, total), t: total });
       const pct = total ? Math.round((Math.min(done, total) / total) * 100) : 0;
       // 只改 transform：scaleX 走合成层，不触发重排。
       $("#pgBar").style.transform = "scaleX(" + (pct / 100) + ")";
@@ -1165,7 +1165,7 @@ async function loadJSON(url, init) {
     }
     $("#pgSum").innerHTML = sum;
     $("#pgBar").style.transform = "scaleX(1)";
-    $("#pgSub").textContent = "已完成";
+    $("#pgSub").textContent = t("store.finished");
     $("#pgInfo").textContent = failed
       ? "失败的条目可以再点一次「安装」重试。"
       : "结果已经写进系统，这一行的「已安装」状态已刷新。";
@@ -1186,7 +1186,7 @@ async function loadJSON(url, init) {
     $("#pgX").hidden = false;
     $("#pgDone").hidden = false;
     $("#pgDone").textContent = "关闭";
-    $("#pgSub").textContent = "没有完成";
+    $("#pgSub").textContent = t("store.notFinished");
     $("#pgSum").innerHTML = '<span class="bad">' + esc(msg) + "</span>";
     // 失败也要说「下一步做什么」：以前这里把提示清空，用户只剩一个「关闭」。
     $("#pgInfo").textContent = hint || "";
