@@ -407,7 +407,7 @@ func (s *server) cachedInstalled(ctx context.Context, src string) map[string]boo
 	return installed
 }
 
-// invalidateStatusCache 在安装/卸载完成后清掉已安装状态缓存，
+// invalidateStatusCache 在安装/卸载/升级完成后清掉已安装状态缓存，
 // 让下一次 /api/status 反映真实变化。best-effort：清缓存本身不会失败。
 func (s *server) invalidateStatusCache() {
 	s.statusMu.Lock()
@@ -1398,6 +1398,11 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 			"duration_ms": time.Since(t0).Milliseconds(),
 		})
 	}
+	// 升级同样改变了本机已安装状态（版本变了），与安装/卸载一样要清缓存。
+	// 之前漏了这一步：升完级，/api/status 在 60 秒 TTL 内仍回旧数据，
+	// 列表里刚升好的包还挂着「有更新」。
+	s.invalidateStatusCache()
+
 	sse(w, flusher, "done", map[string]any{
 		"total":       len(ids),
 		"succeeded":   succeeded,

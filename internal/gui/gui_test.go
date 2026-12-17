@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -147,5 +148,33 @@ func TestRunUpgradeSurvivesRequestCancellation(t *testing.T) {
 		}
 	default:
 		t.Fatal("请求上下文已取消时 Upgrade 没有被调用——关掉页面会打断升级")
+	}
+}
+
+// 升级改变了本机已安装状态（版本变了），必须像安装/卸载一样清掉状态缓存。
+// 之前漏了这一步：升完级，/api/status 在 60 秒 TTL 内仍回旧数据，
+// 列表里刚升好的包还挂着「有更新」。
+func TestRunUpgradeInvalidatesStatusCache(t *testing.T) {
+	up := &upgradingFake{calls: make(chan string, 4)}
+	s := &server{opts: Options{
+		Manifest: &manifest.Manifest{Packages: []manifest.Package{{ID: "git"}}},
+		Source:   "test.yaml",
+		Backend:  up,
+	}}
+	// 先塞一份缓存，模拟「刚刚查过状态」。
+	s.statusMu.Lock()
+	s.statusCache = map[string]bool{"git": true}
+	s.statusCacheAt = time.Now()
+	s.statusSource = "test.yaml"
+	s.statusMu.Unlock()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/run", nil)
+	s.runUpgrade(httptest.NewRecorder(), req, []string{"git"})
+
+	s.statusMu.Lock()
+	cached := s.statusCache
+	s.statusMu.Unlock()
+	if cached != nil {
+		t.Error("升级之后状态缓存没清掉：/api/status 会在 60 秒内继续回旧数据")
 	}
 }
