@@ -31,7 +31,10 @@ func TestLicenseFallbackIsEscaped(t *testing.T) {
 // 命令面板的「逐条决策 · <清单标题>」来自导入清单，拼进 innerHTML 前必须转义。
 func TestCommandPaletteEscapesImportedTitles(t *testing.T) {
 	src := readAssetForTest(t, "cmdk.js")
-	if !strings.Contains(src, "esc(c.t)") {
+	// 命令文案改成走 i18n 后，渲染处变成 `esc(c.tk ? t(c.tk) : c.t)`：静态命令取
+	// i18n 文案，动态那条（「逐条决策 · <清单标题>」）仍然把标题放在 c.t 里，
+	// 一样要过 esc。断言整条表达式，而不是旧的 `esc(c.t)`。
+	if !strings.Contains(src, "esc(c.tk ? t(c.tk) : c.t)") {
 		t.Error("cmdk.js 的命令面板没有转义标题")
 	}
 	// 主界面以前内联过一份副本（行为与 cmdk.js 不一致），现在只有一份：

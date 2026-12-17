@@ -90,7 +90,10 @@ func TestKeyFetchesHaveTimeout(t *testing.T) {
 func TestInteractiveElementsHaveAccessibleNames(t *testing.T) {
 	cases := []struct{ file, want, why string }{
 		{"app.js", `cb.setAttribute("aria-label"`, "清单里的复选框"},
-		{"cmdk.js", `aria-label="搜索命令"`, "命令面板输入框"},
+		// 命令面板的文字改成走 i18n 了，所以「可访问名称」现在分在两个文件里：
+		// cmdk.js 负责把这个属性挂上去，i18n.js 提供文案。两边都要在。
+		{"cmdk.js", `t("cmdk.inputAria")`, "命令面板输入框"},
+		{"i18n.js", `"cmdk.inputAria": "搜索命令"`, "命令面板输入框的文案"},
 		{"nav.js", `brand.setAttribute("aria-label"`, "导航栏的品牌链接"},
 		{"index.html", `aria-label="预设名称"`, "预设名称输入框"},
 	}
