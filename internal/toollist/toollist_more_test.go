@@ -46,8 +46,7 @@ func TestBuiltinIntegrity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowedCat := map[string]bool{"效率": true, "系统": true, "文件": true, "设计": true,
-		"开发": true, "写作": true, "媒体": true, "网络": true, "安全": true}
+	allowedCat := builtinCategories()
 	allowedLic := map[string]bool{"free": true, "oss": true, "freemium": true}
 
 	for _, it := range c.Items {
@@ -172,7 +171,7 @@ func TestAllBuiltinsIntegrity(t *testing.T) {
 	if len(names) < 2 {
 		t.Fatalf("expected >=2 builtin toollists, got %v", names)
 	}
-	allowedCat := map[string]bool{"效率": true, "系统": true, "文件": true, "设计": true, "开发": true, "写作": true, "媒体": true, "网络": true, "安全": true}
+	allowedCat := builtinCategories()
 	allowedLic := map[string]bool{"free": true, "oss": true, "freemium": true}
 	for _, n := range names {
 		c, err := LoadBuiltinNamed(n)
@@ -250,4 +249,24 @@ func TestFreshnessCounts(t *testing.T) {
 	if s2 != total || f2 != 0 || a2 != 0 {
 		t.Errorf("expected all stale: fresh=%d aging=%d stale=%d", f2, a2, s2)
 	}
+}
+
+// builtinCategories 是内置清单允许的分类词表。
+//
+// 合并 p1-content 的 13 份清单后词表从 9 个扩到 36 个——p1 的内容分得更细
+// （「文档」与「办公」、「音频」与「转码」、「矢量」与「图像」都是分开的）。
+// 保留这张表是为了挡住手写错字和不受控的新分类，不是为了限制内容。
+func builtinCategories() map[string]bool {
+	words := []string{
+		"效率", "系统", "文件", "设计", "开发", "写作", "媒体", "网络", "安全",
+		"办公", "备份", "播放", "采集", "窗口", "封装", "隔离", "加密", "剪辑",
+		"命令行", "排版", "日程", "三维", "审计", "矢量", "素材管理", "通讯",
+		"同步", "图像", "文本", "文档", "压缩", "音频", "知识", "转码", "字幕",
+		"自动化",
+	}
+	m := make(map[string]bool, len(words))
+	for _, w := range words {
+		m[w] = true
+	}
+	return m
 }

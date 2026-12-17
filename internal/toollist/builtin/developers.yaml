@@ -13,6 +13,7 @@ items:
   # 开发
   - name: Visual Studio Code
     brew: visual-studio-code
+    homepage: https://code.visualstudio.com/
     role: 代码编辑器
     category: 开发
     license: free
@@ -20,9 +21,12 @@ items:
     why: 免费、插件生态完备，绝大部分开发场景够用。
     verified_at: "2026-11-05"
     sources: [https://code.visualstudio.com]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Neovim
     brew: neovim
+    homepage: https://neovim.io/
     role: 终端编辑器
     category: 开发
     license: oss
@@ -30,9 +34,12 @@ items:
     why: 开源、可深度定制，终端里即可完成编辑。
     verified_at: "2026-11-05"
     sources: [https://neovim.io]
+    maintenance: active
+    privacy: local-only
 
   - name: iTerm2
     brew: iterm2
+    homepage: https://iterm2.com/
     role: 终端
     category: 开发
     license: free
@@ -40,9 +47,12 @@ items:
     why: 免费、分屏/搜索/触发器齐全，替代系统终端。
     verified_at: "2026-11-05"
     sources: [https://iterm2.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Warp
     brew: warp
+    homepage: https://www.warp.dev/terminal
     role: 终端（AI）
     category: 开发
     license: freemium
@@ -50,9 +60,12 @@ items:
     why: 基础终端功能免费且够用，AI 功能为付费增值项、可不用。
     verified_at: "2026-11-05"
     sources: [https://www.warp.dev/pricing]
+    maintenance: active
+    privacy: cloud-required
 
   - name: Git
     brew: git
+    homepage: https://git-scm.com
     role: 版本控制
     category: 开发
     license: oss
@@ -60,9 +73,12 @@ items:
     why: 开源、事实标准的版本控制工具。
     verified_at: "2026-11-05"
     sources: [https://git-scm.com]
+    maintenance: active
+    privacy: local-only
 
   - name: GitHub CLI
     brew: gh
+    homepage: https://cli.github.com/
     role: 版本控制 / 协作
     category: 开发
     license: oss
@@ -70,9 +86,12 @@ items:
     why: 开源，在终端里管理 PR / issue / release。
     verified_at: "2026-11-05"
     sources: [https://cli.github.com]
+    maintenance: active
+    privacy: cloud-required
 
   - name: Docker Desktop
     brew: docker
+    homepage: https://www.docker.com/
     role: 容器
     category: 开发
     license: freemium
@@ -80,9 +99,12 @@ items:
     why: 个人 / 小团队免费额度足够日常构建与运行容器。
     verified_at: "2026-11-05"
     sources: [https://www.docker.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Bruno
     brew: bruno
+    homepage: https://www.usebruno.com/
     role: API 调试
     category: 开发
     license: oss
@@ -91,9 +113,12 @@ items:
     why: 开源、离线优先的 API 客户端，集合以文件形式存于仓库，协作友好。
     verified_at: "2026-11-05"
     sources: [https://www.usebruno.com]
+    maintenance: active
+    privacy: local-only
 
   - name: HTTPie
     brew: httpie
+    homepage: https://httpie.io/
     role: API 调试（CLI）
     category: 开发
     license: oss
@@ -101,9 +126,12 @@ items:
     why: 开源，人类友好的 HTTP 命令行客户端。
     verified_at: "2026-11-05"
     sources: [https://httpie.io]
+    maintenance: active
+    privacy: local-only
 
   - name: DBeaver Community
     brew: dbeaver-community
+    homepage: https://dbeaver.io/
     role: 数据库
     category: 开发
     license: oss
@@ -112,20 +140,14 @@ items:
     why: 开源、跨库的数据库客户端，社区版覆盖日常查询与管理。
     verified_at: "2026-11-05"
     sources: [https://dbeaver.io]
+    maintenance: active
+    privacy: local-only
 
   # 系统
-  - name: Homebrew
-    brew: homebrew
-    role: 包管理
-    category: 系统
-    license: oss
-    free_tier_enough: true
-    why: macOS 上事实标准的包管理器。
-    verified_at: "2026-11-05"
-    sources: [https://brew.sh]
 
   - name: Stats
     brew: stats
+    homepage: https://github.com/exelban/stats
     role: 系统监控
     category: 系统
     license: oss
@@ -133,10 +155,13 @@ items:
     why: 开源，菜单栏显示 CPU / 内存 / 网络 / 电池。
     verified_at: "2026-11-05"
     sources: [https://github.com/exelban/stats]
+    maintenance: active
+    privacy: local-only
 
   # 效率
   - name: Mos
     brew: mos
+    homepage: https://mos.caldis.me/
     role: 鼠标增强
     category: 效率
     license: oss
@@ -144,9 +169,12 @@ items:
     why: 开源，平滑鼠标滚动。
     verified_at: "2026-11-05"
     sources: [https://mos.caldis.me]
+    maintenance: active
+    privacy: local-only
 
   - name: Rectangle
     brew: rectangle
+    homepage: https://rectangleapp.com/
     role: 窗口管理
     category: 效率
     license: oss
@@ -154,19 +182,25 @@ items:
     why: 开源免费的窗口管理。
     verified_at: "2026-11-05"
     sources: [https://rectangleapp.com]
+    maintenance: active
+    privacy: local-only
 
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 免费版覆盖启动器、剪贴板、窗口管理与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: Maccy
     brew: maccy
+    homepage: https://maccy.app/
     role: 剪贴板管理
     category: 效率
     license: oss
@@ -174,10 +208,13 @@ items:
     why: 轻量开源剪贴板历史。
     verified_at: "2026-11-05"
     sources: [https://maccy.app]
+    maintenance: active
+    privacy: local-only
 
   # 网络
   - name: mkcert
     brew: mkcert
+    homepage: https://github.com/FiloSottile/mkcert
     role: 本地 HTTPS 证书
     category: 网络
     license: oss
@@ -185,9 +222,12 @@ items:
     why: 开源，一条命令生成本地受信任的 TLS 证书。
     verified_at: "2026-11-05"
     sources: [https://github.com/FiloSottile/mkcert]
+    maintenance: dormant
+    privacy: local-only
 
   - name: RustDesk
     brew: rustdesk
+    homepage: https://rustdesk.com/
     role: 远程桌面
     category: 网络
     license: oss
@@ -195,6 +235,143 @@ items:
     why: 开源、可自托管的远程桌面。
     verified_at: "2026-11-05"
     sources: [https://rustdesk.com]
+    maintenance: active
+    privacy: self-hostable
+
+  # 开发
+  - name: Zed
+    brew: zed
+    homepage: https://zed.dev/
+    role: 代码编辑器
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    alternative_to: Sublime Text
+    why: 开源编辑器，启动快，协作与 AI 面板内置。
+    verified_at: "2026-11-21"
+    sources: [https://zed.dev]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: lazygit
+    brew: lazygit
+    homepage: https://github.com/jesseduffield/lazygit/
+    role: Git 终端界面
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 终端里管分支、暂存与变基，比敲命令快。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/jesseduffield/lazygit]
+    maintenance: active
+    privacy: local-only
+
+  - name: ripgrep
+    brew: ripgrep
+    homepage: https://github.com/BurntSushi/ripgrep
+    role: 代码搜索 / 正则
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 按 .gitignore 跳过的极速搜索，正则语法完整。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/BurntSushi/ripgrep]
+    maintenance: active
+    privacy: local-only
+
+  - name: jq
+    brew: jq
+    homepage: https://jqlang.github.io/jq/
+    role: JSON 处理
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 命令行筛 JSON，日志与接口返回能就地整理。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/jqlang/jq]
+    maintenance: active
+    privacy: local-only
+
+  - name: hyperfine
+    brew: hyperfine
+    homepage: https://github.com/sharkdp/hyperfine
+    role: 基准测试
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    why: 命令行跑基准，自动预热并统计耗时波动。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/sharkdp/hyperfine]
+    maintenance: active
+    privacy: local-only
+
+  - name: Insomnia
+    brew: insomnia
+    homepage: https://insomnia.rest/
+    role: API 调试
+    category: 开发
+    license: freemium
+    free_tier_enough: true
+    why: 免费版覆盖 REST/GraphQL 调试与环境变量。
+    verified_at: "2026-11-21"
+    sources: [https://insomnia.rest]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: Sequel Ace
+    brew: sequel-ace
+    homepage: https://github.com/Sequel-Ace/Sequel-Ace
+    role: MySQL 客户端
+    category: 开发
+    license: oss
+    free_tier_enough: true
+    alternative_to: TablePlus
+    why: 开源 MySQL/MariaDB 客户端，查询与结构管理够用。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/Sequel-Ace/Sequel-Ace]
+    maintenance: active
+    privacy: local-only
+
+  # 运行 / 观测
+  - name: OrbStack
+    brew: orbstack
+    homepage: https://orbstack.dev/
+    role: 容器 / Linux 虚拟机
+    category: 系统
+    license: freemium
+    free_tier_enough: true
+    alternative_to: Docker Desktop
+    why: 个人免费，容器与 Linux 虚拟机比 Docker 省资源。
+    verified_at: "2026-11-21"
+    sources: [https://orbstack.dev]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  - name: k9s
+    brew: k9s
+    homepage: https://k9scli.io/
+    role: Kubernetes 终端界面
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 终端里看 pod、日志与事件，比逐个 kubectl 快。
+    verified_at: "2026-11-21"
+    sources: [https://k9scli.io]
+    maintenance: active
+    privacy: local-only
+
+  - name: lnav
+    brew: lnav
+    homepage: https://lnav.org/
+    role: 日志查看
+    category: 系统
+    license: oss
+    free_tier_enough: true
+    why: 自动识别日志格式并按级别高亮，还能查 SQL。
+    verified_at: "2026-11-21"
+    sources: [https://lnav.org]
+    maintenance: active
+    privacy: local-only
 
 equivalences:
   - from: ["Postman", "postman"]
@@ -202,24 +379,25 @@ equivalences:
     to:
       name: Bruno
       brew: bruno
+      homepage: https://www.usebruno.com/
       license: oss
     free_tier_enough: true
     why: "Bruno 开源、离线优先，集合以文件保存在仓库里；Postman 的云端与协作限制在免费版上可被绕过。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.usebruno.com]
     playbook:
       summary: "从 Postman 迁移到 Bruno（开源 API 客户端）"
-      data_fidelity: "可导入 Postman Collection v2.1 与 Environment；测试脚本与部分变量需手动调整。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Postman 的 Collection v2.1 JSON 与 Environment 文件可以在 Bruno 里 Collection → Import 直接导入，请求、文件夹结构、URL、headers、params 与普通环境变量能过去。过不去的是 Postman 的运行逻辑：pre-request / test 脚本基于 pm.* API，Bruno 用自家的 bru 脚本，导入后要逐个跑一遍，复杂断言与变量赋值需改写；OAuth2 授权、证书、cookie 与动态变量也要重配。Postman 云端的工作区、Mock Server、Monitor 与团队共享数据留在原账号。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 Postman 导出"
-          detail: "导出 Collection 为 v2.1 JSON，并单独导出 Environment。"
-          source_url: https://learning.postman.com/docs/getting-started/importing-and-exporting/exporting-data/
+        - title: "在 Postman 导出集合与环境"
+          detail: "集合 → ⋯ → Export，格式选 Collection v2.1；Environments → ⋯ → Export 单独导出环境 JSON。"
+          source_url: https://learning.postman.com/docs/
         - title: "在 Bruno 导入"
-          detail: "Collection → Import，选择 Postman Collection / Environment 文件。"
+          detail: "Collections → Import Collection，选 Postman Collection 与环境文件；导入后确认文件夹层级与 baseUrl。"
           source_url: https://docs.usebruno.com
-        - title: "核对请求与变量"
-          detail: "确认鉴权、环境变量与前置脚本可用。"
+        - title: "核对请求与脚本"
+          detail: "逐个请求 Send，检查鉴权、变量与断言；把 pm.* 脚本按 Bruno 的 bru 语法改写后重跑。"
           source_url: https://docs.usebruno.com
 
   - from: ["TablePlus", "tableplus"]
@@ -227,22 +405,23 @@ equivalences:
     to:
       name: DBeaver Community
       brew: dbeaver-community
+      homepage: https://dbeaver.io/
       license: oss
     free_tier_enough: true
     why: "DBeaver 社区版开源、跨库，覆盖日常查询与管理，免费即可用。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://dbeaver.io]
     playbook:
       summary: "从 TablePlus 迁移到 DBeaver Community（开源数据库工具）"
-      data_fidelity: "数据库连接与数据在服务器端，不受影响；本地连接配置与常用查询需重建。"
-      verified_at: "2026-11-05"
+      data_fidelity: "数据库与表数据都在服务器上，换客户端不影响数据本身；会丢的是本机这一侧的配置：TablePlus 的连接（主机、端口、库名、账号、SSL 模式）存在本地偏好里，DBeaver 没有对应导入入口，只能按记录重建；保存的查询、标签页与自定义快捷键也不会迁移。能过去的是 SQL 文本与导出文件——TablePlus 里可把结果导出 CSV/JSON，再在 DBeaver 导入或直接执行原 SQL。DBeaver 走 JDBC，驱动与 SSL 参数要重新填一遍。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "记录连接信息"
-          detail: "记下主机、端口、库名与账号（TablePlus 连接设置里可见）。"
-          source_url: https://tableplus.com/blog/
+        - title: "记录连接参数与常用查询"
+          detail: "在 TablePlus 连接窗口抄下 Host、Port、Database、User 与 SSL 模式，常用查询另存为 .sql 文件。"
+          source_url: https://tableplus.com
         - title: "在 DBeaver 新建连接"
-          detail: "Database → New Connection，按数据库类型填入同样参数。"
+          detail: "Database → New Database Connection，选数据库类型并填入同样参数；首次连接按提示下载 JDBC 驱动。"
           source_url: https://dbeaver.com/docs/
-        - title: "迁移常用 SQL"
-          detail: "把常用查询存为 DBeaver 的 SQL 脚本。"
+        - title: "迁移查询与结果文件"
+          detail: "在 SQL 编辑器打开 .sql 执行，结果用 Export Results 导 CSV/JSON 留档，再逐条核对行数。"
           source_url: https://dbeaver.com/docs/

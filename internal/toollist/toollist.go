@@ -17,9 +17,12 @@ var builtinFS embed.FS
 
 // Item is one curated software entry in a toollist.
 type Item struct {
-	Name           string   `yaml:"name" json:"name"`
-	Brew           string   `yaml:"brew" json:"brew"`               // homebrew cask/formula token on macOS
-	Winget         string   `yaml:"winget" json:"winget,omitempty"` // winget package id on Windows
+	Name   string `yaml:"name" json:"name"`
+	Brew   string `yaml:"brew" json:"brew"`               // homebrew cask/formula token on macOS
+	Winget string `yaml:"winget" json:"winget,omitempty"` // winget package id on Windows
+	// Kind 声明 brew token 的类型：""（自动：cask→formula 回退）| formula | cask。
+	// 显式声明后，tokens 只按该类型核验——避免同名 formula 把错误的 token 放行。
+	Kind           string   `yaml:"kind" json:"kind,omitempty"`
 	Role           string   `yaml:"role" json:"role"`
 	Category       string   `yaml:"category" json:"category"`
 	License        string   `yaml:"license" json:"license"` // free | oss | freemium | paid
@@ -29,6 +32,12 @@ type Item struct {
 	VersionNote    string   `yaml:"version_note" json:"version_note"`
 	VerifiedAt     string   `yaml:"verified_at" json:"verified_at"`
 	Sources        []string `yaml:"sources" json:"sources,omitempty"`
+	// Maintenance 维护状态：""（未填）| active | slow | dormant。
+	Maintenance string `yaml:"maintenance" json:"maintenance,omitempty"`
+	// Privacy 数据去向：""（未填）| local-only | telemetry-opt-in | cloud-required。
+	Privacy string `yaml:"privacy" json:"privacy,omitempty"`
+	// Homepage 官方站点（或项目仓库）。用户点进去必须是真的官方来源。
+	Homepage string `yaml:"homepage" json:"homepage"`
 }
 
 // InstallID returns the package-manager id used when saving a toollist as an

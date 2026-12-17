@@ -11,19 +11,23 @@ standard:
 
 items:
   # 媒体
-  - name: DaVinci Resolve
-    brew: davinci-resolve
-    role: 视频剪辑 / 调色
+  - name: Kdenlive
+    brew: kdenlive
+    homepage: https://kdenlive.org/
+    role: 视频剪辑 / 多轨
     category: 媒体
-    license: freemium
+    license: oss
     free_tier_enough: true
     alternative_to: Adobe Premiere Pro
-    why: 免费版已覆盖剪辑、调色、特效与导出，个人与中小项目足够用。
-    verified_at: "2026-11-05"
-    sources: [https://www.blackmagicdesign.com/products/davinciresolve]
+    why: 开源多轨剪辑，代理、字幕与基础调色够日常项目用。
+    verified_at: "2026-11-21"
+    sources: [https://kdenlive.org]
+    maintenance: active
+    privacy: local-only
 
   - name: OBS Studio
-    brew: obs-studio
+    brew: obs
+    homepage: https://obsproject.com/
     role: 录制 / 直播
     category: 媒体
     license: oss
@@ -31,9 +35,13 @@ items:
     why: 开源的专业录屏与直播工具，免费且功能完整。
     verified_at: "2026-11-05"
     sources: [https://obsproject.com]
+    maintenance: active
+    privacy: local-only
 
   - name: HandBrake
-    brew: handbrake
+    brew: handbrake-app
+    kind: cask
+    homepage: https://handbrake.fr/
     role: 视频转码
     category: 媒体
     license: oss
@@ -41,9 +49,12 @@ items:
     why: 开源视频转码，支持批量与常见格式压缩。
     verified_at: "2026-11-05"
     sources: [https://handbrake.fr]
+    maintenance: active
+    privacy: local-only
 
   - name: Shotcut
     brew: shotcut
+    homepage: https://www.shotcut.org/
     role: 视频剪辑（轻量）
     category: 媒体
     license: oss
@@ -51,9 +62,12 @@ items:
     why: 开源跨平台剪辑器，适合快速剪辑与素材整理。
     verified_at: "2026-11-05"
     sources: [https://shotcut.org]
+    maintenance: active
+    privacy: local-only
 
   - name: Audacity
     brew: audacity
+    homepage: https://www.audacityteam.org/
     role: 音频录制 / 编辑
     category: 媒体
     license: oss
@@ -61,9 +75,12 @@ items:
     why: 开源音频工具，播客与配音剪辑够用。
     verified_at: "2026-11-05"
     sources: [https://www.audacityteam.org]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: IINA
     brew: iina
+    homepage: https://iina.io/
     role: 视频播放
     category: 媒体
     license: oss
@@ -71,10 +88,13 @@ items:
     why: 开源、基于 mpv，几乎支持所有音视频格式。
     verified_at: "2026-11-05"
     sources: [https://iina.io]
+    maintenance: active
+    privacy: local-only
 
   # 设计
   - name: Blender
     brew: blender
+    homepage: https://www.blender.org/
     role: 3D 创作
     category: 设计
     license: oss
@@ -82,9 +102,12 @@ items:
     why: 开源 3D 套件，建模/渲染/动画/合成一体，完全免费。
     verified_at: "2026-11-05"
     sources: [https://www.blender.org]
+    maintenance: active
+    privacy: telemetry-opt-in
 
   - name: GIMP
     brew: gimp
+    homepage: https://www.gimp.org/
     role: 位图编辑
     category: 设计
     license: oss
@@ -93,9 +116,12 @@ items:
     why: 开源位图编辑，覆盖修图与合成的大部分日常需求。
     verified_at: "2026-11-05"
     sources: [https://www.gimp.org]
+    maintenance: active
+    privacy: local-only
 
   - name: Inkscape
     brew: inkscape
+    homepage: https://inkscape.org/
     role: 矢量编辑
     category: 设计
     license: oss
@@ -104,9 +130,12 @@ items:
     why: 开源矢量编辑，适合图标、插画与 SVG 工作流。
     verified_at: "2026-11-05"
     sources: [https://inkscape.org]
+    maintenance: active
+    privacy: local-only
 
   - name: Krita
     brew: krita
+    homepage: https://krita.org/
     role: 数字绘画
     category: 设计
     license: oss
@@ -114,20 +143,13 @@ items:
     why: 开源数字绘画，笔刷与图层完善，免费。
     verified_at: "2026-11-05"
     sources: [https://krita.org]
+    maintenance: active
+    privacy: local-only
 
-  - name: darktable
-    brew: darktable
-    role: RAW 处理 / 摄影
-    category: 设计
-    license: oss
-    free_tier_enough: true
-    alternative_to: Adobe Lightroom
-    why: 开源的 RAW 工作流与照片管理，替代 Lightroom 的常用能力。
-    verified_at: "2026-11-05"
-    sources: [https://www.darktable.org]
 
   - name: Figma
     brew: figma
+    homepage: https://www.figma.com/
     role: 界面 / 协作
     category: 设计
     license: freemium
@@ -135,10 +157,13 @@ items:
     why: 免费版即可完成个人与小型协作设计。
     verified_at: "2026-11-05"
     sources: [https://www.figma.com/pricing/]
+    maintenance: active
+    privacy: cloud-required
 
   # 写作
   - name: Obsidian
     brew: obsidian
+    homepage: https://obsidian.md/
     role: 脚本 / 笔记
     category: 写作
     license: free
@@ -146,10 +171,13 @@ items:
     why: 本地优先、免费个人使用，适合写脚本与选题笔记。
     verified_at: "2026-11-05"
     sources: [https://obsidian.md/pricing]
+    maintenance: active
+    privacy: local-only
 
   # 文件
   - name: LocalSend
     brew: localsend
+    homepage: https://localsend.org/
     role: 素材传输
     category: 文件
     license: oss
@@ -157,9 +185,12 @@ items:
     why: 开源、端到端加密的跨平台局域网传输，传素材很方便。
     verified_at: "2026-11-05"
     sources: [https://localsend.org]
+    maintenance: active
+    privacy: local-only
 
   - name: Keka
     brew: keka
+    homepage: https://www.keka.io/
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -167,67 +198,209 @@ items:
     why: 开源、支持常见压缩格式，够用。
     verified_at: "2026-11-05"
     sources: [https://www.keka.io]
+    maintenance: active
+    privacy: local-only
 
   # 效率
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 免费版覆盖启动器、剪贴板、窗口管理与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  # 字幕 / 转码
+  - name: LosslessCut
+    brew: losslesscut
+    homepage: https://losslesscut.app/
+    role: 无损剪切 / 分段
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 关键帧级无损剪切，几秒切完素材，不重新编码。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/mifi/lossless-cut]
+    maintenance: active
+    privacy: local-only
+
+  - name: FFmpeg
+    brew: ffmpeg
+    homepage: https://ffmpeg.org/
+    role: 转码 / 批处理
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 一条命令批量转码、抽帧、烧字幕，适合脚本化。
+    verified_at: "2026-11-21"
+    sources: [https://ffmpeg.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Gifski
+    brew: gifski
+    homepage: https://gif.ski/
+    role: GIF 编码
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 视频转高质量 GIF，体积比在线转换小很多。
+    verified_at: "2026-11-21"
+    sources: [https://gif.ski]
+    maintenance: active
+    privacy: local-only
+
+  - name: MacWhisper
+    brew: macwhisper
+    homepage: https://goodsnooze.gumroad.com/l/macwhisper
+    role: 字幕转写
+    category: 媒体
+    license: freemium
+    free_tier_enough: true
+    why: 本地跑 Whisper 出字幕，免费版够日常转写。
+    verified_at: "2026-11-21"
+    sources: [https://goodsnooze.gumroad.com/l/macwhisper]
+    maintenance: active
+    privacy: local-only
+
+  - name: MediaInfo
+    brew: media-info
+    homepage: https://mediaarea.net/
+    role: 素材参数检查
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 查分辨率、码率与音轨参数，排查素材问题很快。
+    verified_at: "2026-11-21"
+    sources: [https://mediaarea.net/MediaInfo]
+    maintenance: active
+    privacy: local-only
+
+  # 录屏
+  - name: Kap
+    brew: kap
+    homepage: https://getkap.co/
+    role: 轻量录屏
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 开源小录屏，直接导出 MP4 或 GIF，适合演示片段。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/wulkano/Kap]
+    maintenance: slow
+    privacy: local-only
+
+  - name: Cap
+    brew: cap
+    homepage: https://cap.so/
+    role: 录屏 / 分享
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 开源录屏，本地录制，分享链接可以自建。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/CapSoftware/Cap]
+    maintenance: active
+    privacy: self-hostable
+
+  # 音频
+  - name: BlackHole 2ch
+    brew: blackhole-2ch
+    homepage: https://existential.audio/blackhole/
+    role: 虚拟音频路由
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    why: 免费虚拟声卡，把系统声音送进 OBS 或录音软件。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/ExistentialAudio/BlackHole]
+    maintenance: active
+    privacy: local-only
+
+  # 素材
+  - name: ExifTool
+    brew: exiftool
+    homepage: https://exiftool.org
+    role: 元数据批处理
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    why: 批量读写素材元数据，整理与脱敏都靠它。
+    verified_at: "2026-11-21"
+    sources: [https://exiftool.org]
+    maintenance: active
+    privacy: local-only
+
+  # 配色
+  - name: Pika
+    brew: pika
+    homepage: https://superhighfives.com/pika
+    role: 取色 / 配色
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    why: 开源取色器，屏幕取色后直接输出多种格式。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/superhighfives/pika]
+    maintenance: active
+    privacy: local-only
 
 equivalences:
   - from: ["Adobe Premiere Pro", "Premiere Pro", "premiere"]
     from_role: 视频剪辑
     to:
-      name: DaVinci Resolve
-      brew: davinci-resolve
-      license: freemium
+      name: Kdenlive
+      brew: kdenlive
+      homepage: https://kdenlive.org/
+      license: oss
     free_tier_enough: true
-    why: "DaVinci Resolve 免费版覆盖剪辑/调色/导出，对多数创作者已足够，无需订阅。"
-    verified_at: "2026-11-05"
-    sources: [https://www.blackmagicdesign.com/products/davinciresolve]
+    why: "Kdenlive 开源免费，多轨剪辑、代理与字幕够日常项目用，无需订阅。"
+    verified_at: "2026-11-21"
+    sources: [https://kdenlive.org]
     playbook:
-      summary: "从 Premiere Pro 迁移到 DaVinci Resolve（免费版）"
-      data_fidelity: "可在 Premiere 导出 XML/FCPXML 交由 DaVinci 导入；部分特效、插件与字幕需重建。"
-      verified_at: "2026-11-05"
+      summary: "从 Premiere Pro 迁移到 Kdenlive（开源）"
+      data_fidelity: "Premiere 的 .prproj 工程不能直接打开，时间线要先导出 Final Cut Pro XML 中转；对创作者更要紧的是素材、字幕、交付三段。原始素材 H.264/HEVC/ProRes 可直接导入，竖屏 1080×1920 与 4K 序列参数需手动新建。字幕先在 Premiere 用 File → Export → Captions 导出 SRT，Kdenlive 字幕轨可导入 SRT；.mogrt 动态字幕与文字动画会丢，只能重做。交付改用 Kdenlive 的 H.264/HEVC 渲染预设，码率、色彩范围与响度需逐项核对，Lumetri 调色与代理文件带不过去。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 Premiere 导出时间线"
-          detail: "File → Export → Final Cut Pro XML，导出序列。"
-          source_url: https://helpx.adobe.com/premiere-pro/using/exporting-xml.html
-        - title: "在 DaVinci 导入"
-          detail: "File → Import → Timeline，选择 XML；核对素材离线情况。"
-          source_url: https://www.blackmagicdesign.com/products/davinciresolve
-        - title: "重建特效与字幕"
-          detail: "把插件特效、动态字幕在 DaVinci 内重做，核对颜色。"
-          source_url: https://www.blackmagicdesign.com/products/davinciresolve
+        - title: "在 Premiere 导出时间线与字幕"
+          detail: "选中序列 → File → Export → Final Cut Pro XML；字幕另走 File → Export → Captions 存 SRT，并导一版 H.264 参考母版方便比对。"
+          source_url: https://helpx.adobe.com/premiere-pro/user-guide.html
+        - title: "在 Kdenlive 导入并核对素材"
+          detail: "File → Open 选 XML；Project → Project Settings 按原片设 1080×1920 或 4K，逐轨重新指认素材路径。"
+          source_url: https://docs.kdenlive.org/
+        - title: "重建字幕并按平台交付"
+          detail: "Subtitle → Import Subtitle 导入 SRT 并校对时间轴；Render 选 H.264/HEVC 预设，核对码率、色彩范围与响度后导出。"
+          source_url: https://kdenlive.org
 
   - from: ["Adobe Photoshop", "Photoshop", "photoshop"]
     from_role: 位图编辑
     to:
       name: GIMP
       brew: gimp
+      homepage: https://www.gimp.org/
       license: oss
     free_tier_enough: true
     why: "GIMP 开源免费，覆盖修图、合成、批处理的大部分日常需求。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.gimp.org]
     playbook:
       summary: "从 Photoshop 迁移到 GIMP（开源）"
-      data_fidelity: "GIMP 可打开 PSD，但智能对象、部分图层样式与滤镜可能不完全兼容，需核对。"
-      verified_at: "2026-11-05"
+      data_fidelity: "PSD 能被 GIMP 打开，分层与蒙版大体保留，但社媒交付关心的几件事要分开处理：GIMP 没有 Photoshop 的「导出为」尺寸预设与画板，1080×1350、1080×1920 等尺寸要自己建模板；批量导出可用 Script-Fu 或命令行 gimp -i -b 跑，Photoshop 的动作（.atn）不能沿用。色彩管理上 GIMP 支持嵌入 ICC 与转 sRGB，但 CMYK 文档必须先转 RGB 才能编辑，印刷稿色值要重对；导出前逐张对照原 PSD 的合成预览，确认特效没有丢。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "整理并备份 PSD"
-          detail: "把要迁移的文件另存一份，保留原始 PSD。"
-          source_url: https://www.gimp.org
-        - title: "在 GIMP 打开"
-          detail: "File → Open 选择 PSD，检查图层与文字是否完整。"
+        - title: "整理分层并导出参考图"
+          detail: "在 Photoshop 里把要保留外观的智能对象与文字处理成可见状态，File → Export → Export As 出一版 JPG 参考图。"
+          source_url: https://www.adobe.com/products/photoshop.html
+        - title: "在 GIMP 打开并核对分层"
+          detail: "File → Open 选 PSD；Windows → Dockable Dialogs → Layers 逐层检查蒙版、透明度与文字，缺的字体先装上。"
           source_url: https://www.gimp.org/docs/
-        - title: "重建不兼容的效果"
-          detail: "对丢失的图层样式/滤镜，用 GIMP 等价操作重做。"
+        - title: "建社媒模板并批量导出"
+          detail: "用 Image → Canvas Size 建 1080×1350 与 1080×1920 模板；批量走 Filters → Script-Fu → Console 或 gimp -i -b，导出前在 Image → Color Management 指定 sRGB。"
           source_url: https://www.gimp.org/docs/
 
   - from: ["Adobe Illustrator", "Illustrator", "illustrator"]
@@ -235,22 +408,23 @@ equivalences:
     to:
       name: Inkscape
       brew: inkscape
+      homepage: https://inkscape.org/
       license: oss
     free_tier_enough: true
     why: "Inkscape 开源免费，SVG 工作流成熟，适合图标与插画。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://inkscape.org]
     playbook:
       summary: "从 Illustrator 迁移到 Inkscape（开源）"
-      data_fidelity: "建议导出 SVG 再在 Inkscape 打开；部分效果与字体需重新处理。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Illustrator 的 .ai 是 PDF 兼容格式，Inkscape 只能读其中 PDF 兼容的那一层：保存时勾了「创建 PDF 兼容文件」的 .ai 可以打开，纯原生私有数据读不到，最稳仍是 File → Save As 导出 SVG。能过去的是路径、基础填充与描边、文字（缺字体时转曲）、剪切蒙版与简单渐变；会丢的是渐变网格、混合对象、符号、外观面板里的多重效果、画笔笔触与图案，以及 CMYK 专色——SVG 只存 RGB。画板需逐个导出，印刷稿不要直接沿用旧色值。"
+      verified_at: "2026-11-21"
       steps:
         - title: "在 Illustrator 导出 SVG"
-          detail: "File → Save As / Export → SVG，注意保留路径与文字。"
-          source_url: https://helpx.adobe.com/illustrator/using/svg.html
-        - title: "在 Inkscape 打开"
-          detail: "File → Open 选择 SVG，检查路径与描边。"
+          detail: "File → Save As 选 SVG，文字按需转曲并展开外观；若留 .ai，务必勾选「创建 PDF 兼容文件」。"
+          source_url: https://www.adobe.com/products/illustrator.html
+        - title: "在 Inkscape 打开并核对对象"
+          detail: "File → Open 选 SVG；用 Object → Objects 面板核对分组、剪切蒙版与渐变是否完整。"
           source_url: https://inkscape.org/doc/
-        - title: "处理文字与效果"
-          detail: "必要时把文字转为路径、重设滤镜效果。"
+        - title: "重建丢失效果并出印刷稿"
+          detail: "文字用 Path → Object to Path 转路径，Fill and Stroke 重建描边与专色；导出 PDF 前确认色彩为 sRGB，并逐个画板单独导出。"
           source_url: https://inkscape.org/doc/
