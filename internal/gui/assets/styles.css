@@ -18,13 +18,24 @@
   --panel-2: #EFEADE;
   --ink: #1C1B17;
   --muted: #6E6B60;
-  --faint: #746C60;
+  --faint: #6B6356;
   --line: #DDD6C7;
   --line-2: #E8E2D5;
   --moss: #2F5D46;
   --moss-ink: #234636;
   --moss-soft: #E7EEE8;
   --copper: #8C5F1E;
+  /* 子页面（audit / health / share / swap / toollists）在各自的 <style> 里
+     定义这些名字。以前 styles.css 里没有，暗色主题就没有对应值，深底上压着
+     浅卡片。把两套值都收在这里，palette_test 也要求页面取值必须出自这里。 */
+  --card: #FBF8F1;
+  --green: #2F5D46;
+  --green-soft: #E7EEE8;
+  --amber: #8C5F1E;
+  --amber-soft: #F4EAD8;
+  --err: #9A3D30;
+  --on-moss: #2C4D3C;
+  --line2: #E8E2D5;
   --copper-soft: #F4EAD8;
   --red: #A24B3B;
   --danger: var(--red);
@@ -84,7 +95,7 @@
     --panel-2: #242016;
     --ink: #ECE7DC;
     --muted: #A39B89;
-    --faint: #8A8270;
+    --faint: #9C947F;
     --line: #2E2A20;
     --line-2: #252118;
     --moss: #8FB89B;
@@ -104,7 +115,7 @@
   --panel-2: #242016;
   --ink: #ECE7DC;
   --muted: #A39B89;
-  --faint: #8A8270;
+  --faint: #9C947F;
   --line: #2E2A20;
   --line-2: #252118;
   --moss: #8FB89B;
@@ -115,7 +126,30 @@
   --red: #D97757;
   --tile: #232016;
   --shadow: 0 1px 2px rgba(0,0,0,.4);
+
+  /* 子页面自己的令牌。audit / health / share / swap / toollists 五个页面在各自的
+     <style> 里用 :root 硬编码了一套浅色（--card:#FBF8F1、--green:#2F5D46 …），
+     没有暗色覆盖。于是暗色主题下是「深底 + 浅卡片 + 暗色主题的文字」——
+     实测对比度 1.16:1，正文基本看不见。这里用更具体的选择器补上暗色版本，
+     页面文件不用改。 */
+  --card: #1D1A13;
+  --green: #8FB89B;
+  --green-soft: #1E2A22;
+  --amber: #D6A45E;
+  --amber-soft: #3A2C18;
+  --err: #D97757;
+  --on-moss: #ECE7DC;
+  --line2: #252118;
+
+  /* 强调色上的文字。浅色主题里 --moss 是深绿、白字够看；暗色主题把 --moss
+     提亮成 #8FB89B，白字就只剩 2.21:1。这里跟着反过来。 */
+  --on-accent: #16140F;
 }
+
+/* 子页面里的 .fid 只在 @media (prefers-color-scheme:dark) 里换了文字色——
+   那是按系统设置判断的，用户手动选深色时不会触发，于是深底 + 深字（1.24:1）。
+   这里补一条认 data-theme 的规则。 */
+:root[data-theme="dark"] .fid { color: var(--ink); }
 
 /* 手动浅色：系统是深色时也要压回浅色。令牌本身就在 :root 里，这里只需撤销
    媒体查询的影响——用 :root[data-theme="light"] 覆盖成浅色令牌。 */
@@ -125,13 +159,24 @@
   --panel-2: #EFEADE;
   --ink: #1C1B17;
   --muted: #6E6B60;
-  --faint: #746C60;
+  --faint: #6B6356;
   --line: #DDD6C7;
   --line-2: #E8E2D5;
   --moss: #2F5D46;
   --moss-ink: #234636;
   --moss-soft: #E7EEE8;
   --copper: #8C5F1E;
+  /* 子页面（audit / health / share / swap / toollists）在各自的 <style> 里
+     定义这些名字。以前 styles.css 里没有，暗色主题就没有对应值，深底上压着
+     浅卡片。把两套值都收在这里，palette_test 也要求页面取值必须出自这里。 */
+  --card: #FBF8F1;
+  --green: #2F5D46;
+  --green-soft: #E7EEE8;
+  --amber: #8C5F1E;
+  --amber-soft: #F4EAD8;
+  --err: #9A3D30;
+  --on-moss: #2C4D3C;
+  --line2: #E8E2D5;
   --copper-soft: #F4EAD8;
   --red: #A24B3B;
   --tile: #FFFFFF;

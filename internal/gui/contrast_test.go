@@ -64,14 +64,14 @@ func TestTextTokensMeetWCAGAA(t *testing.T) {
 		bg      string
 	}{
 		// 亮色：--panel 比 --paper 更浅，是最坏情况。
-		{"亮色 faint / panel", "faint", "#746C60", "panel", "#FBF8F1"},
-		{"亮色 faint / paper", "faint", "#746C60", "paper", "#F4EFE6"},
+		{"亮色 faint / panel", "faint", "#6B6356", "panel", "#FBF8F1"},
+		{"亮色 faint / paper", "faint", "#6B6356", "paper", "#F4EFE6"},
 		{"亮色 copper / panel", "copper", "#8C5F1E", "panel", "#FBF8F1"},
 		{"亮色 copper / paper", "copper", "#8C5F1E", "paper", "#F4EFE6"},
 		{"亮色 muted / panel", "muted", "#6E6B60", "panel", "#FBF8F1"},
 		// 暗色。
-		{"暗色 faint / panel", "faint", "#8A8270", "panel", "#1D1A13"},
-		{"暗色 faint / paper", "faint", "#8A8270", "paper", "#16140F"},
+		{"暗色 faint / panel", "faint", "#9C947F", "panel", "#1D1A13"},
+		{"暗色 faint / paper", "faint", "#9C947F", "paper", "#16140F"},
 		{"暗色 copper / panel", "copper", "#D6A45E", "panel", "#1D1A13"},
 	}
 
@@ -95,7 +95,7 @@ func TestTextTokensMeetWCAGAA(t *testing.T) {
 // 现在 paper / ink / muted / faint / line 统一由 styles.css 提供，页面不再声明；
 // 万一以后又有人加回一份，取值必须是达标的那个。
 func TestStandalonePagesUseAccessibleFaint(t *testing.T) {
-	approved := map[string]bool{"#746C60": true, "#8A8270": true}
+	approved := map[string]bool{"#6B6356": true, "#9C947F": true}
 	re := regexp.MustCompile(`(?i)--faint\s*:\s*(#[0-9A-Fa-f]{6})`)
 
 	for _, page := range []string{"audit.html", "health.html", "share.html", "swap.html", "toollists.html"} {
