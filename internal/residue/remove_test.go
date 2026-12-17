@@ -120,3 +120,40 @@ func TestUnsafeReason(t *testing.T) {
 		t.Errorf("根目录本身应被拒绝，得到 %q", r)
 	}
 }
+
+// 保护名单必须覆盖 macOS 与 Linux 的系统/家目录名。
+//
+// 默认扫描根本来就是 ~/Library/Caches 这类具体子目录，所以这些名字平时不会
+// 出现在相对路径里。加它们是为了「万一根被放宽」——比如将来有人加一个
+// --root 开关，或者扫描根改成 ~/Library。`sis residue --purge` 是唯一会真删
+// 用户数据的功能，纵深防御比省几行更值。
+//
+// 以前名单里只有 Windows 名字（appdata / program files / programdata），
+// macOS 的 library、caches、keychains 一个都没有。
+func TestProtectedNamesCoverMacOSAndLinux(t *testing.T) {
+	root := t.TempDir()
+
+	mustMkdirAll(t, filepath.Join(root, "Vendor.App")) // 对照组：普通目录应当允许
+
+	cases := []struct{ name, path string }{
+		{"macOS ~/Library", filepath.Join(root, "Library", "Vendor.App")},
+		{"macOS Caches", filepath.Join(root, "Caches", "Vendor.App")},
+		{"macOS Application Support", filepath.Join(root, "Application Support", "Vendor.App")},
+		{"macOS Keychains", filepath.Join(root, "Keychains")},
+		{"Linux .config", filepath.Join(root, ".config", "vendor")},
+		{"Linux /usr", filepath.Join(root, "usr", "share")},
+		{"Linux /etc", filepath.Join(root, "etc", "vendor")},
+	}
+	for _, tc := range cases {
+		mustMkdirAll(t, tc.path)
+		if reason := unsafeReason(tc.path, []string{root}); reason == "" {
+			t.Errorf("%s（%s）没有被拒绝——受保护目录名没覆盖到", tc.name, tc.path)
+		}
+	}
+
+	// 对照组仍然可删：加上保护名之后，普通目录不能被误伤。
+	ok := filepath.Join(root, "Vendor.App")
+	if reason := unsafeReason(ok, []string{root}); reason != "" {
+		t.Errorf("普通目录 %s 被误拒：%s", ok, reason)
+	}
+}
