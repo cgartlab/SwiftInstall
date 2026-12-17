@@ -419,3 +419,102 @@ func TestInstallWithoutOnLine(t *testing.T) {
 		t.Error("没有传 OnLine 时 brewInvocation.OnLine 应当为 nil")
 	}
 }
+
+// `brew outdated --json=v2` 的真实形状：formulae 的 installed_versions 是数组，
+// casks 的同名字段却是单个字符串——Homebrew 自己的不一致，两边的解析都要覆盖。
+func TestParseBrewOutdatedDetailed(t *testing.T) {
+	const fixture = `{
+      "formulae": [
+        {"name": "ripgrep", "installed_versions": ["15.2.0"], "current_version": "16.0.0"},
+        {"name": "git", "installed_versions": ["2.55.0", "2.56.0"], "current_version": "2.56.1"}
+      ],
+      "casks": [
+        {"token": "iterm2", "name": "iTerm2", "installed_versions": "3.4.0", "current_version": "3.5.0"},
+        {"token": "raycast", "name": "Raycast", "installed_versions": ["1.2.0"], "current_version": "1.3.0"}
+      ]
+    }`
+
+	got := parseBrewOutdatedDetailed(fixture)
+	if len(got) != 4 {
+		t.Fatalf("解析出 %d 条，want 4: %+v", len(got), got)
+	}
+	want := []struct{ id, version, available string }{
+		{"ripgrep", "15.2.0", "16.0.0"},
+		{"git", "2.55.0, 2.56.0", "2.56.1"},
+		{"iterm2", "3.4.0", "3.5.0"},
+		{"raycast", "1.2.0", "1.3.0"},
+	}
+	for i, w := range want {
+		if got[i].ID != w.id || got[i].Version != w.version || got[i].Available != w.available {
+			t.Errorf("第 %d 条 = {%q, %q, %q}, want {%q, %q, %q}",
+				i, got[i].ID, got[i].Version, got[i].Available, w.id, w.version, w.available)
+		}
+	}
+}
+
+// 坏 JSON 不能让「更新」面板整块变错误：返回空即可。
+func TestParseBrewOutdatedDetailedBadInput(t *testing.T) {
+	for _, in := range []string{"", "   ", "not json", `{"formulae": "oops"}`, "{}"} {
+		if got := parseBrewOutdatedDetailed(in); len(got) != 0 {
+			t.Errorf("输入 %q 得到 %+v，want 空", in, got)
+		}
+	}
+}
+
+// brew 偶尔在「有可升级项」时也非零退出。只要 stdout 里是能解析的 JSON，
+// 就按内容返回，别把「有更新」显示成故障。
+func TestOutdatedDetailedToleratesNonZeroExitWithOutput(t *testing.T) {
+	var calls []fakeCall
+	h := newTestBackend(scriptedRunner(&calls, func(int, brewInvocation) (*Output, error) {
+		return &Output{ExitCode: 1, Stdout: `{"formulae":[{"name":"ripgrep","installed_versions":["15.2.0"],"current_version":"16.0.0"}]}`}, &brewExitError{ExitCode: 1}
+	}))
+	entries, err := h.OutdatedDetailed(context.Background())
+	if err != nil {
+		t.Fatalf("stdout 可解析时不该报错: %v", err)
+	}
+	if len(entries) != 1 || entries[0].Available != "16.0.0" {
+		t.Errorf("应当解析出 ripgrep 16.0.0，实际 %+v", entries)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("brew 调用次数 = %d, want 1", len(calls))
+	}
+	found := false
+	for _, a := range calls[0].Args {
+		if a == "--json=v2" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("应当执行 brew outdated --json=v2，实际 %v", calls[0].Args)
+	}
+}
+
+// 界面上的「升级」以前在 macOS 直接回「当前后端不支持升级」。
+func TestUpgradeRunsBrewUpgrade(t *testing.T) {
+	var calls []fakeCall
+	h := newTestBackend(scriptedRunner(&calls, func(int, brewInvocation) (*Output, error) {
+		return okOutput(), nil
+	}))
+	if _, err := h.Upgrade(context.Background(), "ripgrep"); err != nil {
+		t.Fatalf("Upgrade: %v", err)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("brew 调用次数 = %d, want 1", len(calls))
+	}
+	if len(calls[0].Args) < 2 || calls[0].Args[0] != "upgrade" || calls[0].Args[1] != "ripgrep" {
+		t.Errorf("命令不对: %v", calls[0].Args)
+	}
+}
+
+func TestUpgradeRejectsEmptyID(t *testing.T) {
+	var calls []fakeCall
+	h := newTestBackend(scriptedRunner(&calls, func(int, brewInvocation) (*Output, error) {
+		return okOutput(), nil
+	}))
+	if _, err := h.Upgrade(context.Background(), "  "); err == nil {
+		t.Error("空包名应当报错")
+	}
+	if len(calls) != 0 {
+		t.Error("空包名不该真的去跑 brew")
+	}
+}
