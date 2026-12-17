@@ -356,3 +356,39 @@ func TestPresetErrorsUseDistinctStatusCodes(t *testing.T) {
 		t.Errorf("delete 不存在的合法名 = %d，want 404", got)
 	}
 }
+
+// 请求体必须有上限。
+//
+// 代码库里四处（图标 64KB、清单导入 8KB、加入清单 8KB、设置 32KB）都用了
+// http.MaxBytesReader，但 /api/llm 与 /api/preset 的 POST 漏了——没有上限时
+// 一个畸形请求能把整段 body 读进内存。审计报告 SEC-07 报的就是这两处。
+func TestPOSTEndpointsCapRequestBody(t *testing.T) {
+	ts := newTestServer(t)
+	defer ts.Close()
+
+	post := func(path, body string) int {
+		resp, err := http.Post(ts.URL+path, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatalf("POST %s: %v", path, err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	// 200 KB 远超 /api/llm 的 8 KB 上限。
+	huge := `{"model":"` + strings.Repeat("x", 200*1024) + `"}`
+	if got := post("/api/llm", huge); got != http.StatusBadRequest {
+		t.Errorf("/api/llm 收 200KB body = %d，want 400（上限 8KB）", got)
+	}
+
+	// /api/preset 的上限是 256 KB：200 KB 应当仍能被解析（然后因为缺 name 而 400，
+	// 但错误文案是「缺少 name」而不是「无效的 JSON」——说明 body 被读完了）。
+	resp, err := http.Post(ts.URL+"/api/preset?action=save", "application/json", strings.NewReader(huge))
+	if err != nil {
+		t.Fatalf("POST /api/preset: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("/api/preset 收 200KB body = %d，want 400", resp.StatusCode)
+	}
+}

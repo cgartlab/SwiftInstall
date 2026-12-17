@@ -851,7 +851,10 @@ func (s *server) handleLLM(w http.ResponseWriter, r *http.Request) {
 			APIKey  string `json:"api_key"`
 			Model   string `json:"model"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		// 请求体上限：这两处以前漏了，而其它四处（图标 64KB、清单导入 8KB、
+		// 加入清单 8KB、设置 32KB）都有。没有上限时一个畸形请求能把整段 body
+		// 读进内存。
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "无效 JSON"})
 			return
 		}
@@ -1226,7 +1229,8 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 			Packages []map[string]any `json:"packages"`
 			Pkgs     []pkgView        `json:"pkgs"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		// 预设保存要装下一整份清单（几百个包），上限给大一些但仍然有界。
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "无效的 JSON"})
 			return
 		}
