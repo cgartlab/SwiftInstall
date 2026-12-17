@@ -278,7 +278,7 @@
   </section>
 
   <!-- 搜索结果 -->
-  <section id="results" class="st-sec" aria-label="搜索结果" hidden>
+  <section id="results" class="st-sec" aria-label=t("store.resultsTitle") hidden>
     <div class="st-sec-head">
       <h2 class="st-sec-title" id="resTitle" data-i18n="store.resultsTitle">搜索结果</h2>
       <span class="st-sec-sub" id="resSub"></span>
@@ -334,6 +334,8 @@
 <div class="st-toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
+const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
 (() => {
   "use strict";
 
@@ -423,7 +425,7 @@ async function loadJSON(url, init) {
       err.status = r.status;
       throw err;
     }
-    if (j == null) throw new Error("接口返回的不是 JSON");
+    if (j == null) throw new Error(t("store.badJson"));
     return j;
   }
 
@@ -528,7 +530,7 @@ async function loadJSON(url, init) {
     const installed = isInstalled(id);
     const inMf = isInManifest(id);
     const marked = S.marked.has(lower(id));
-    const tag = SRC_LABEL[h.source] || h.source || "未知来源";
+    const tag = SRC_LABEL[h.source] || h.source || t("store.unknownSource");
     const bits = [];
     if (inMf && !installed) bits.push('<span class="st-tag" style="border:1px solid var(--line);color:var(--muted)">已在安装清单</span>');
     return '<div class="st-item st-res" data-i="' + i + '" data-id="' + esc(id) + '">' +
@@ -543,11 +545,11 @@ async function loadJSON(url, init) {
         "</div>" +
         '<div class="st-btns">' +
           '<button class="st-b mark' + (marked ? " on" : "") + '" type="button" data-act="mark"' +
-            ' aria-pressed="' + (marked ? "true" : "false") + '">' + (marked ? "已标记" : "加入清单") + "</button>" +
+            ' aria-pressed="' + (marked ? "true" : "false") + '">' + t(marked ? "store.marked" : "store.mark") + "</button>" +
           // 主操作在最右：安装是实心按钮，加入清单是次要动作。
           (installed
-            ? '<button class="st-b" type="button" disabled title="这款软件已经装在这台电脑上">已安装</button>'
-            : '<button class="st-b go" type="button" data-act="install">安装</button>') +
+            ? '<button class="st-b" type="button" disabled title="这款软件已经装在这台电脑上" data-i18n-title="store.installedTitle">' + esc(t("store.installed")) + '</button>'
+            : '<button class="st-b go" type="button" data-act="install">' + esc(t("store.install")) + '</button>') +
         "</div>" +
       "</div>";
   }
@@ -610,11 +612,11 @@ async function loadJSON(url, init) {
       // 搜索没跑成 ≠ 没有这个软件。后端会带 note 说明原因，照它说。
       $("#resState").innerHTML = S.note
         ? esc(S.note) +
-          '<div class="hint">搜索功能暂时不可用，稍后重试；如果一直这样，去「系统自检」看看包管理器状态。</div>' +
-          '<div class="acts"><button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>'
-        : '没有找到与 “' + esc(term) + '” 匹配的软件。<div class="hint">' +
-          "换个更短的词试试（例如 “7z” 而不是 “7zip 解压包”），或者用英文名。</div>" +
-          '<div class="acts"><button class="st-b" type="button" id="backToDiscover">返回精选清单</button></div>';
+          '<div class="hint">' + esc(t("store.searchUnavailable")) + '</div>' +
+          '<div class="acts"><button class="st-b" type="button" id="backToDiscover">' + esc(t("store.backToDiscover")) + '</button></div>'
+        : esc(tf("store.noMatch", { q: term })) + '<div class="hint">' +
+          esc(t("store.noMatchHint")) + "</div>" +
+          '<div class="acts"><button class="st-b" type="button" id="backToDiscover">' + esc(t("store.backToDiscover")) + '</button></div>';
       const back = $("#backToDiscover");
       if (back) {
         back.addEventListener("click", () => {
@@ -682,15 +684,15 @@ async function loadJSON(url, init) {
     showDiscover(false);
     $("#spin").hidden = false;
     $("#clear").hidden = false;
-    $("#resTitle").textContent = "搜索结果";
+    $("#resTitle").textContent = t("store.resultsTitle");
     $("#resSub").textContent = "";
     $("#resList").innerHTML = "";
     const st = $("#resState");
     st.className = "st-state";
     st.innerHTML =
-      '<div class="row"><span class="st-spin"></span><span>正在搜索 “' + esc(term) + '”…</span>' +
-      '<button class="st-b sm" id="cancelSearch" type="button">取消</button></div>' +
-      '<div class="hint" id="elapsed">要问 ' + esc(PM_LABEL) + '、npm、GitHub 三个仓库，通常 5–15 秒</div>';
+      '<div class="row"><span class="st-spin"></span><span>' + esc(tf("store.searching", { q: term })) + '</span>' +
+      '<button class="st-b sm" id="cancelSearch" type="button">' + esc(t("store.cancel")) + '</button></div>' +
+      '<div class="hint" id="elapsed">' + esc(tf("store.searchHint", { pm: PM_LABEL })) + '</div>';
     const cancelBtn = $("#cancelSearch");
     if (cancelBtn) cancelBtn.onclick = () => ctl.abort();
 
@@ -700,7 +702,7 @@ async function loadJSON(url, init) {
       const el = $("#elapsed");
       if (!el || my !== S.seq) { clearInterval(elapsedTimer); return; }
       const s = Math.round((Date.now() - t0) / 1000);
-      el.textContent = "已经等了 " + s + " 秒（要问三个仓库，慢一点是正常的）";
+      el.textContent = tf("store.elapsed", { n: s });
     }, 1000);
 
     try {
@@ -721,19 +723,19 @@ async function loadJSON(url, init) {
       if (my !== S.seq) return;
       if (e && (e.name === "AbortError" || ctl.signal.aborted)) {
         st.className = "st-state";
-        st.innerHTML = "搜索已取消。" +
-          '<div class="hint">还想找？再输入一次就好。</div>';
+        st.innerHTML = esc(t("store.cancelled")) +
+          '<div class="hint">' + esc(t("store.cancelledHint")) + '</div>';
         return;
       }
       st.className = "st-state err";
       // 三段式：发生了什么 / 为什么 / 怎么办（两个按钮：退回或重搜）。
       st.innerHTML =
-        "没能完成对 “" + esc(term) + "” 的搜索。" +
-        '<div class="why">发生了什么：' + esc(errText(e)) + "。</div>" +
+        esc(tf("store.searchFailed", { q: term })) +
+        '<div class="why">' + esc(tf("store.whatHappened", { msg: errText(e) })) + '</div>' +
         '<div class="why">为什么：要同时问 winget、npm、GitHub 三个仓库，任何一个没响应都会让搜索失败。</div>' +
         '<div class="acts">' +
-          '<button class="st-b" type="button" id="backToDiscover">返回精选清单</button>' +
-          '<button class="st-b go" type="button" id="retrySearch">重新搜索</button>' +
+          '<button class="st-b" type="button" id="backToDiscover">' + esc(t("store.backToDiscover")) + '</button>' +
+          '<button class="st-b go" type="button" id="retrySearch">' + esc(t("store.retrySearch")) + '</button>' +
         "</div>";
       const retrySearch = $("#retrySearch");
       if (retrySearch) retrySearch.addEventListener("click", () => search(term));
@@ -759,16 +761,16 @@ async function loadJSON(url, init) {
       j = await loadJSON("/api/toollists");
     } catch (e) {
       $("#listBody").innerHTML =
-        '<div class="st-state err">读取精选清单失败：' + esc(errText(e)) +
-        '<div class="hint">可以先用上面的搜索框找软件。</div>' +
-        '<div class="row" style="margin-top:12px"><button class="st-b" id="retryLists" type="button">重试</button></div></div>';
+        '<div class="st-state err">' + esc(t("store.listsFailed")) + esc(errText(e)) +
+        '<div class="hint">' + esc(t("store.canSearchHint")) + '</div>' +
+        '<div class="row" style="margin-top:12px"><button class="st-b" id="retryLists" type="button">' + esc(t("store.retry")) + '</button></div></div>';
       const b = $("#retryLists");
       if (b) b.onclick = loadLists;
       return;
     }
     S.lists = Array.isArray(j.toollists) ? j.toollists : [];
     if (!S.lists.length) {
-      $("#listBody").innerHTML = '<div class="st-state">还没有可用的精选清单，用上面的搜索框找软件吧。</div>';
+      $("#listBody").innerHTML = '<div class="st-state">' + esc(t("store.noLists")) + '</div>';
       return;
     }
     renderLists();
@@ -794,15 +796,15 @@ async function loadJSON(url, init) {
   }
 
   async function loadList(id) {
-    $("#listBody").innerHTML = '<div class="st-state"><span class="st-spin"></span> 正在读取清单…</div>';
+    $("#listBody").innerHTML = '<div class="st-state"><span class="st-spin"></span> ' + esc(t("store.loadingLists")) + '</div>';
     try {
       const c = await loadJSON("/api/toollist?toollist=" + encodeURIComponent(id));
       S.listId = id;
       renderList(c);
     } catch (e) {
       $("#listBody").innerHTML =
-        '<div class="st-state err">这份精选清单读不出来。' +
-        '<div class="why">发生了什么：' + esc(errText(e)) + "。</div>" +
+        '<div class="st-state err">' + esc(t("store.listFailed")) +
+        '<div class="why">' + esc(tf("store.whatHappened", { msg: errText(e) })) + '</div>' +
         '<div class="why">为什么：这份精选清单可能被删掉了，或者 id 已经失效。</div>' +
         '<div class="acts"><button class="st-b" type="button" id="retryList">重试</button></div></div>';
       const rb = $("#retryList");
@@ -849,8 +851,8 @@ async function loadJSON(url, init) {
             "</div>" +
             '<div class="st-btns">' +
               (installed
-                ? '<button class="st-b" type="button" disabled title="这款软件已经装在这台电脑上">已安装</button>'
-                : '<button class="st-b go" type="button" data-act="install">安装</button>') +
+                ? '<button class="st-b" type="button" disabled title="这款软件已经装在这台电脑上" data-i18n-title="store.installedTitle">' + esc(t("store.installed")) + '</button>'
+                : '<button class="st-b go" type="button" data-act="install">' + esc(t("store.install")) + '</button>') +
             "</div>" +
           "</div>";
       }
@@ -919,7 +921,7 @@ async function loadJSON(url, init) {
       $("#cfSub").textContent = "没能拿到安装计划";
       $("#cfBody").innerHTML =
         '<div class="st-state left err">没能拿到安装计划。' +
-        '<div class="why">发生了什么：' + esc(errText(e)) + "。</div>" +
+        '<div class="why">' + esc(tf("store.whatHappened", { msg: errText(e) })) + '</div>' +
         '<div class="why">为什么：包管理器或软件源这次没响应。</div>' +
         '<div class="why">怎么办：关掉这个窗口再点一次「安装」，或者换一个来源（winget / npm / GitHub）再试。</div></div>';
       $("#cfInfo").textContent = "没有拿到计划，所以一个软件都不会动。";
