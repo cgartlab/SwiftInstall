@@ -78,7 +78,7 @@ one Go binary, Wails v3 over the **system** webview (WebView2 / WKWebView /
 WebKitGTK — no bundled browser), the same `http.Handler` serving the native
 window and `sis web`, a `gui` build tag keeping the CLI free of GUI
 dependencies, and the UI packed as a zip for release builds. Measured on
-Windows: CLI 9.02 MB, desktop 14.52 MB, ~44 MB resident.
+Windows（2026-12-17 重新测，`go build -trimpath -ldflags "-s -w"`；桌面版再加 `-tags "gui,packedassets"`）: CLI **10.11 MB**, desktop **15.41 MB**。常驻内存约 44 MB 是 0.5.0 时的观测值，本轮没重新测。
 
 Shipped in 0.5.0, all verified present and wired: system tray (`tray.go`,
 `setupTray` in `run_gui.go`), single instance (`single_windows.go` +
