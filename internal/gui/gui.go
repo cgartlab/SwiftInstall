@@ -131,6 +131,24 @@ func (s *server) loadPreset(name string) (*manifest.Manifest, error) {
 	return m, nil
 }
 
+// newHTTPServer 构造 GUI 的 http.Server。抽成函数是为了能被测试断言——
+// 这几个超时以前一个都没设，Go 文档专门警告过 ReadHeaderTimeout=0 会被
+// Slowloris 拖住（只发一半请求头的连接一直占着，慢速一字节一字节地滴）。
+// 回环模式下危害有限，但 `sis web --lan` 会把端口暴露到局域网。
+func newHTTPServer(mux http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		// 空闲 keep-alive 连接的上限。不设就是「一直挂着」。
+		IdleTimeout: 120 * time.Second,
+		// 请求头总大小。默认 1 MB 对这套页面太宽松了。
+		MaxHeaderBytes: 64 << 10,
+		// **刻意不设 WriteTimeout**：/api/run 与 /api/upgrade 用 SSE 流式推送，
+		// 装一个包可能几分钟，写超时会把正在跑的连接直接掐断。
+		// 请求体大小由各端点自己的 http.MaxBytesReader 控制。
+	}
+}
+
 // routes builds the GUI HTTP mux. Extracted from Run so tests can exercise the
 // real route wiring without binding a network port.
 func (s *server) routes(sub fs.FS) *http.ServeMux {
@@ -213,7 +231,7 @@ func Run(ctx context.Context, opts Options) error {
 		return fmt.Errorf("监听端口失败 (%s): %w", addr, err)
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
-	httpSrv := &http.Server{Handler: mux}
+	httpSrv := newHTTPServer(mux)
 
 	go func() { _ = httpSrv.Serve(ln) }()
 

@@ -392,3 +392,29 @@ func TestPOSTEndpointsCapRequestBody(t *testing.T) {
 		t.Errorf("/api/preset 收 200KB body = %d，want 400", resp.StatusCode)
 	}
 }
+
+// GUI 的 http.Server 必须设读头超时。
+//
+// 以前是裸的 `&http.Server{Handler: mux}`：ReadHeaderTimeout 默认 0 = 不限，
+// Go 文档专门警告过——只发一半请求头的连接会一直占着，慢速一字节一字节地滴
+// 就能拖住服务（Slowloris）。回环模式下危害有限，但 `sis web --lan` 会把端口
+// 暴露到局域网。实测：改前发半行请求头后连接一直挂着，改后 10 秒被关掉。
+//
+// 同时断言 WriteTimeout 仍然是 0：/api/run 与 /api/upgrade 用 SSE 流式推送，
+// 装一个包可能几分钟，设了写超时会把正在跑的连接掐断。
+func TestHTTPServerTimeouts(t *testing.T) {
+	srv := newHTTPServer(http.NewServeMux())
+	if srv.ReadHeaderTimeout <= 0 {
+		t.Error("ReadHeaderTimeout 未设置：半截请求头能一直占着连接（Slowloris）")
+	}
+	if srv.IdleTimeout <= 0 {
+		t.Error("IdleTimeout 未设置：空闲的 keep-alive 连接会一直挂着")
+	}
+	if srv.MaxHeaderBytes <= 0 {
+		t.Error("MaxHeaderBytes 未设置")
+	}
+	if srv.WriteTimeout != 0 {
+		t.Errorf("WriteTimeout = %v，必须保持 0——SSE 流会跑几分钟，写超时会掐断正在进行的安装",
+			srv.WriteTimeout)
+	}
+}
