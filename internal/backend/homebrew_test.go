@@ -378,3 +378,44 @@ func TestIsFormulaUnavailable(t *testing.T) {
 		})
 	}
 }
+
+// macOS 上「装一个包要 5 秒，全程没有一行实时进度」的根因：
+// Install 没有把 opts.OnLine 传给 brew，execBrew 又用裸 bytes.Buffer 捕获输出。
+// 这条断言把「OnLine 必须一路传到 brewInvocation」钉住。
+func TestInstallPassesOnLine(t *testing.T) {
+	var calls []fakeCall
+	h := newTestBackend(scriptedRunner(&calls, func(int, brewInvocation) (*Output, error) {
+		return okOutput(), nil
+	}))
+
+	var got []string
+	sink := func(line string) { got = append(got, line) }
+
+	if _, err := h.Install(context.Background(), "ripgrep", InstallOptions{Kind: "formula", OnLine: sink}); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("brew 调用次数 = %d, want 1", len(calls))
+	}
+	if calls[0].OnLine == nil {
+		t.Fatal("brew 调用没有带上 OnLine：macOS 上安装将没有任何实时进度")
+	}
+	calls[0].OnLine("==> Downloading ripgrep")
+	if len(got) != 1 || got[0] != "==> Downloading ripgrep" {
+		t.Errorf("OnLine 没有转给调用方: %v", got)
+	}
+}
+
+// 没有 OnLine 时不能崩：nil 回调是正常路径（doctor/status 这些命令不关心进度）。
+func TestInstallWithoutOnLine(t *testing.T) {
+	var calls []fakeCall
+	h := newTestBackend(scriptedRunner(&calls, func(int, brewInvocation) (*Output, error) {
+		return okOutput(), nil
+	}))
+	if _, err := h.Install(context.Background(), "git", InstallOptions{Kind: "formula"}); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if calls[0].OnLine != nil {
+		t.Error("没有传 OnLine 时 brewInvocation.OnLine 应当为 nil")
+	}
+}

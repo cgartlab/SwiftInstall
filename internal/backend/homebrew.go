@@ -1,7 +1,6 @@
 package backend
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -41,6 +40,9 @@ type brewInvocation struct {
 	ExecPath string
 	Env      []string
 	Args     []string
+	// OnLine 非空时，brew 每输出一行就回调一次（winget 后端早就是这么做的）。
+	// 没有它，macOS 上的安装要等 brew 跑完才一次性刷出结果。
+	OnLine LineSink
 }
 
 // brewRunner runs a brewInvocation and captures its result. Tests replace this
@@ -454,16 +456,16 @@ func (h *HomebrewBackend) Install(ctx context.Context, id string, opts InstallOp
 
 	switch opts.Kind {
 	case "cask":
-		return h.runBrew(ctx, env, "install", "--cask", id)
+		return h.runBrewWith(ctx, env, opts.OnLine, "install", "--cask", id)
 	case "formula":
-		return h.runBrew(ctx, env, "install", id)
+		return h.runBrewWith(ctx, env, opts.OnLine, "install", id)
 	case "":
-		out, err := h.runBrew(ctx, env, "install", id)
+		out, err := h.runBrewWith(ctx, env, opts.OnLine, "install", id)
 		if err == nil {
 			return out, nil
 		}
 		if isFormulaUnavailable(out, err) {
-			return h.runBrew(ctx, env, "install", "--cask", id)
+			return h.runBrewWith(ctx, env, opts.OnLine, "install", "--cask", id)
 		}
 		return out, err
 	default:
@@ -527,11 +529,16 @@ func (h *HomebrewBackend) env(proxy string) []string {
 
 // runBrew routes a command through the injectable runner.
 func (h *HomebrewBackend) runBrew(ctx context.Context, env []string, args ...string) (*Output, error) {
+	return h.runBrewWith(ctx, env, nil, args...)
+}
+
+// runBrewWith 与 runBrew 相同，但把 brew 的输出逐行转给 onLine。
+func (h *HomebrewBackend) runBrewWith(ctx context.Context, env []string, onLine LineSink, args ...string) (*Output, error) {
 	run := h.run
 	if run == nil {
 		run = execBrew
 	}
-	return run(ctx, brewInvocation{ExecPath: h.execPath, Env: env, Args: args})
+	return run(ctx, brewInvocation{ExecPath: h.execPath, Env: env, Args: args, OnLine: onLine})
 }
 
 // isFormulaUnavailable reports whether a failed `brew install <id>` failed
@@ -571,9 +578,12 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 		cmd.Env = inv.Env
 	}
 
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	// 用 teeWriter 而不是裸 Buffer：brew 每吐一行就回调一次，进度才能实时刷新。
+	// 以前这里是 bytes.Buffer，装一个包要 5 秒却全程没有任何中间输出。
+	stdout := newTeeWriter(inv.OnLine)
+	stderr := newTeeWriter(inv.OnLine)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
 	// brew 装 .pkg 类 cask 时会调用 `sudo installer`，sudo 需要能从终端读密码。
 	// 不接 stdin 的话子进程拿到的是空设备，sudo 直接失败——而且报的是英文。
 	// 只有在真的有终端时才接：GUI 里没有终端，接了也没意义。
@@ -582,6 +592,9 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 	}
 
 	err := cmd.Run()
+	// 收尾：最后一行可能没有换行符，flush 一次再取全文。
+	stdout.flush()
+	stderr.flush()
 	out := &Output{
 		Stdout:     stdout.String(),
 		Stderr:     stderr.String(),
