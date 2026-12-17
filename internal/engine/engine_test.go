@@ -457,3 +457,61 @@ func TestInstallDoesNotRetryWhenBackendUnavailable(t *testing.T) {
 		t.Errorf("耗时 %v，说明重试没被跳过（RetryCount=2、RetryDelay=1s 应当立即返回）", elapsed)
 	}
 }
+
+// 「源里没有这个包」重试多少次都是同一句话。
+//
+// 以前引擎只对「没有包管理器」和「需重启」跳过重试，「包不存在」照常重试：
+// 清单里几个不存在的包，每个都白等 RetryCount × RetryDelay 秒，最后还是
+// 同一句「找不到」。
+func TestInstallDoesNotRetryPermanentFailures(t *testing.T) {
+	fb := newFakeBackend()
+	fb.installErrs = []error{errors.New(`Error: No available formula with the name "nope".`)}
+	e := New(fb, Options{
+		SkipExisting: true,
+		RetryCount:   2,
+		RetryDelay:   1,
+	})
+
+	start := time.Now()
+	summary, err := e.Install(context.Background(), manifestOf(
+		manifest.Package{ID: "nope"},
+	))
+	elapsed := time.Since(start)
+
+	if err != nil {
+		t.Fatalf("Install 不应返回错误（失败记在 summary 里）: %v", err)
+	}
+	if summary.Failed != 1 {
+		t.Errorf("failed = %d, want 1", summary.Failed)
+	}
+	if len(fb.installCalls) != 1 {
+		t.Errorf("Install 被调了 %d 次，want 1（永久性失败不该重试）", len(fb.installCalls))
+	}
+	if elapsed > 1500*time.Millisecond {
+		t.Errorf("耗时 %v，说明重试没被跳过（RetryCount=2、RetryDelay=1s 应当立即返回）", elapsed)
+	}
+}
+
+// 对照组：普通失败仍然要重试，别把 IsPermanent 判宽了。
+func TestInstallStillRetriesTransientFailures(t *testing.T) {
+	fb := newFakeBackend()
+	fb.installErrs = []error{errors.New("Failed to connect to the server")}
+	e := New(fb, Options{
+		SkipExisting: true,
+		RetryCount:   1,
+		RetryDelay:   0,
+	})
+
+	summary, err := e.Install(context.Background(), manifestOf(
+		manifest.Package{ID: "git"},
+	))
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if summary.Succeeded != 1 {
+		t.Errorf("succeeded = %d, want 1（第一次失败、第二次成功）", summary.Succeeded)
+	}
+	if len(fb.installCalls) != 2 {
+		t.Errorf("Install 被调了 %d 次，want 2", len(fb.installCalls))
+	}
+}

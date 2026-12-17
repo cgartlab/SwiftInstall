@@ -450,6 +450,12 @@ func (e *Engine) retry(ctx context.Context, fn func() error) error {
 		if backend.IsUnavailable(lastErr) {
 			return lastErr
 		}
+		// 「源里没有这个包」「同一个包有多个版本」也是重试不掉的一类。
+		// 少了这一条，清单里几个不存在的包就能让用户白等
+		// RetryCount × RetryDelay 秒 × 包数，最后还是同一句「找不到」。
+		if backend.IsPermanent(lastErr) {
+			return lastErr
+		}
 		// Each failed attempt is recorded: "failed after 3 tries" is only
 		// diagnosable if the individual tries are in the log.
 		logger.Debug("尝试失败", "attempt", attempt+1, "of", maxAttempts, "error", lastErr)
