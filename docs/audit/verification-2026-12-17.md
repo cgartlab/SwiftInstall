@@ -120,7 +120,7 @@ dark /health  1.16:1 (需 4.5)  "平台"  fg=rgb(236,231,220) bg=rgb(251,248,241
 | `sis://` 在 macOS 未实现 | `protocol_other.go` 明说仅 Windows |
 | macOS / Linux 桌面产物 | `release.yml` 只编 `sis-desktop-windows-amd64.exe`；macOS 靠 `sis shortcut` 本地生成 `.app`，发布包里没有 .dmg |
 | 代码签名 | 用户明确说暂时不做 |
-| `@media (prefers-color-scheme)` 15 处 | 这次只补了影响可见性的几处；其余在「系统浅色 + 手动深色」组合下仍不生效，是同一类债 |
+| `@media (prefers-color-scheme)` 15 处 | **查下来基本不是问题**：`:root[data-theme="dark"]` 的优先级（0,2,0）高于页面 `:root`（0,1,0），那些 media 块在手动深色下被 styles.css 盖住了。实测「系统深色 + 手动深色」vs「系统浅色 + 手动深色」，逐元素比 backgroundColor / color / borderColor / boxShadow 等 11 个属性，`/`、`/store`、`/health`、`/settings`、`/swap` 全 0 差异。真正漏的只有两个 token：`--red-soft` 与 `--green-hi`（暗色值只在页面的 media 块里），已补进 styles.css |
 | 分支未合并 | `feat/p1-content`（116 提交，Mac 上开发）与本分支（231 提交）从 v0.4.0 分开，冲突 32 个文件。**需要产品方向决策** |
 
 ## 复现方式

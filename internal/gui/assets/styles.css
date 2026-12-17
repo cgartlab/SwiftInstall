@@ -36,6 +36,8 @@
   --err: #9A3D30;
   --on-moss: #2C4D3C;
   --line2: #E8E2D5;
+  --red-soft: #F5E3DE;
+  --green-hi: #4B7D60;
   --copper-soft: #F4EAD8;
   --red: #A24B3B;
   --danger: var(--red);
@@ -139,6 +141,8 @@
   --amber-soft: #3A2C18;
   --err: #D97757;
   --on-moss: #ECE7DC;
+  --red-soft: #3A2C18;
+  --green-hi: #4B7D60;
   --line2: #252118;
 
   /* 强调色上的文字。浅色主题里 --moss 是深绿、白字够看；暗色主题把 --moss
@@ -177,6 +181,8 @@
   --err: #9A3D30;
   --on-moss: #2C4D3C;
   --line2: #E8E2D5;
+  --red-soft: #F5E3DE;
+  --green-hi: #4B7D60;
   --copper-soft: #F4EAD8;
   --red: #A24B3B;
   --tile: #FFFFFF;
