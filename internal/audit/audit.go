@@ -47,6 +47,9 @@ type SystemLister struct {
 	// wingetList overrides the `winget list` invocation (mainly for tests).
 	// When nil the real command is run; it returns the raw stdout bytes.
 	// Only used when the effective OS is windows (see isWindows).
+	// brewList overrides the brew list invocation (mainly for tests).
+	// channel 是 "--formula" 或 "--cask"；返回原始 stdout。为 nil 时真的跑 brew。
+	brewList   func(ctx context.Context, channel string) ([]byte, error)
 	wingetList func(ctx context.Context) ([]byte, error)
 	// isWindowsOverride overrides the running-OS check (mainly for tests) so the
 	// Windows 目录扫描与 winget token 解析在任何 OS 上都能被确定性测试，
@@ -137,7 +140,7 @@ func (s SystemLister) Installed(ctx context.Context) ([]string, error) {
 	if s.isWindows() {
 		s.addWingetTokens(ctx, set)
 	} else {
-		addBrewTokens(ctx, set)
+		s.addBrewTokens(ctx, set)
 	}
 
 	res := make([]string, 0, len(set))
@@ -251,16 +254,32 @@ func (s SystemLister) addWingetTokens(ctx context.Context, set map[string]bool) 
 	}
 }
 
-// addBrewTokens 追加 Homebrew 的 formulae + casks token，用于改进 CLI 工具与
-// 通过 brew 安装的应用的匹配。brew 不可用时静默跳过。
-func addBrewTokens(ctx context.Context, set map[string]bool) {
-	if _, err := exec.LookPath("brew"); err == nil {
-		if out, err := execx.Command(ctx, "brew", "list").Output(); err == nil {
-			for _, line := range strings.Split(string(out), "\n") {
-				line = strings.TrimSpace(line)
-				if line != "" {
-					set[line] = true
-				}
+// addBrewTokens 追加 Homebrew 的 formula + cask token，用于匹配通过 brew 装的
+// 应用与命令行工具。brew 不可用时静默跳过。
+//
+// 必须分两个渠道跑：`brew list` 默认只列 formula，cask（Mac 上绝大多数 GUI
+// 应用：Chrome、VS Code、iTerm、Raycast…）要 `brew list --cask` 才看得到。
+// 以前只跑了 `brew list`，于是 macOS 上装的 cask 应用在体检里全是「未安装」，
+// 报告会推荐你去安装你早就装着的软件。
+func (s SystemLister) addBrewTokens(ctx context.Context, set map[string]bool) {
+	list := s.brewList
+	if list == nil {
+		if _, err := exec.LookPath("brew"); err != nil {
+			return
+		}
+		list = func(ctx context.Context, channel string) ([]byte, error) {
+			return execx.Command(ctx, "brew", "list", channel, "-1").Output()
+		}
+	}
+	for _, channel := range []string{"--formula", "--cask"} {
+		out, err := list(ctx, channel)
+		if err != nil {
+			// 这个渠道一个都没装时 brew 可能非零退出，不是错误。
+			continue
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			if name := strings.TrimSpace(line); name != "" {
+				set[name] = true
 			}
 		}
 	}
