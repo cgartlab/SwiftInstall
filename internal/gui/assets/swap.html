@@ -171,7 +171,7 @@ function front(c){return `<div class="face front">
   <div class="names"><span class="from">${esc(c.from)}</span><span class="arrow">→</span><span class="to">${esc(c.to)}</span></div>
   <div class="chips"><span>${esc(t("swap.better"))}</span><span class="chip free">${esc(licLabel(c.lic))}</span></div>
   <p class="why">${esc(c.why)}</p><div class="spacer"></div>
-  <div class="hint"><span>${esc(t("swap.dragHint"))}</span><button class="flipbtn" type="button">详情</button></div>
+  <div class="hint"><span>${esc(t("swap.dragHint"))}</span><button class="flipbtn" type="button">${esc(t("swap.detail"))}</button></div>
 </div>`;}
 function back(c){return `<div class="face back">
   <h3>${esc(c.from)} → ${esc(c.to)} · ${esc(t("swap.howTo"))}</h3>
@@ -179,7 +179,7 @@ function back(c){return `<div class="face back">
   <div class="step"><b>第一步</b>：${esc(c.step)}</div>
   ${c.src && safeHref(c.src) ? `<a class="src" href="${esc(safeHref(c.src))}" target="_blank" rel="noopener">官方来源 ↗</a>` : ""}
   <div class="spacer"></div>
-  <div class="hint"><span>只给指导，不自动安装 / 卸载</span><button class="flipbtn" type="button">返回</button></div>
+  <div class="hint"><span>${esc(t("tl.guideOnly"))}</span><button class="flipbtn" type="button">${esc(t("swap.back"))}</button></div>
 </div>`;}
 
 function render(){

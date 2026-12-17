@@ -152,7 +152,7 @@
       "tl.auditBtn": "用这份精选清单体检",
       "tl.decideBtn": "逐条决定平替",
       "tl.readFailed": "读取失败",
-      "tl.setAsManifest": "设为安装清单",
+      "tl.setAsManifest": "设为安装清单","tl.querying": "正在查询…","tl.queryFailed": "查询失败","tl.queryFailedMsg": "查询失败：{msg}","tl.guideOnly": "只给指导，不自动安装 / 卸载","store.marksCleared": "已清空标记。","swap.back": "返回","tl.aiPh": "这份精选清单里没有的软件？用 AI 查它是什么、有没有免费平替（需先配置 LLM）","tl.aiAria": "要查的软件名","tl.aiQuery": "查询",
 
       "audit.export": "导出精选清单",
       "audit.lockLocal": "本地扫描 · 数据不外传",
@@ -268,7 +268,7 @@
       "cmdk.updateInstalled": "更新已安装软件",
       "cmdk.updateInstalledD": "列出可升级的已装软件，逐项更新",
       "cmdk.decideOf": "逐条决策 · {name}",
-      "cmdk.decideOfD": "用平替滑卡逐条决定"
+      "cmdk.decideOfD": "用平替滑卡逐条决定","side.presetSave": "＋ 另存为预设","side.openStore": "＋ 打开软件库：搜索并安装新软件","side.llmSettings": "AI / LLM 设置","side.updateApp": "更新 SwiftInstall","side.updateAppTitle": "只查 SwiftInstall 本体有没有新版本，不影响已装软件","side.refreshTitle": "重新检测安装状态","side.searchPh": "在安装清单里搜索，也可以搜新软件…","side.searchAria": "搜索软件","side.srcToggleTitle": "默认只搜当前平台的包管理器；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）","side.srcToggle": "也搜 npm / GitHub","side.bulk": "批量选择","side.noPresets": "尚无预设","side.pending": "{n} 待安装 · 共 {m} 项","side.allDone": "{m} 项 · 已齐","side.pickName": "选择 {name}","status.installed": "已安装","status.missing": "未安装","status.checking": "检测中","bar.clearTitle": "取消当前全部勾选","bar.invertTitle": "把当前筛选下的勾选状态反转","bar.allTitle": "选中当前筛选下的全部","bar.update": "更新软件","bar.updateTitle": "列出可升级的已装软件，不涉及 SwiftInstall 本体","bar.updateAria": "更新已安装软件","bar.kbdTitle": "键盘快捷键（?）","bar.kbdAria": "键盘快捷键帮助","bar.cmdkTitle": "命令面板（Ctrl+K）","bar.cmdkAria": "打开命令面板","bar.masterAria": "全选 / 取消全选","brand.home": "SwiftInstall 首页","side.srcToggleTitleDyn": "默认只搜 {pm}；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）","bar.invertTitleN": "反转当前 {n} 项的勾选状态","bar.noneTitle": "当前没有勾选任何软件"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -401,7 +401,7 @@
       "tl.auditBtn": "Audit against this list",
       "tl.decideBtn": "Decide equivalents one by one",
       "tl.readFailed": "Could not read",
-      "tl.setAsManifest": "Use as install manifest",
+      "tl.setAsManifest": "Use as install manifest","tl.querying": "Querying…","tl.queryFailed": "Query failed","tl.queryFailedMsg": "Query failed: {msg}","tl.guideOnly": "Guidance only — nothing is installed or removed automatically","store.marksCleared": "Marks cleared.","swap.back": "Back","tl.aiPh": "Software not in this list? Ask AI what it is and whether a free alternative exists (needs LLM configured)","tl.aiAria": "Software name to look up","tl.aiQuery": "Look up",
 
       "audit.export": "Export curated list",
       "audit.lockLocal": "Local scan · nothing leaves this machine",
@@ -517,7 +517,7 @@
       "cmdk.updateInstalled": "Update installed software",
       "cmdk.updateInstalledD": "List upgradable packages and update them one by one",
       "cmdk.decideOf": "Decide · {name}",
-      "cmdk.decideOfD": "Go through the swap cards one by one"
+      "cmdk.decideOfD": "Go through the swap cards one by one","side.presetSave": "+ Save as preset","side.openStore": "+ Open the catalog: search and install new software","side.llmSettings": "AI / LLM settings","side.updateApp": "Update SwiftInstall","side.updateAppTitle": "Checks only whether SwiftInstall itself has a new version; installed software is untouched","side.refreshTitle": "Re-check install status","side.searchPh": "Search the manifest, or search for new software…","side.searchAria": "Search software","side.srcToggleTitle": "By default only the current platform's package manager; turning this on also queries npm and GitHub (5–10 seconds slower)","side.srcToggle": "Also search npm / GitHub","side.bulk": "Bulk selection","side.noPresets": "No presets yet","side.pending": "{n} to install · {m} total","side.allDone": "{m} items · all present","side.pickName": "Select {name}","status.installed": "Installed","status.missing": "Not installed","status.checking": "Checking","bar.clearTitle": "Clear all current selections","bar.invertTitle": "Invert the selection under the current filter","bar.allTitle": "Select everything under the current filter","bar.update": "Update software","bar.updateTitle": "List installed software with updates available; SwiftInstall itself is not involved","bar.updateAria": "Update installed software","bar.kbdTitle": "Keyboard shortcuts (?)","bar.kbdAria": "Keyboard shortcuts help","bar.cmdkTitle": "Command palette (Ctrl+K)","bar.cmdkAria": "Open the command palette","bar.masterAria": "Select all / clear all","brand.home": "SwiftInstall home","side.srcToggleTitleDyn": "By default only {pm}; turning this on also queries npm and GitHub (5–10 seconds slower)","bar.invertTitleN": "Invert the selection of the current {n} items","bar.noneTitle": "Nothing is selected right now"
 
     }
   };

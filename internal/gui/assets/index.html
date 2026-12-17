@@ -137,7 +137,7 @@
       <section class="block">
         <h2 class="block-h" data-i18n="side.presets">预设</h2>
         <ul id="presetList" class="presets"></ul>
-        <button id="presetSave" class="linkbtn">＋ 另存为预设</button>
+        <button id="presetSave" class="linkbtn" data-i18n="side.presetSave">＋ 另存为预设</button>
       </section>
 
       <section class="block stats">
@@ -148,14 +148,14 @@
 
       <section class="block">
         <h2 class="block-h" data-i18n="side.find">找软件</h2>
-        <a href="/store" class="linkbtn findlib">＋ 打开软件库：搜索并安装新软件</a>
+        <a href="/store" class="linkbtn findlib" data-i18n="side.openStore">＋ 打开软件库：搜索并安装新软件</a>
         <p class="findhint" data-i18n="side.findHint">不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。</p>
       </section>
 
       <div class="side-actions">
-        <button id="openLLM" class="sidebtn">AI / LLM 设置</button>
-        <button id="checkAppUpdate" class="sidebtn" title="只查 SwiftInstall 本体有没有新版本，不影响已装软件">更新 SwiftInstall</button>
-        <button id="refresh" class="sidebtn iconbtn" title="重新检测安装状态" aria-label="重新检测安装状态">
+        <button id="openLLM" class="sidebtn" data-i18n="side.llmSettings">AI / LLM 设置</button>
+        <button id="checkAppUpdate" class="sidebtn" title="只查 SwiftInstall 本体有没有新版本，不影响已装软件" data-i18n-title="side.updateAppTitle" data-i18n="side.updateApp">更新 SwiftInstall</button>
+        <button id="refresh" class="sidebtn iconbtn" title="重新检测安装状态" aria-label="重新检测安装状态" data-i18n-title="side.refreshTitle" data-i18n-aria="side.refreshTitle">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
         </button>
       </div>
@@ -172,29 +172,29 @@
       <div class="bar">
         <div class="filter">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-          <input id="search" type="text" placeholder="在安装清单里搜索，也可以搜新软件…" autocomplete="off" spellcheck="false" aria-label="搜索软件">
-          <label class="srcToggle" id="srcToggle" title="默认只搜当前平台的包管理器；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）">
+          <input id="search" type="text" placeholder="在安装清单里搜索，也可以搜新软件…" data-i18n-ph="side.searchPh" autocomplete="off" spellcheck="false" aria-label="搜索软件" data-i18n-aria="side.searchAria">
+          <label class="srcToggle" id="srcToggle" title="默认只搜当前平台的包管理器；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）" data-i18n-title="side.srcToggleTitle">
             <input type="checkbox" id="searchAllSources">
-            <span>也搜 npm / GitHub</span>
+            <span data-i18n="side.srcToggle">也搜 npm / GitHub</span>
           </label>
         </div>
         <div class="bar-right">
-          <div class="selgroup" role="group" aria-label="批量选择">
-            <button class="mini danger" id="selNone" title="取消当前全部勾选" data-i18n="bar.clear">清空选择</button>
-            <button class="mini" id="selInvert" title="把当前筛选下的勾选状态反转" data-i18n="bar.invert">反选</button>
+          <div class="selgroup" role="group" aria-label="批量选择" data-i18n-aria="side.bulk">
+            <button class="mini danger" id="selNone" title="取消当前全部勾选" data-i18n-title="bar.clearTitle" data-i18n="bar.clear">清空选择</button>
+            <button class="mini" id="selInvert" title="把当前筛选下的勾选状态反转" data-i18n-title="bar.invertTitle" data-i18n="bar.invert">反选</button>
             <label class="selectall">
               <input type="checkbox" id="selectAll">
               <span id="selectAllLabel">全选</span>
             </label>
           </div>
-          <button id="checkUpdates" class="btn" title="列出可升级的已装软件，不涉及 SwiftInstall 本体" aria-label="更新已安装软件">
+          <button id="checkUpdates" class="btn" title="列出可升级的已装软件，不涉及 SwiftInstall 本体" aria-label="更新已安装软件" data-i18n-title="bar.updateTitle" data-i18n-aria="bar.updateAria">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
-            更新软件
+            <span data-i18n="bar.update">更新软件</span>
           </button>
           <span class="vsep" aria-hidden="true"></span>
           <div class="bar-tools">
-            <button class="utilbtn" id="kbdBtn" title="键盘快捷键（?）" aria-label="键盘快捷键帮助">?</button>
-            <button class="utilbtn" id="cmdkBtn" onclick="window.__cmdkOpen&&window.__cmdkOpen()" title="命令面板（Ctrl+K）" aria-label="打开命令面板">Ctrl K</button>
+            <button class="utilbtn" id="kbdBtn" title="键盘快捷键（?）" aria-label="键盘快捷键帮助" data-i18n-title="bar.kbdTitle" data-i18n-aria="bar.kbdAria">?</button>
+            <button class="utilbtn" id="cmdkBtn" onclick="window.__cmdkOpen&&window.__cmdkOpen()" title="命令面板（Ctrl+K）" aria-label="打开命令面板" data-i18n-title="bar.cmdkTitle" data-i18n-aria="bar.cmdkAria">Ctrl K</button>
           </div>
         </div>
       </div>
@@ -221,7 +221,7 @@
   <div id="updOverlay" class="overlay" hidden>
     <div class="panel upd" role="dialog" aria-modal="true" aria-labelledby="updTitle">
       <div class="panel-head">
-        <div class="panel-title" id="updTitle">更新软件</div>
+        <div class="panel-title" id="updTitle" data-i18n="bar.update">更新软件</div>
         <div class="panel-sub" id="updSub"></div>
       </div>
 
@@ -233,13 +233,13 @@
       -->
       <div class="upd-toolbar" id="updToolbar">
         <label class="upd-master">
-          <input type="checkbox" id="updMaster" aria-label="全选 / 取消全选" />
+          <input type="checkbox" id="updMaster" aria-label="全选 / 取消全选" data-i18n-aria="bar.masterAria" />
           <span id="updCount">已选 0 / 共 0 项</span>
         </label>
         <div class="upd-tools">
-          <button class="mini danger" id="updNone" title="取消当前全部勾选">清空选择</button>
-          <button class="mini" id="updInvert" title="把当前筛选下的勾选状态反转">反选</button>
-          <button class="mini" id="updAll" title="选中当前筛选下的全部">全选</button>
+          <button class="mini danger" id="updNone" title="取消当前全部勾选" data-i18n-title="bar.clearTitle">清空选择</button>
+          <button class="mini" id="updInvert" title="把当前筛选下的勾选状态反转" data-i18n-title="bar.invertTitle">反选</button>
+          <button class="mini" id="updAll" title="选中当前筛选下的全部" data-i18n-title="bar.allTitle">全选</button>
         </div>
         <div class="upd-filters" id="updFilters" role="group" aria-label="筛选可更新项">
           <button data-f="all" class="on">全部 <b>0</b></button>

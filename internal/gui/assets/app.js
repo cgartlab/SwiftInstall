@@ -431,7 +431,7 @@ async function loadState() {
     // 搜索开关的提示文案要说对平台：Mac 上默认搜的是 brew，不是 winget。
     const pm = s.backend === "homebrew" ? "brew" : (s.backend || "包管理器");
     const tg = $("srcToggle");
-    if (tg) tg.title = "默认只搜 " + pm + "；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）";
+    if (tg) tg.title = tf("side.srcToggleTitleDyn", { pm: pm });
     $("source").textContent = s.source || "（未指定安装清单）";
     render();
     // 缓存到 sessionStorage：切页时先用它即时渲染，不必等网络
@@ -591,7 +591,7 @@ function render() {
     count.className = "section-count";
     // 「13 项」不够用：用户想知道的是这里面还有几个没装。
     const missing = items.filter((p) => !state.installed[p.id]).length;
-    count.textContent = missing > 0 ? `${missing} 待安装 · 共 ${items.length} 项` : `${items.length} 项 · 已齐`;
+    count.textContent = missing > 0 ? tf("side.pending", { n: missing, m: items.length }) : tf("side.allDone", { m: items.length });
     head.append(title, count);
     sec.appendChild(head);
     for (const p of items) sec.appendChild(renderRow(p));
@@ -635,7 +635,7 @@ function renderRow(p) {
   cb.type = "checkbox";
   // 读屏器念的是可访问名称，不是 placeholder 也不是视觉上的位置。
   // 以前 53 个复选框全是无名控件，用户只能听到「复选框」四个字。
-  cb.setAttribute("aria-label", "选择 " + (p.name || p.id));
+  cb.setAttribute("aria-label", tf("side.pickName", { name: p.name || p.id }));
   cb.checked = state.selected.has(p.id);
   cb.addEventListener("change", () => {
     if (cb.checked) state.selected.add(p.id);
@@ -706,7 +706,7 @@ function renderRow(p) {
   status.innerHTML = `<span class="led"></span>`;
   status.appendChild(
     document.createTextNode(
-      st === "installed" ? "已安装" : st === "missing" ? "未安装" : "检测中"
+      st === "installed" ? t("status.installed") : st === "missing" ? t("status.missing") : t("status.checking")
     )
   );
 
@@ -921,7 +921,7 @@ function syncSelectAll(filtered) {
   if (inv) {
     inv.disabled = filtered.length === 0;
     inv.title = filtered.length
-      ? `反转当前 ${filtered.length} 项的勾选状态`
+      ? tf("bar.invertTitleN", { n: filtered.length })
       : "当前筛选下没有可反选的软件";
   }
   const none = $("selNone");
@@ -929,7 +929,7 @@ function syncSelectAll(filtered) {
     none.disabled = state.selected.size === 0;
     none.title = state.selected.size
       ? `取消已勾选的 ${state.selected.size} 项（不改动清单内容）`
-      : "当前没有勾选任何软件";
+      : t("bar.noneTitle");
   }
 }
 
@@ -1531,7 +1531,7 @@ async function loadPresetList(selected) {
     const names = r.presets || [];
     state.presets = names;
     if (names.length === 0) {
-      ul.innerHTML = '<li class="muted">尚无预设</li>';
+      ul.innerHTML = '<li class="muted">' + esc(t("side.noPresets")) + '</li>';
       return;
     }
     for (const n of names) {

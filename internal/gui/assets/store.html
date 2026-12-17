@@ -260,7 +260,7 @@
     <div class="st-marks" id="marks">
       <span id="marksText"></span>
       <span class="tip" data-i18n="store.markedTip">已写进你的安装清单，可在「安装清单」页看到</span>
-      <button class="st-b sm" id="marksClear" type="button" title="只清掉这一页的标记；已经写进安装清单的条目要到安装清单页删除" data-i18n-title="store.clearMarksTitle">清空标记</button>
+      <button class="st-b sm" id="marksClear" type="button" title="只清掉这一页的标记；已经写进安装清单的条目要到安装清单页删除" data-i18n-title="store.clearMarksTitle" data-i18n="store.clearMarks">清空标记</button>
     </div>
   </header>
 
@@ -1380,7 +1380,7 @@ async function loadJSON(url, init) {
       b.setAttribute("aria-pressed", "false");
       b.textContent = "加入清单";
     });
-    toast("已清空标记。");
+    toast(t("store.marksCleared"));
   });
 
   $("#cfCancel").addEventListener("click", () => closeOverlay($("#cf")));

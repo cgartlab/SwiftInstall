@@ -195,7 +195,7 @@
   // 牌子上的文字被 CSS 隐藏了（.appnav .brand span { display: none }），
   // 图片又是装饰性的 alt=""，于是这个链接的可访问名称是空的——读屏器只念
   // 「链接」。补一个显式名称。
-  brand.setAttribute("aria-label", "SwiftInstall 首页");
+  brand.setAttribute("aria-label", t("brand.home"));
   const mark = document.createElement("img");
   mark.src = "/favicon.ico";
   mark.alt = "";
