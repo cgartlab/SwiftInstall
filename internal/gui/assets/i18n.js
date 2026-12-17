@@ -220,7 +220,21 @@
       "store.noLists": "还没有可用的精选清单，用上面的搜索框找软件吧。",
       "store.loadingLists": "正在读取清单…",
       "store.listFailed": "这份精选清单读不出来。",
-      "store.itemsUnit": " 款"
+      "store.itemsUnit": " 款",
+      "store.updatedSuffix": " 更新",
+      "store.discoverSubDyn": "人工挑过：{aud} · 免费或开源优先",
+
+      "page.store": "SwiftInstall — 软件库",
+      "page.audit": "SwiftInstall — 环境体检",
+      "page.toollists": "SwiftInstall — 精选清单",
+      "page.swap": "SwiftInstall · 逐条决策",
+      "page.health": "SwiftInstall · 系统自检",
+      "page.share": "SwiftInstall · 分享卡片",
+      "page.settings": "设置 · SwiftInstall",
+
+      "audit.firstTitleHtml": "先看看你的电脑<br>装了什么。",
+      "audit.firstLedeHtml": "这一步只是「看一眼」你的电脑：<b>不会改动、也不会卸载任何东西</b>。我们扫描你已安装的软件，按可核验的维度给出客观评价，并找出其中更适合你的<b>免费 / 开源平替</b>。全程本地完成，你决定要不要换。",
+      "audit.legend": "判断基于可核验维度（授权、免费版范围、维护活跃度、隐私、可导出性），非主观好坏。精选清单："
     },
     en: {
       "app.name": "SwiftInstall",
@@ -421,7 +435,21 @@
       "store.noLists": "No curated lists are available yet — use the search box above.",
       "store.loadingLists": "Reading lists…",
       "store.listFailed": "Could not read this curated list.",
-      "store.itemsUnit": " tools"
+      "store.itemsUnit": " tools",
+      "store.updatedSuffix": " updated",
+      "store.discoverSubDyn": "Hand-picked for {aud} · free or open source first",
+
+      "page.store": "SwiftInstall — Catalog",
+      "page.audit": "SwiftInstall — Audit",
+      "page.toollists": "SwiftInstall — Curated lists",
+      "page.swap": "SwiftInstall · Decide",
+      "page.health": "SwiftInstall · Diagnostics",
+      "page.share": "SwiftInstall · Share card",
+      "page.settings": "Settings · SwiftInstall",
+
+      "audit.firstTitleHtml": "Take a look at<br>what's on your machine.",
+      "audit.firstLedeHtml": "This only <i>looks</i> at your machine: <b>nothing is changed, nothing is uninstalled</b>. We scan the software you already have, rate it on verifiable dimensions, and surface the ones that have a better <b>free / open-source equivalent</b>. Everything runs locally; you decide whether to switch.",
+      "audit.legend": "Judgements rest on verifiable dimensions (licensing, free-tier scope, maintenance activity, privacy, exportability), not on taste. Curated list:"
 
     }
   };
@@ -497,6 +525,13 @@
     nodes = document.querySelectorAll("[data-i18n-ph]");
     for (var m = 0; m < nodes.length; m++) {
       nodes[m].setAttribute("placeholder", t(nodes[m].getAttribute("data-i18n-ph")));
+    }
+    // data-i18n-html：文案里本身带 <br> / <b> 这类标签的段落。textContent 会
+    // 把它们当文字输出，所以这类必须用 innerHTML——键值是我们自己写的常量，
+    // 不含外部输入，直接赋 innerHTML 是安全的。
+    nodes = document.querySelectorAll("[data-i18n-html]");
+    for (var n = 0; n < nodes.length; n++) {
+      nodes[n].innerHTML = t(nodes[n].getAttribute("data-i18n-html"));
     }
   }
 

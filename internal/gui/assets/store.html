@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SwiftInstall — 软件库</title>
+<title data-i18n="page.store">SwiftInstall — 软件库</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="/favicon.ico">
 <style>
@@ -782,7 +782,7 @@ async function loadJSON(url, init) {
       '<button class="st-list' + (b.id === S.listId ? " on" : "") + '" type="button"' +
       (b.id === S.listId ? ' aria-current="true"' : "") + ' data-id="' + esc(b.id) + '">' +
         '<div class="t">' + esc(b.title) + "</div>" +
-        '<div class="m">' + (b.items || 0) + " 款" + (b.updated ? " · " + esc(b.updated) + " 更新" : "") + "</div>" +
+        '<div class="m">' + (b.items || 0) + esc(t("store.itemsUnit")) + (b.updated ? " · " + esc(b.updated) + esc(t("store.updatedSuffix")) : "") + "</div>" +
       "</button>"
     ).join("");
     $$("#lists .st-list").forEach((el) => {
@@ -820,7 +820,7 @@ async function loadJSON(url, init) {
         '<div class="hint">可以先换左边其它清单，或者用上面的搜索框直接找软件。</div></div>';
       return;
     }
-    if (c.audience) $("#discoverSub").textContent = "人工挑过：" + c.audience + " · 免费或开源优先";
+    if (c.audience) $("#discoverSub").textContent = tf("store.discoverSubDyn", { aud: c.audience });
 
     // 按分类分组，保持首次出现的顺序——和「精选清单」页的读法一致。
     const cats = [];
