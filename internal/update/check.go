@@ -142,14 +142,55 @@ func newHTTPClient(proxy string) (*http.Client, error) {
 	}
 	if strings.TrimSpace(proxy) == "" {
 		tr.Proxy = http.ProxyFromEnvironment
-		return &http.Client{Transport: tr}, nil
+		return &http.Client{Transport: tr, CheckRedirect: checkRedirect}, nil
 	}
 	u, err := url.Parse(strings.TrimSpace(proxy))
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		return nil, fmt.Errorf("代理地址无效：%q（示例：http://127.0.0.1:10809）", proxy)
 	}
 	tr.Proxy = http.ProxyURL(u)
-	return &http.Client{Transport: tr}, nil
+	return &http.Client{Transport: tr, CheckRedirect: checkRedirect}, nil
+}
+
+// isGitHubHost 判断主机是不是 GitHub 自己的域名。
+//
+// GitHub 的 release 资产下载会 302 到 objects.githubusercontent.com，
+// 所以两类域名都要放行。
+func isGitHubHost(host string) bool {
+	h := strings.ToLower(host)
+	return h == "github.com" ||
+		strings.HasSuffix(h, ".github.com") ||
+		h == "githubusercontent.com" ||
+		strings.HasSuffix(h, ".githubusercontent.com")
+}
+
+// checkRedirect 拦住指向 GitHub 之外的重定向。
+//
+// 下载地址来自 GitHub API 的响应（browser_download_url）。正常情况下它总是
+// github.com，但代码不该相信响应内容——一个被篡改的响应（账号被盗、代理返回
+// 伪造 JSON）可以把下载指向任意主机，而 SHA256SUMS 拦不住：校验文件也来自
+// 同一个响应。所以初始地址与每一跳重定向都必须在 GitHub 的域名下。
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return fmt.Errorf("重定向次数过多")
+	}
+	if !AssetURLAllowed(req.URL.String()) {
+		return fmt.Errorf("拒绝跟随到 GitHub 之外的重定向（%s）", req.URL.Host)
+	}
+	return nil
+}
+
+// validateAssetURL 在下载前确认地址是 https 且落在 GitHub 的域名下。
+func validateAssetURL(raw string) error {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return fmt.Errorf("升级失败：下载地址无效（%q）", raw)
+	}
+	if !AssetURLAllowed(raw) {
+		return fmt.Errorf("升级失败：下载地址不在 GitHub 上（%s），拒绝自动升级；请从 https://github.com/%s/%s/releases 手动下载",
+			u.Host, RepoOwner, RepoName)
+	}
+	return nil
 }
 
 // apiStatusError turns a non-200 GitHub answer into something a person can act
@@ -174,4 +215,18 @@ func apiStatusError(resp *http.Response) error {
 	default:
 		return fmt.Errorf("检查更新失败：GitHub 返回了 HTTP %d，请稍后再试", resp.StatusCode)
 	}
+}
+
+// AssetURLAllowed 判断一个下载地址是否可信。导出是为了让其它包的端到端升级测试
+// （internal/cli、internal/gui）能把 httptest 地址放行——它们也走 Apply。
+//
+// 生产环境只认 https + GitHub 的域名。测试会把它替换成「任何 httptest 地址都
+// 行」——那些服务器跑在 http://127.0.0.1:PORT 上，正好被这条规则拦住。
+// 做成变量是为了让测试能走通，而不是为了放宽生产环境的限制。
+var AssetURLAllowed = func(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u == nil {
+		return false
+	}
+	return u.Scheme == "https" && isGitHubHost(u.Host)
 }
