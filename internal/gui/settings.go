@@ -3,6 +3,7 @@ package gui
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -233,12 +234,17 @@ func (s *server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		writeJSON(w, http.StatusOK, s.settingsPayload())
 	case http.MethodPost:
-		var body Settings
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&body); err != nil {
+		var raw map[string]json.RawMessage
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&raw); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "无效 JSON"})
 			return
 		}
-		if err := SaveSettings(body); err != nil {
+		merged, err := applySettingsPatch(raw)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "无效的设置项：" + err.Error()})
+			return
+		}
+		if err := SaveSettings(merged); err != nil {
 			writeJSON(w, http.StatusOK, map[string]any{"ok": false, "error": "保存失败：" + err.Error()})
 			return
 		}
@@ -246,6 +252,67 @@ func (s *server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "不支持的方法"})
 	}
+}
+
+// applySettingsPatch 把「只带部分字段」的请求合并到当前设置上。
+//
+// 以前这里是整体覆盖：主界面每次刷新列表都会 POST 一次 `{selectedIds}` 来记住
+// 勾选，于是用户在设置页刚选的深色主题、填的代理、改的重试次数，会在下一次
+// 列表刷新时被悄悄写回默认值——不报错，只是「怎么又变回去了」。
+// 现在只有请求里真的出现的键才会改，其余保持原样；出现但取值非法的键直接
+// 返回 400，而不是把它悄悄改成一个用户没选过的值。
+func applySettingsPatch(raw map[string]json.RawMessage) (Settings, error) {
+	cur := LoadSettings()
+	for key, v := range raw {
+		var err error
+		switch key {
+		case "theme":
+			err = json.Unmarshal(v, &cur.Theme)
+		case "shortcuts":
+			err = json.Unmarshal(v, &cur.Shortcuts)
+		case "behavior":
+			err = applyBehaviorPatch(v, &cur.Behavior)
+		case "selectedIds":
+			err = json.Unmarshal(v, &cur.SelectedIds)
+		case "autoCheckUpdate":
+			err = json.Unmarshal(v, &cur.AutoCheckUpdate)
+		case "confirmBeforeRun":
+			err = json.Unmarshal(v, &cur.ConfirmBeforeRun)
+		}
+		if err != nil {
+			return cur, fmt.Errorf("%s: %w", key, err)
+		}
+	}
+	return cur, nil
+}
+
+// applyBehaviorPatch 逐字段合并 behavior。
+//
+// skipExisting 是 *bool：null 表示「跟随清单文件」，是一个有意义的取值，
+// 不能和「没提供这个字段」混为一谈，所以这里按字段是否出现来判断，
+// 而不是看它解出来是不是零值。
+func applyBehaviorPatch(v json.RawMessage, b *Behavior) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(v, &fields); err != nil {
+		return err
+	}
+	for key, fv := range fields {
+		var err error
+		switch key {
+		case "skipExisting":
+			err = json.Unmarshal(fv, &b.SkipExisting)
+		case "retryCount":
+			err = json.Unmarshal(fv, &b.RetryCount)
+		case "retryDelay":
+			err = json.Unmarshal(fv, &b.RetryDelay)
+		case "proxy":
+			err = json.Unmarshal(fv, &b.Proxy)
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", key, err)
+		}
+	}
+	return nil
 }
 
 // handleSettingsReset 恢复默认设置。
@@ -334,6 +401,18 @@ func (s *server) engineOptions(action string) engine.Options {
 		RetryCount:   retry,
 		RetryDelay:   delay,
 	}
+}
+
+// newEngine 构造 /api/plan 与 /api/run 共用的引擎。
+//
+// 两条路径必须完全一致：弹层由 /api/plan 生成，用户是看着那句「另有 N 项未
+// 安装，将跳过」才点确认的；如果 /api/run 用的是另一套（比如少了跨源后端），
+// 它会把 npm / GitHub 来源的包真的卸掉——弹层说的和实际做的正好相反。
+// 以前 plan 漏了 SetBackends，就是这么错的。
+func (s *server) newEngine(action string) *engine.Engine {
+	eng := engine.New(s.opts.Backend, s.engineOptions(action))
+	eng.SetBackends(s.extra)
+	return eng
 }
 
 // injectTheme 把 data-theme 写进 <html> 标签。

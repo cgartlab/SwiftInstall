@@ -195,6 +195,11 @@ func TestRunUpdateRefusesWithoutYes(t *testing.T) {
 // executable. This is the end-to-end the task asks for, without ever touching
 // the real installed program.
 func TestRunUpdateAppliesWithYes(t *testing.T) {
+	// 下载地址校验只放行 https + GitHub 域名，而这里的端到端测试用的是
+	// httptest 服务器（http://127.0.0.1:PORT）。临时放开，测完还原。
+	prevAllow := update.AssetURLAllowed
+	update.AssetURLAllowed = func(string) bool { return true }
+	defer func() { update.AssetURLAllowed = prevAllow }()
 	work := t.TempDir()
 	target := filepath.Join(work, releaseAssetName())
 	if err := os.WriteFile(target, fakeExeBytes("old-build"), 0o755); err != nil {
@@ -228,8 +233,14 @@ func TestRunUpdateAppliesWithYes(t *testing.T) {
 	if applied.Previous != "v0.5.0" || applied.Latest != "v0.6.0" {
 		t.Errorf("versions = %+v", applied)
 	}
-	if applied.Target != target {
-		t.Errorf("target = %q, want %q", applied.Target, target)
+	// update 内部会把路径解析成真实文件（换文件要换真正那个文件，不是链接）；
+	// t.TempDir() 在有些环境（%TEMP% 是 junction）给的是链接路径。
+	wantTarget := target
+	if real, e := filepath.EvalSymlinks(target); e == nil {
+		wantTarget = real
+	}
+	if applied.Target != wantTarget {
+		t.Errorf("target = %q, want %q", applied.Target, wantTarget)
 	}
 
 	installed, err := os.ReadFile(target)

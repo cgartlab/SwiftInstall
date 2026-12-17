@@ -117,7 +117,7 @@ func TestWingetNotReady(t *testing.T) {
 func TestWingetIsInstalledTrue(t *testing.T) {
 	var calls []wingetCall
 	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
-		return wingetOK("Git.Git Git 2.45.0\n")
+		return wingetOK("名称  ID       版本\n----  -------  ------\nGit   Git.Git  2.45.0\n")
 	}))
 
 	installed, err := w.IsInstalled(context.Background(), "Git.Git")
@@ -180,26 +180,23 @@ func TestWingetIsInstalledGenuineError(t *testing.T) {
 	}
 }
 
-// TestWingetIsInstalledSubstringFalsePositive documents a KNOWN weakness of the
-// `strings.Contains` judgment in IsInstalled. Because the whole listing is
-// substring-matched, an id like "git" can be reported installed from a row that
-// merely contains it as a substring (e.g. "git-lfs"), even though `--exact` is
-// passed. We record the behaviour here WITHOUT changing IsInstalled's
-// semantics, so the risk is visible and a future stricter match is a conscious
-// decision.
-func TestWingetIsInstalledSubstringFalsePositive(t *testing.T) {
+// IsInstalled 以前用 `strings.Contains(out.Stdout, id)` 判断，整个输出做子串
+// 匹配：查 "git" 会被 "git-lfs" 那一行命中，报「已安装」。
+// 这条测试以前是「记录已知缺陷」，现在改成断言缺陷已修——比对方式换成了
+// 解析 winget list 的表格、按 ID 列做大小写不敏感的全等匹配。
+func TestWingetIsInstalledNoSubstringFalsePositive(t *testing.T) {
 	var calls []wingetCall
 	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(int, wingetCall) (*Output, error) {
-		// Only "git-lfs" is present; a bare "git" is not. Contains("git") still matches.
-		return wingetOK("Git.LFS  git-lfs  3.5.0\n")
+		// 只有 git-lfs，没有 git。
+		return wingetOK("名称     ID       版本\n------   ------   ------\nGit LFS  git-lfs  3.5.0\n")
 	}))
 
 	installed, err := w.IsInstalled(context.Background(), "git")
 	if err != nil {
 		t.Fatalf("IsInstalled() error = %v", err)
 	}
-	if !installed {
-		t.Fatal("IsInstalled() = false; documents substring false positive (id \"git\" matched \"git-lfs\")")
+	if installed {
+		t.Fatal("IsInstalled() = true；ID 比对应当是全等匹配，不该被 git-lfs 命中")
 	}
 }
 
@@ -640,5 +637,168 @@ func TestWingetInstalledSetSatisfiesInterface(t *testing.T) {
 	var be Backend = NewWingetBackend()
 	if _, ok := be.(InstalledSetProvider); !ok {
 		t.Fatal("*WingetBackend does not implement backend.InstalledSetProvider")
+	}
+}
+
+// 清单里的写法常和 winget 自己记的不一样：清单 Filosottile.Mkcert、winget 记
+// FiloSottile.mkcert。--exact 是大小写敏感的，于是卸载报「找不到与输入条件
+// 匹配的已安装程序包」——用户看到「明明装着却说没装」。
+// 实测（一台机器）5 个包里 5 个都对不上大小写。
+func TestUninstallRetriesWithCanonicalCasing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		joined := strings.Join(inv.Args, " ")
+		switch {
+		case strings.HasPrefix(joined, "uninstall") && strings.Contains(joined, "Filosottile.Mkcert"):
+			return wingetExit(0x8A150014, "找不到与输入条件匹配的已安装程序包。")
+		case strings.HasPrefix(joined, "list"):
+			return wingetOK("名称            ID                     版本\n" +
+				"--------------  ---------------------  ------\n" +
+				"mkcert          FiloSottile.mkcert     1.4.4\n")
+		case strings.HasPrefix(joined, "uninstall") && strings.Contains(joined, "FiloSottile.mkcert"):
+			return wingetOK("已成功卸载")
+		}
+		return wingetOK("")
+	}))
+
+	if _, err := w.Uninstall(context.Background(), "Filosottile.Mkcert"); err != nil {
+		t.Fatalf("大小写不同也应当卸载成功，实际: %v", err)
+	}
+	if len(calls) != 3 {
+		t.Fatalf("winget 调用次数 = %d，want 3（uninstall → list → uninstall 重试）", len(calls))
+	}
+}
+
+// 重试也失败时必须把原错误抛回去，不能假装成功。
+func TestUninstallRetryStillFailing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		joined := strings.Join(inv.Args, " ")
+		if strings.HasPrefix(joined, "list") {
+			return wingetOK("名称  ID  版本\n----\nother  Other.Pkg  1.0\n")
+		}
+		return wingetExit(0x8A150014, "找不到与输入条件匹配的已安装程序包。")
+	}))
+	if _, err := w.Uninstall(context.Background(), "Filosottile.Mkcert"); err == nil {
+		t.Fatal("找不到可用的真实写法时应当报错")
+	}
+}
+
+// 大小写完全一致时不能多跑一次 winget list（正常路径不该变慢）。
+func TestUninstallNoRetryWhenCasingMatches(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, _ wingetCall) (*Output, error) {
+		return wingetOK("已成功卸载")
+	}))
+	if _, err := w.Uninstall(context.Background(), "Git.Git"); err != nil {
+		t.Fatalf("Uninstall: %v", err)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("成功时只该调用 1 次，实际 %d", len(calls))
+	}
+}
+
+// 安装与卸载是同一个根因：winget 的 --exact 大小写敏感，清单写法常和源目录
+// 不一致。清单 Filosottile.Mkcert、源目录 FiloSottile.mkcert —— 用清单写法
+// 安装会报「找不到与输入条件匹配的包」。
+func TestInstallRetriesWithCanonicalCasing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		joined := strings.Join(inv.Args, " ")
+		switch {
+		case strings.HasPrefix(joined, "install") && strings.Contains(joined, "Filosottile.Mkcert"):
+			return wingetExit(0x8A150014, "找不到与输入条件匹配的包。")
+		case strings.HasPrefix(joined, "search"):
+			return wingetOK("名称    ID                 版本   源\n" +
+				"------  -----------------  ------  ------\n" +
+				"mkcert  FiloSottile.mkcert  1.4.4   winget\n")
+		case strings.HasPrefix(joined, "install") && strings.Contains(joined, "FiloSottile.mkcert"):
+			return wingetOK("已成功安装")
+		}
+		return wingetOK("")
+	}))
+
+	if _, err := w.Install(context.Background(), "Filosottile.Mkcert", InstallOptions{}); err != nil {
+		t.Fatalf("大小写不同也应当安装成功，实际: %v", err)
+	}
+	if len(calls) != 3 {
+		t.Fatalf("winget 调用次数 = %d，want 3（install → search → install 重试）", len(calls))
+	}
+}
+
+// 正常安装不能多跑一次 search。
+func TestInstallNoRetryWhenCasingMatches(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, _ wingetCall) (*Output, error) {
+		return wingetOK("已成功安装")
+	}))
+	if _, err := w.Install(context.Background(), "Git.Git", InstallOptions{}); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("成功时只该调用 1 次，实际 %d", len(calls))
+	}
+}
+
+// 重试也失败时把错误抛回去，不能假装装上了。
+func TestInstallRetryStillFailing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		if strings.HasPrefix(strings.Join(inv.Args, " "), "search") {
+			return wingetOK("名称  ID  版本\n----\nother  Other.Pkg  1.0\n")
+		}
+		return wingetExit(0x8A150014, "找不到与输入条件匹配的包。")
+	}))
+	if _, err := w.Install(context.Background(), "Filosottile.Mkcert", InstallOptions{}); err == nil {
+		t.Fatal("找不到可用的真实写法时应当报错")
+	}
+}
+
+// IsInstalled 以前有两处大小写敏感：`list --id X --exact` 的查询，以及
+// `strings.Contains(out.Stdout, id)` 的输出比对。清单写 Filosottile.Mkcert、
+// winget 记 FiloSottile.mkcert 时，它会说「未安装」——而 sis status 用的是
+// 大小写不敏感的批量清单，说「已安装」。同一个功能两个答案。
+func TestIsInstalledCaseInsensitive(t *testing.T) {
+	table := []struct {
+		name    string
+		id      string
+		exactOK bool
+		listOut string
+		canon   string
+		want    bool
+	}{
+		{"完全一致", "Git.Git", true, "名称  ID\n----\nGit  Git.Git\n", "", true},
+		{"输出大小写不同", "Git.Git", true, "名称  ID\n----\ngit  GIT.GIT\n", "", true},
+		{"查询大小写不同但能查回来", "Filosottile.Mkcert", false, "", "FiloSottile.mkcert", true},
+		{"确实没装", "No.SuchPkg", false, "", "", false},
+	}
+	for _, tc := range table {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls []wingetCall
+			w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+				joined := strings.Join(inv.Args, " ")
+				if strings.HasPrefix(joined, "list") {
+					if tc.exactOK && strings.Contains(joined, tc.id) {
+						return wingetOK(tc.listOut)
+					}
+					if !tc.exactOK && strings.Contains(joined, "--exact") {
+						return wingetExit(0x8A150014, "找不到与输入条件匹配的已安装程序包。")
+					}
+					// 完整 winget list（canonicalInstalledID 用）
+					if tc.canon != "" {
+						return wingetOK("名称  ID  版本\n----\napp  " + tc.canon + "  1.0\n")
+					}
+					return wingetOK("名称  ID  版本\n----\nother  Other.Pkg  1.0\n")
+				}
+				return wingetOK("")
+			}))
+			got, err := w.IsInstalled(context.Background(), tc.id)
+			if err != nil {
+				t.Fatalf("IsInstalled: %v", err)
+			}
+			if got != tc.want {
+				t.Errorf("IsInstalled(%q) = %v，want %v", tc.id, got, tc.want)
+			}
+		})
 	}
 }

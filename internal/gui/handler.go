@@ -27,5 +27,7 @@ func NewHandler(opts Options) (http.Handler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("挂载界面资源失败: %w", err)
 	}
-	return srv.routes(sub), nil
+	// 守卫包在最外层，两种形态（浏览器 / 桌面窗口）走同一份判断，
+	// 不会出现「窗口里被保护、浏览器里没有」这种半套安全。
+	return srv.guard(srv.routes(sub)), nil
 }

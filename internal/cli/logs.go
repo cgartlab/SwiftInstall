@@ -170,6 +170,10 @@ func writeLogBundle() (string, error) {
 		if err != nil {
 			continue
 		}
+		// 再脱敏一遍：日志里可能有「脱敏功能上线之前」写下的行——老版本会把
+		// `sis llm set --api-key sk-xxx` 的 argv 原样记下来。反馈包是要发给
+		// 别人的，所以按行过一遍同一个 Redact，历史行也不会带出凭据。
+		b = []byte(redactLines(string(b)))
 		w, err := zw.Create("logs/" + filepath.Base(p))
 		if err != nil {
 			return "", err
@@ -196,17 +200,28 @@ func writeLogBundle() (string, error) {
 		return "", err
 	}
 
+	// README 要把包里**实际有什么**说全。
+	//
+	// 以前只写「版本、系统、运行 id」，但 environment.json 里还有 logPath 和
+	// args——两者都含你的用户名和完整路径。这个包是要发给别人的，用户有权
+	// 知道自己在分享什么，也有权选择不给。
 	note := `SwiftInstall 反馈包
 
 里面有什么：
-  logs/            本次及最近几次运行的日志
-  environment.json 版本、系统、运行 id
+  logs/            本次及最近几次运行的日志（写入时就脱敏，打包时再脱敏一遍，
+                   所以老版本留下的历史行也不会带出凭据）
+  environment.json 版本、系统、Go 版本、运行 id、错误/警告计数、生成时间，
+                   以及**日志路径和命令行**——这两个含你的用户名与完整路径
 
-不含什么：账号密码、LLM API key。日志在写入时就已脱敏（只保留前后几位）。
+不含什么：账号密码、LLM API key、Cookie、访问令牌。
+
+不想分享路径怎么办：从 zip 里删掉 environment.json 再发。日志本身足够定位
+绝大多数问题；只有在怀疑「装到了哪个目录」「用的是哪份清单」时才需要它。
 
 怎么用：把整个 zip 附在 issue 或发给维护者。
-`
-	if err := addFile("README.txt", note); err != nil {
+	`
+	// 原始字符串末尾会带上闭合反引号前的那个 tab，去掉再写。
+	if err := addFile("README.txt", strings.TrimSpace(note)+"\n"); err != nil {
 		return "", err
 	}
 
@@ -214,4 +229,16 @@ func writeLogBundle() (string, error) {
 		return "", fmt.Errorf("写入压缩包失败: %w", err)
 	}
 	return out, nil
+}
+
+// redactLines 对整份日志逐行脱敏，保留原有换行结构。
+//
+// 用于打包反馈包：日志是追加写的，里面可能有「脱敏功能上线之前」的历史行，
+// 而反馈包要发给别人。这里按行过一遍同一个 Redact，历史行也不会带出凭据。
+func redactLines(s string) string {
+	lines := strings.Split(s, "\n")
+	for i, ln := range lines {
+		lines[i] = logger.Redact(ln)
+	}
+	return strings.Join(lines, "\n")
 }

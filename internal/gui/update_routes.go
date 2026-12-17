@@ -105,7 +105,7 @@ func (s *server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 			"previous":        res.Current,
 			"latest":          res.Latest,
 			"restartRequired": true,
-			"message":         "已经升级到 " + res.Latest + "，重启 SwiftInstall 后生效。",
+			"message":         "已经升级到 " + res.Latest + s.restartHint(),
 		})
 		return
 	}
@@ -135,6 +135,17 @@ func (s *server) handleUpdateApply(w http.ResponseWriter, r *http.Request) {
 		"latest":          report.Latest,
 		"target":          report.Target,
 		"restartRequired": report.RestartRequired,
-		"message":         "已下载并校验通过，程序已替换为 " + report.Latest + "。请关闭并重新打开 SwiftInstall 以使用新版本。",
+		"message":         "已下载并校验通过，程序已替换为 " + report.Latest + s.restartHint(),
 	})
+}
+
+// restartHint 说清楚「怎么让新版本生效」。
+//
+// 桌面窗口关掉只是收进托盘（desktop.closeToTray），进程还在跑旧版本。
+// 一句「关闭并重新打开」在这里是错的：用户照做，然后以为升级没生效。
+func (s *server) restartHint() string {
+	if s.opts.Embedded {
+		return "。下一步：右键点托盘图标选「退出」，再重新打开 SwiftInstall——直接关窗口只是收进托盘。"
+	}
+	return "。下一步：关掉这个页面，重新运行 sis web 或重新打开 SwiftInstall。"
 }

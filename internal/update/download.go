@@ -23,6 +23,9 @@ const maxChecksumBytes = 1 << 20
 // It returns the number of bytes written.
 func downloadTo(ctx context.Context, client *http.Client, rawURL, dest string, maxBytes int64) (int64, error) {
 	name := filepath.Base(dest)
+	if err := validateAssetURL(rawURL); err != nil {
+		return 0, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return 0, fmt.Errorf("下载 %s 失败：无法构造请求（%v）", name, err)
@@ -131,6 +134,9 @@ func isHex(s string) bool {
 
 // fetchChecksums downloads the release's SHA256SUMS file and parses it.
 func fetchChecksums(ctx context.Context, client *http.Client, rawURL string) (map[string]string, error) {
+	if err := validateAssetURL(rawURL); err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("下载校验文件 SHA256SUMS 失败：无法构造请求（%v）", err)

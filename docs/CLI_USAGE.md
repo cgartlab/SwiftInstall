@@ -29,14 +29,12 @@ go install github.com/cgartlab/SwiftInstall/cmd/sis@latest
 | `sis web` | The same UI in a browser on a loopback port (`--lan` for other devices, `--port`, `--no-open`) — for WSL, a server over SSH, or previewing |
 | `sis gui` | Shorthand: opens the window when this build has one, the browser otherwise |
 | `sis tui` | Interactive terminal UI for browsing the manifest and installing |
-| `sis search <q>` | Search the current backend's software repository (Homebrew formulae + casks on macOS; the winget backend does not support repository search) |
+| `sis search <q>` | Search the current backend's software repository — Homebrew formulae + casks on macOS, the winget source on Windows (实测 Windows 上 `sis search ripgrep --format json` 返回 7 条命中) |
 | `sis audit` | First-run environment check: scan installed apps, evaluate on verifiable dimensions, and suggest free/open alternatives. `--catalog <file>` uses a custom toollist YAML |
 | `sis guide [app]` | Read-only migration playbook from an app to its free/open alternative (`--list` to list all; `--catalog` for a custom toollist) |
 | `sis toollist` | `list` / `show [id]` / `export [id] [-o file]` — inspect and export a shareable toollist YAML (others load it with `sis audit --catalog`) |
 | `sis explain <app>` | AI (LLM) first-pass: what the app is + free/open alternatives + migration notes. Requires `sis llm set`; output marked AI-generated |
 | `sis doctor` | One-shot environment self-check: package manager, installed-app scan, toollist freshness, LLM config |
-
-Built-in toollists: `mac-designers`, `developers`, `creators`, `essentials`, `privacy` (macOS) and `windows-essentials` (Windows); catalogs are filtered by the current OS. `sis audit` and `sis guide` accept `--toollist <id>` to choose one (default is chosen by the operating system: `mac-designers` on macOS, `windows-essentials` on Windows).
 | `sis preset` | Save / list / show / delete named manifest presets |
 | `sis install --preset <name>` | Install using a saved preset (also `-p` on list/status/gui/tui) |
 | `sis install` | Install software from a manifest file |
@@ -45,6 +43,8 @@ Built-in toollists: `mac-designers`, `developers`, `creators`, `essentials`, `pr
 | `sis status` | Check which manifest packages are installed |
 | `sis version` | Show version |
 
+Built-in toollists: `mac-designers`, `developers`, `creators`, `essentials`, `privacy` (macOS) and `windows-essentials` (Windows); catalogs are filtered by the current OS. `sis audit` and `sis guide` accept `--toollist <id>` to choose one (default is chosen by the operating system: `mac-designers` on macOS, `windows-essentials` on Windows).
+
 Global flags (available on every subcommand):
 
 | Flag | Description |
@@ -52,6 +52,21 @@ Global flags (available on every subcommand):
 | `-f, --file string` | Manifest path (default: auto-detect `sis.yaml` / `sis.yml` / `software_list.txt` / `packages.txt`) |
 | `--format string` | Output format: `table`, `json`, `silent` (default `table`) |
 | `--no-color` | Disable ANSI colours |
+
+## Exit codes
+
+Exit codes are the contract scripts rely on. Check the code; do not parse the Chinese output — that text changes.
+
+| Code | Meaning | Typical cause | What a script should do |
+|---|---|---|---|
+| `0` | Success | Everything installed / removed, query answered | Continue |
+| `1` | Failure (uncategorised) | An unexpected runtime error | Read `sis logs`; retrying may work |
+| `2` | Usage error | Bad flag, invalid `--format`, malformed manifest, wrong argument count, missing `--yes` without a terminal | **Do not retry**; fix the command |
+| `3` | Environment missing | Manifest file not found, no winget / Homebrew on this machine | Install the prerequisite, then retry |
+| `4` | Partial failure | Some packages succeeded, some failed | Retry only the failed ones |
+| `5` | Total failure | Nothing succeeded | Usually environment or permissions — fix that first |
+
+`sis version --format json` gives machine-readable build info.
 
 ## Manifest Format
 

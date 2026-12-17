@@ -16,10 +16,33 @@ import (
 //   - 命中受保护名单（桌面、文档、下载、用户目录本身等）一律拒绝；
 //   - 符号链接不跟随，链接本身删除即可，避免把链接指向的外部目录牵连进来。
 var protectedNames = map[string]bool{
+	// 跨平台的用户目录与常见临时目录
 	"desktop": true, "documents": true, "downloads": true, "pictures": true,
 	"videos": true, "music": true, "onedrive": true, "temp": true, "tmp": true,
+	// Windows
 	"windows": true, "program files": true, "program files (x86)": true,
 	"programdata": true, "users": true, "appdata": true, "localappdata": true,
+	// %PROGRAMDATA% 下的系统目录。DefaultRoots 把 PROGRAMDATA 当扫描根，所以
+	// 这些目录会成为候选条目。实测本机：Package Cache 369 MB（Windows
+	// Installer 的原始安装包缓存，删了会导致已装程序无法修复/卸载）、
+	// Microsoft 1.3 GB、USOShared 82 MB（Windows Update）。
+	"microsoft": true, "package cache": true, "packages": true,
+	"usoshared": true, "microsoft.net": true, "common files": true,
+	"microsoft shared": true,
+	// macOS。默认扫描根就是 ~/Library 下面那四个子目录，所以这些名字平时
+	// 不会出现在相对路径里；加进来是为了「万一根被放宽」时仍然挡住。
+	// 唯一会真删用户数据的功能，纵深防御比省几行更值。
+	"library": true, "application support": true, "caches": true,
+	"preferences": true, "logs": true, "containers": true,
+	"group containers": true, "keychains": true, "saved application state": true,
+	"launchagents": true, "launchdaemons": true,
+	// Linux / XDG。同理：默认根是 ~/.config 这类具体目录，这些名字平时
+	// 不出现，只在根被放宽时起作用。
+	".config": true, ".local": true, ".cache": true,
+	"bin": true, "sbin": true, "lib": true, "lib64": true, "etc": true,
+	"usr": true, "var": true, "opt": true, "boot": true, "dev": true,
+	"proc": true, "sys": true, "run": true, "media": true, "mnt": true,
+	"srv": true, "home": true, "root": true,
 }
 
 // Removed 是一次删除的结果。

@@ -22,10 +22,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           cache: true
@@ -39,8 +39,25 @@ jobs:
       - name: go vet（静态检查门禁）
         run: go vet ./...
 
+      # 格式漂移不进主干的唯一办法是让它在这里红一次。
+      # 本仓库所有 Go 源码都过 gofmt，所以这条不会误伤。
+      - name: gofmt（格式门禁）
+        run: |
+          set -euo pipefail
+          out="$(gofmt -l .)"
+          if [ -n "${out}" ]; then
+            echo "::error::以下文件没有按 gofmt 格式化："
+            echo "${out}"
+            exit 1
+          fi
+
       - name: Test
         run: go test ./...
+
+      # 并发缺陷只在 -race 下暴露。界面里有多个 goroutine 读写同一份清单与
+      # 状态缓存（gui/server 的 mu / manMu / statusMu），普通 go test 看不见数据竞争。
+      - name: Test（race detector）
+        run: go test -race ./...
 
       # The release build embeds the UI as a zip instead of the tree
       # (-tags packedassets). Serving it is different code — a filesystem built
@@ -69,7 +86,7 @@ jobs:
         run: ./sis-linux-amd64 --help
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sis-linux-amd64-${{ github.sha }}
           path: sis-linux-amd64
@@ -81,10 +98,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           cache: true
@@ -100,6 +117,16 @@ jobs:
       # Windows 的 WebView2 不需要 cgo，所以能直接编译。
       - name: Build with the desktop window (gui tag)
         run: go build -tags gui ./...
+
+      # 只编译不够：internal/desktop/icon_test.go 带 gui && windows 标签，
+      # 在 ubuntu 上永远不会被选中，所以桌面壳的行为一直没人测过。
+      - name: Test with the desktop window (gui tag)
+        run: go test -tags gui ./internal/desktop/
+
+      # Windows 特有的解析与提取代码（winget 输出、图标提取）只在 Windows 上可测，
+      # ubuntu job 的 go test 覆盖不到。
+      - name: Test (windows)
+        run: go test ./...
 
       - name: Build desktop binary with packed assets
         shell: pwsh

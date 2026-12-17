@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,7 +41,9 @@ func installedIconFile(dir, id string) string {
 	if dir == "" || id == "" {
 		return ""
 	}
-	return filepath.Join(dir, "inst-"+sanitizeFileName(id)+".png")
+	// 前缀带版本号：提取算法换过（DrawIconEx 修复前拿到的是整片黑），
+	// 老缓存必须自然失效，否则用户要等一周缓存过期才看到彩色图标。
+	return filepath.Join(dir, "inst3-"+sanitizeFileName(id)+".png")
 }
 
 // normalizeIconName 只保留字母、数字与中日韩字符。
@@ -227,7 +230,18 @@ func installedIconPaths(id string) []iconRef {
 			}
 		}
 	}
+	// 快捷方式排到最后。对 .lnk 直接取图标，拿到的是资源管理器画的那张——
+	// 右下角带一个快捷方式箭头。用户看到的「图标上有个小箭头」就是这么来的。
+	// 程序自己的 exe 才是干净的，所以只要 exe 能取到就不该用 .lnk。
+	sort.SliceStable(out, func(i, j int) bool {
+		return !isLnkPath(out[i].path) && isLnkPath(out[j].path)
+	})
 	return out
+}
+
+// isLnkPath 判断是不是快捷方式文件。
+func isLnkPath(p string) bool {
+	return strings.HasSuffix(strings.ToLower(p), ".lnk")
 }
 
 // ----- 系统 API -----
@@ -238,11 +252,18 @@ var (
 	shell32ExtractIconEx = loadProc("shell32.dll", "ExtractIconExW")
 	user32GetIconInfo    = loadProc("user32.dll", "GetIconInfo")
 	user32DestroyIcon    = loadProc("user32.dll", "DestroyIcon")
-	gdi32GetObject       = loadProc("gdi32.dll", "GetObjectW")
-	gdi32GetDIBits       = loadProc("gdi32.dll", "GetDIBits")
-	gdi32CreateCompatDC  = loadProc("gdi32.dll", "CreateCompatibleDC")
-	gdi32DeleteDC        = loadProc("gdi32.dll", "DeleteDC")
-	gdi32DeleteObject    = loadProc("gdi32.dll", "DeleteObject")
+	// PrivateExtractIconsW 可以按指定尺寸取图标（ExtractIconEx 只给 32×32）。
+	// 现代软件的大尺寸图标往往是彩色 PNG 资源，而 32×32 那份常常是低配单色稿——
+	// 用户看到的「黑图标」多半就是取了小的那份。未文档化但长期稳定。
+	user32PrivateExtractIcons = loadProc("user32.dll", "PrivateExtractIconsW")
+	gdi32GetObject            = loadProc("gdi32.dll", "GetObjectW")
+	gdi32GetDIBits            = loadProc("gdi32.dll", "GetDIBits")
+	gdi32CreateCompatDC       = loadProc("gdi32.dll", "CreateCompatibleDC")
+	gdi32DeleteDC             = loadProc("gdi32.dll", "DeleteDC")
+	gdi32DeleteObject         = loadProc("gdi32.dll", "DeleteObject")
+	gdi32CreateDIBSection     = loadProc("gdi32.dll", "CreateDIBSection")
+	gdi32SelectObject         = loadProc("gdi32.dll", "SelectObject")
+	user32DrawIconEx          = loadProc("user32.dll", "DrawIconEx")
 )
 
 // loadProc 取系统 DLL 的导出函数，取不到返回 nil，调用方跳过。
@@ -277,6 +298,11 @@ type iconInfo struct {
 	hbmColor uintptr
 }
 
+type bitmapInfo struct {
+	bmiHeader bitmapInfoHeader
+	bmiColors [4]uint32
+}
+
 type bitmapInfoHeader struct {
 	biSize          uint32
 	biWidth         int32
@@ -308,7 +334,13 @@ const (
 )
 
 // extractIconPNG 提取图标；纯黑结果视为失败（宁可回退字母块，也不显示黑方块）。
+//
+// 顺序：大尺寸（256/128/48，通常是彩色）→ 按资源索引的 32×32 → 资源管理器给的图标。
+// 大尺寸排在前面是因为低分辨率那份经常是单色稿，直接用它就是用户看到的一片黑。
 func extractIconPNG(ref iconRef) ([]byte, error) {
+	if data, err := extractViaPrivate(ref); err == nil && !blankIcon(data) {
+		return data, nil
+	}
 	if data, err := extractViaIndex(ref); err == nil && !blankIcon(data) {
 		return data, nil
 	}
@@ -320,6 +352,42 @@ func extractIconPNG(ref iconRef) ([]byte, error) {
 		return nil, os.ErrNotExist
 	}
 	return data, nil
+}
+
+// extractViaPrivate 用 PrivateExtractIconsW 按尺寸取图标。
+//
+// 由大到小试：256 命中就说明这个软件带高清彩色图标，没必要再用小的。
+func extractViaPrivate(ref iconRef) ([]byte, error) {
+	if user32PrivateExtractIcons == nil {
+		return nil, os.ErrNotExist
+	}
+	p, err := windows.UTF16PtrFromString(ref.path)
+	if err != nil {
+		return nil, err
+	}
+	for _, size := range []uintptr{256, 128, 48} {
+		var hIcon uintptr
+		var iconID uint32
+		n, _, _ := user32PrivateExtractIcons.Call(
+			uintptr(unsafe.Pointer(p)),
+			uintptr(ref.index),
+			size, size,
+			uintptr(unsafe.Pointer(&hIcon)),
+			uintptr(unsafe.Pointer(&iconID)),
+			1, 0,
+		)
+		if n == 0 || hIcon == 0 {
+			continue
+		}
+		data, err := hiconPNG(hIcon)
+		if user32DestroyIcon != nil {
+			user32DestroyIcon.Call(hIcon)
+		}
+		if err == nil && len(data) > 0 {
+			return data, nil
+		}
+	}
+	return nil, os.ErrNotExist
 }
 
 // extractViaIndex 用 ExtractIconExW 按资源索引取图标。
@@ -375,8 +443,127 @@ func extractViaShell(path string) ([]byte, error) {
 	return hiconPNG(info.hIcon)
 }
 
+// diNormal 是 DrawIconEx 的绘制标志：DI_NORMAL = 图像 + 掩码。
+const diNormal = 0x0003
+
+// hiconPNGDraw 用 DrawIconEx 把图标画到 32 位 DIB 上再编码。
+//
+// 为什么不用更直接的 GetDIBits：原来直接读 GetIconInfo 给的颜色位图，看着合理，
+// 实测却只得到一片黑——现代软件的大图标是 PNG 资源，那种情况下颜色位图读不出内容。
+// 同一个 exe，.NET 的 Icon.ToBitmap（内部就是 DrawIconEx）能拿到 190+ 种颜色，
+// 我们只拿到 2 种。改成同样的画法后两者一致。
+//
+// 图标不带 alpha 时（老式图标）用掩码位图补透明度：掩码为 0 的像素才是要画的。
+func hiconPNGDraw(hIcon uintptr) ([]byte, error) {
+	if hIcon == 0 || user32GetIconInfo == nil || gdi32GetObject == nil ||
+		gdi32CreateDIBSection == nil || gdi32CreateCompatDC == nil ||
+		gdi32SelectObject == nil || user32DrawIconEx == nil {
+		return nil, os.ErrNotExist
+	}
+	var ii iconInfo
+	if ok, _, _ := user32GetIconInfo.Call(hIcon, uintptr(unsafe.Pointer(&ii))); ok == 0 {
+		return nil, os.ErrNotExist
+	}
+	if ii.hbmColor != 0 {
+		defer gdi32DeleteObject.Call(ii.hbmColor)
+	}
+	if ii.hbmMask != 0 {
+		defer gdi32DeleteObject.Call(ii.hbmMask)
+	}
+	if ii.hbmColor == 0 {
+		return nil, os.ErrNotExist
+	}
+	var bm gdiBitmap
+	if r, _, _ := gdi32GetObject.Call(ii.hbmColor, unsafe.Sizeof(bm), uintptr(unsafe.Pointer(&bm))); r == 0 {
+		return nil, os.ErrNotExist
+	}
+	w, h := int(bm.bmWidth), int(bm.bmHeight)
+	if w <= 0 || h <= 0 || w > 512 || h > 512 {
+		return nil, os.ErrNotExist
+	}
+
+	var bi bitmapInfo
+	bi.bmiHeader.biSize = uint32(unsafe.Sizeof(bitmapInfoHeader{}))
+	bi.bmiHeader.biWidth = int32(w)
+	bi.bmiHeader.biHeight = int32(-h) // 负数 = 自上而下
+	bi.bmiHeader.biPlanes = 1
+	bi.bmiHeader.biBitCount = 32
+	bi.bmiHeader.biCompression = dibRGBColors
+
+	var bits unsafe.Pointer
+	hbmp, _, _ := gdi32CreateDIBSection.Call(0, uintptr(unsafe.Pointer(&bi)), 0,
+		uintptr(unsafe.Pointer(&bits)), 0, 0)
+	if hbmp == 0 || bits == nil {
+		return nil, os.ErrNotExist
+	}
+	defer gdi32DeleteObject.Call(hbmp)
+
+	dc, _, _ := gdi32CreateCompatDC.Call(0)
+	if dc == 0 {
+		return nil, os.ErrNotExist
+	}
+	defer gdi32DeleteDC.Call(dc)
+	old, _, _ := gdi32SelectObject.Call(dc, hbmp)
+	defer gdi32SelectObject.Call(dc, old)
+
+	if r, _, _ := user32DrawIconEx.Call(dc, 0, 0, hIcon,
+		uintptr(w), uintptr(h), 0, 0, diNormal); r == 0 {
+		return nil, os.ErrNotExist
+	}
+
+	buf := unsafe.Slice((*byte)(bits), w*h*4)
+	img := image.NewNRGBA(image.Rect(0, 0, w, h))
+	anyAlpha := false
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			i := (y*w + x) * 4
+			b, g, r, a := buf[i], buf[i+1], buf[i+2], buf[i+3]
+			if a != 0 {
+				anyAlpha = true
+			}
+			o := img.PixOffset(x, y)
+			img.Pix[o], img.Pix[o+1], img.Pix[o+2], img.Pix[o+3] = r, g, b, a
+		}
+	}
+
+	// 没有 alpha 通道：用掩码决定透明度（掩码位为 0 表示这个像素要画）。
+	if !anyAlpha {
+		if ii.hbmMask != 0 && gdi32GetDIBits != nil {
+			mbuf := make([]byte, w*h*4)
+			if r, _, _ := gdi32GetDIBits.Call(dc, ii.hbmMask, 0, uintptr(h),
+				uintptr(unsafe.Pointer(&mbuf[0])), uintptr(unsafe.Pointer(&bi)),
+				dibRGBColors); r != 0 {
+				for y := 0; y < h; y++ {
+					for x := 0; x < w; x++ {
+						i := (y*w + x) * 4
+						o := img.PixOffset(x, y)
+						if mbuf[i] == 0 {
+							img.Pix[o+3] = 255
+						} else {
+							img.Pix[o+3] = 0
+						}
+					}
+				}
+			}
+		} else {
+			for i := 3; i < len(img.Pix); i += 4 {
+				img.Pix[i] = 255
+			}
+		}
+	}
+
+	var out bytes.Buffer
+	if err := png.Encode(&out, img); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
 // hiconPNG 把 HICON 转成 PNG 字节。
 func hiconPNG(hIcon uintptr) ([]byte, error) {
+	if data, err := hiconPNGDraw(hIcon); err == nil && len(data) > 0 {
+		return data, nil
+	}
 	if hIcon == 0 || user32GetIconInfo == nil || gdi32GetDIBits == nil {
 		return nil, os.ErrNotExist
 	}

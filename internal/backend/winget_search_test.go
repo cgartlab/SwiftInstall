@@ -1,36 +1,72 @@
 package backend
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
-// `winget search` 与 `winget upgrade` 是同一套表格，解析必须同样顶住名称含空格、
-// 名称溢出与尾部统计行。
-const wingetSearchSample = "\r\n" +
-	"名称                              ID                        版本    匹配     源\r\n" +
-	"-------------------------------------------------------------------------------\r\n" +
-	"Git                               Git.Git                   2.56.1  Moniker: git  winget\r\n" +
-	"GitHub CLI                        GitHub.cli                2.106.0               winget\r\n" +
-	"Visual Studio Code - Insiders     Microsoft.VisualStudioCode.Insider 1.149.0   winget\r\n" +
-	"414 个包与输入条件匹配。\r\n"
+// 真实 `winget search git` 的输出做夹具：454 条结果，混合 winget 与 msstore
+// 两个源，还有「名称里带空格」（xploview wireless）与长名称挤列的行。
+//
+// testdata/winget-search.txt 是 2026-12-17 在一台 Windows 机器上抓的原始输出。
+func TestParseWingetSearchRealOutput(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "winget-search.txt"))
+	if err != nil {
+		t.Fatalf("读夹具失败: %v", err)
+	}
+	hits := parseWingetSearch(strings.TrimPrefix(string(b), "\ufeff"))
 
-func TestParseWingetSearch(t *testing.T) {
-	hits := parseWingetSearch(wingetSearchSample)
-	if len(hits) != 3 {
-		t.Fatalf("应解析出 3 条，得到 %d 条：%+v", len(hits), hits)
+	if len(hits) != 454 {
+		t.Fatalf("解析出 %d 条，want 454", len(hits))
 	}
-	if hits[0].Name != "Git.Git" || hits[0].Desc != "Git" {
-		t.Errorf("第 1 条不对：%+v", hits[0])
+
+	byName := map[string]SearchHit{}
+	for _, h := range hits {
+		byName[h.Name] = h
 	}
-	if hits[0].Source != "winget" {
-		t.Errorf("Source 应为 winget，得到 %q", hits[0].Source)
+
+	// Name 放可安装的 ID，Desc 放人类可读的显示名。
+	if h, ok := byName["Git.Git"]; !ok {
+		t.Error("缺少 Git.Git")
+	} else if h.Desc != "Git" {
+		t.Errorf("Git.Git 的显示名 = %q，want Git", h.Desc)
 	}
-	// Name 放的是可安装的包 ID，Desc 放人可读的名字。
-	if hits[1].Name != "GitHub.cli" || hits[1].Desc != "GitHub CLI" {
-		t.Errorf("第 2 条不对：%+v", hits[1])
+	if _, ok := byName["XPDFF77QZ71XD0"]; !ok {
+		t.Error("缺少 msstore 的 XPDFF77QZ71XD0")
+	}
+
+	// 名称里带空格时，ID 与显示名要分开（不能把名字截断或把 ID 吞进名字）。
+	if h, ok := byName["xploview.xploview.wireless"]; !ok {
+		t.Error("缺少 xploview.xploview.wireless")
+	} else if h.Desc != "xploview wireless" {
+		t.Errorf("显示名 = %q，want \"xploview wireless\"", h.Desc)
+	}
+
+	seen := map[string]bool{}
+	for _, h := range hits {
+		if h.Source != "winget" {
+			t.Errorf("%s 的 Source = %q，want winget", h.Name, h.Source)
+		}
+		if strings.TrimSpace(h.Name) != h.Name || h.Name == "" {
+			t.Errorf("ID 有首尾空白或为空：%q", h.Name)
+		}
+		if h.Name == "名称" || h.Name == "ID" {
+			t.Errorf("表头被当成了包：%q", h.Name)
+		}
+		low := strings.ToLower(h.Name)
+		if seen[low] {
+			t.Errorf("重复结果：%s", h.Name)
+		}
+		seen[low] = true
 	}
 }
 
-func TestParseWingetSearchEmpty(t *testing.T) {
-	if hits := parseWingetSearch("找不到与输入条件匹配的程序包。\r\n"); len(hits) != 0 {
-		t.Fatalf("不应解析出结果，得到 %+v", hits)
+func TestParseWingetSearchDegenerate(t *testing.T) {
+	for _, in := range []string{"", "\n", "名称  ID  版本\n", "--- --- ---\n"} {
+		if hits := parseWingetSearch(in); len(hits) != 0 {
+			t.Errorf("输入 %q 得到 %v，want 空", in, hits)
+		}
 	}
 }

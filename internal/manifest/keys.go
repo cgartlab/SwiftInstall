@@ -61,10 +61,41 @@ func manifestKeyWarnings(raw map[string]interface{}) []string {
 	}
 	if pkgs, ok := raw["packages"]; ok {
 		if items, ok := pkgs.([]interface{}); ok {
+			// 同一个 id 出现两次时，`manifest.Dedupe` 只留第一条——如果两条的
+			// source 还不一样（比如 npm 和 winget 各一条），被丢掉的那条是
+			// 另一个意图，不是重复输入。静默丢掉正是 keys.go 开头说的
+			// 「静默地什么都不做比报错更糟」。
+			first := map[string]struct {
+				index  int
+				source string
+			}{}
 			for i, it := range items {
-				if node, ok := asStringMap(it); ok {
-					warns = append(warns, unknownKeyWarnings(fmt.Sprintf("第 %d 个软件项", i+1), node, packageKeys)...)
+				node, ok := asStringMap(it)
+				if !ok {
+					continue
 				}
+				warns = append(warns, unknownKeyWarnings(fmt.Sprintf("第 %d 个软件项", i+1), node, packageKeys)...)
+
+				id, _ := node["id"].(string)
+				if id == "" {
+					continue
+				}
+				source, _ := node["source"].(string)
+				if prev, seen := first[id]; seen {
+					if prev.source != source {
+						warns = append(warns, fmt.Sprintf(
+							"第 %d 个软件项与第 %d 个的 id 都是 %q，但 source 不同（%q → %q）；只会安装第 %d 个，第 %d 个被跳过",
+							i+1, prev.index+1, id, prev.source, source, prev.index+1, i+1))
+					} else {
+						warns = append(warns, fmt.Sprintf(
+							"第 %d 个软件项与第 %d 个重复（id %q）；只会安装一次", i+1, prev.index+1, id))
+					}
+					continue
+				}
+				first[id] = struct {
+					index  int
+					source string
+				}{index: i, source: source}
 			}
 		}
 	}

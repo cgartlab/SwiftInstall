@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -332,5 +333,78 @@ func TestRun_Unmatched(t *testing.T) {
 	}
 	if !set["Foo"] || !set["Bar"] {
 		t.Errorf("sample should include Foo & Bar: %v", rep.UnmatchedSample)
+	}
+}
+
+// macOS 上 `brew list` 默认只列 formula，cask（Chrome、VS Code、iTerm、Raycast
+// 这些 GUI 应用）要 `brew list --cask` 才看得到。以前只跑 `brew list`，
+// 于是体检把已装的 cask 应用当成「未安装」，报告推荐用户安装他早就有的软件。
+func TestSystemLister_BrewTokensIncludeCasks(t *testing.T) {
+	unix := false
+	var channels []string
+	l := SystemLister{
+		Roots:             []string{t.TempDir()}, // 空目录，排除文件系统扫描的干扰
+		isWindowsOverride: &unix,
+		brewList: func(_ context.Context, channel string) ([]byte, error) {
+			channels = append(channels, channel)
+			switch channel {
+			case "--formula":
+				return []byte("ripgrep\ngit\n"), nil
+			case "--cask":
+				return []byte("google-chrome\nvisual-studio-code\n"), nil
+			}
+			return nil, nil
+		},
+	}
+	got, err := l.Installed(context.Background())
+	if err != nil {
+		t.Fatalf("Installed: %v", err)
+	}
+	set := map[string]bool{}
+	for _, g := range got {
+		set[g] = true
+	}
+	for _, want := range []string{"ripgrep", "git", "google-chrome", "visual-studio-code"} {
+		if !set[want] {
+			t.Errorf("缺少 %q，得到 %v", want, got)
+		}
+	}
+	wantChannels := map[string]bool{"--formula": true, "--cask": true}
+	for _, c := range channels {
+		if !wantChannels[c] {
+			t.Errorf("跑了意料之外的渠道 %q", c)
+		}
+		delete(wantChannels, c)
+	}
+	if len(wantChannels) != 0 {
+		t.Errorf("没有查询这些渠道：%v（brew list 默认只列 formula，cask 必须显式查）", wantChannels)
+	}
+}
+
+// 某个渠道一个都没装时 brew 会非零退出，这不该让另一个渠道的结果丢失。
+func TestSystemLister_BrewTokensTolerateOneChannelFailing(t *testing.T) {
+	unix := false
+	l := SystemLister{
+		Roots:             []string{t.TempDir()},
+		isWindowsOverride: &unix,
+		brewList: func(_ context.Context, channel string) ([]byte, error) {
+			if channel == "--formula" {
+				return nil, errors.New("brew: no formulae installed")
+			}
+			return []byte("google-chrome\n"), nil
+		},
+	}
+	got, err := l.Installed(context.Background())
+	if err != nil {
+		t.Fatalf("Installed: %v", err)
+	}
+	found := false
+	for _, g := range got {
+		if g == "google-chrome" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("formula 渠道失败时 cask 的结果被丢掉了：%v", got)
 	}
 }

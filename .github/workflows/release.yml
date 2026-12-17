@@ -23,6 +23,50 @@ env:
   GOPROXY: https://goproxy.cn,https://proxy.golang.org,direct
 
 jobs:
+  # 打 tag 不等于代码可发。发布前必须先过测试：没有这一道，任何人 push 一个
+  # tag 就能把从未跑过测试的代码发到所有用户手里。
+  verify:
+    name: Verify before publishing
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: gofmt
+        run: |
+          set -euo pipefail
+          out="$(gofmt -l .)"
+          if [ -n "${out}" ]; then
+            echo "::error::以下文件没有按 gofmt 格式化："
+            echo "${out}"
+            exit 1
+          fi
+
+      - name: Test
+        run: go test ./...
+
+      - name: Test（race detector）
+        run: go test -race ./...
+
+      - name: Test with packed assets
+        run: |
+          go run ./build/assetpack internal/gui/assets.zip
+          go test -tags packedassets ./internal/gui/
+
   build:
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
     runs-on: ${{ matrix.os }}
@@ -34,21 +78,24 @@ jobs:
       matrix:
         include:
           # 每个产物都在与其 GOOS 原生匹配的 runner 上构建并直接运行校验。
-          # macos-13 (Intel) 已于 2025 退役，改用 macos-15-intel；macos-latest 是 Apple Silicon。
+          # macos-13 (Intel) 已于 2025 退役，改用 macos-15-intel。
+          # 不用 macos-latest：2026-12-17 发 v0.5.1 时它排队 15 分钟拿不到 runner
+          # 被取消，而同一次运行的 macos-15-intel 30 秒就起来了。钉到 macos-15
+          # （Apple Silicon）更可预测。
           - { goos: linux,   goarch: amd64, os: ubuntu-latest,  ext: "" }
           - { goos: windows, goarch: amd64, os: windows-latest, ext: ".exe" }
-          - { goos: darwin,  goarch: arm64, os: macos-latest,   ext: "" }
+          - { goos: darwin,  goarch: arm64, os: macos-15,       ext: "" }
           - { goos: darwin,  goarch: amd64, os: macos-15-intel, ext: "" }
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # tag push 时检出该 tag；手动 dispatch 时检出输入的 tag。
           ref: ${{ inputs.tag || github.ref }}
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           cache: true
@@ -73,6 +120,10 @@ jobs:
             -ldflags "-s -w -X main.Version=${VERSION} -X main.Commit=${COMMIT} -X main.Date=${DATE}" \
             -o "${OUT}" ./cmd/sis/
           echo "OUT=${OUT}" >> "$GITHUB_ENV"
+          # 构建时间戳留给「Verify binary version matches tag」用来证明 -X 真的生效。
+          # 它不可能出现在 buildinfo 里（vcs.time 是提交时间，不是构建时间），
+          # 所以「二进制里有这个串」等价于「-ldflags -X 注入成功」。
+          echo "BUILD_DATE=${DATE}" >> "$GITHUB_ENV"
 
       - name: Build desktop window (Windows only)
         if: matrix.goos == 'windows'
@@ -84,6 +135,9 @@ jobs:
           VERSION="${VERSION}"
           COMMIT="$(git rev-parse --short HEAD)"
           DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # 桌面壳的测试带 gui 标签，只有 Windows runner 能编出来跑；
+          # 先跑测试再打包，避免发出去的东西连自己都起不来。
+          go test -tags gui ./internal/desktop/
           # 打包 UI 资产，再编 GUI 子系统版本（无控制台窗口）。
           go run ./build/assetpack internal/gui/assets.zip
           go build -tags "gui,packedassets" -trimpath \
@@ -97,10 +151,22 @@ jobs:
         run: |
           set -euo pipefail
           tag="${VERSION}"
-          # 1) 嵌入的 ldflags 检查：适用于任何交叉编译产物。
-          if command -v go >/dev/null 2>&1; then
-            go version -m "./${OUT}" | grep -q -- "-ldflags=.*main.Version=${tag}" \
-              && echo "Embedded ldflags OK: Version=${tag}"
+          # 1) 嵌入的版本号检查：适用于任何交叉编译产物。
+          #
+          # 以前这里写的是 `go version -m | grep -q -- "-ldflags=.*main.Version=${tag}"`，
+          # 而本流水线带 -trimpath 构建——**带 -trimpath 时 Go 不把 -ldflags
+          # 记进 buildinfo**（实测：不带 trimpath 能记录，带上就没有）。于是那条
+          # 检查从来没有匹配过，而下面原生执行失败时还打印「已用嵌入 ldflags
+          # 校验兜底」——兜底其实不存在，跨平台产物（darwin 在 linux runner 上）
+          # 的版本号从来没有被验证过。
+          #
+          # 改为在二进制里找**构建时间戳**（BUILD_DATE，由构建步骤经 $GITHUB_ENV 传出）：
+          # 它是 -X main.Date 注入的值，唯一且不可能出现在 buildinfo 里（那里记的是提交时间），所以匹配上就等价于「-X 注入成功」。不能只 grep 版本号——实测过，不注入时二进制里也有 v0.5.1（来自 buildinfo 的模块版本 v0.5.1-0.2026…+dirty），会假通过。
+          if grep -aq -- "${BUILD_DATE}" "./${OUT}"; then
+            echo "Embedded ldflags OK: 注入的构建时间戳 ${BUILD_DATE} 在产物里"
+          else
+            echo "::error::${OUT} 里找不到构建时间戳 ${BUILD_DATE}，-ldflags -X 注入失败"
+            exit 1
           fi
           # 2) 原生执行检查：每个矩阵 leg 的 runner 与其 GOOS/GOARCH 匹配。
           if actual="$(./${OUT} version 2>/dev/null)"; then
@@ -111,11 +177,11 @@ jobs:
               *) echo "::error::Version mismatch: '${actual}' does not contain '${tag}'"; exit 1 ;;
             esac
           else
-            echo "note: ${OUT} 无法在本 runner 执行，已用嵌入 ldflags 校验兜底"
+            echo "note: ${OUT} 无法在本 runner 执行（交叉编译），版本号已由上面的嵌入检查验证"
           fi
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sis-${{ matrix.goos }}-${{ matrix.goarch }}
           # Windows 同时上传桌面版与图标；其它平台上后两个模式匹配不到文件，会被忽略。
@@ -128,14 +194,14 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: build
+    needs: [build, verify]
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
@@ -153,7 +219,7 @@ jobs:
           cat SHA256SUMS
 
       - name: Create release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*

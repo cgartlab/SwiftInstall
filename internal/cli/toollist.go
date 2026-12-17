@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"text/tabwriter"
 	"time"
 
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
@@ -21,6 +20,7 @@ func newToollistCmd() *cobra.Command {
 
 可以把软件清单导出成 YAML 分享给别人；对方用 sis audit --catalog <文件> 即可加载，
 体检结果会按他自己的机器呈现——软件清单是"活"的。`,
+		RunE: parentRun,
 	}
 	cmd.AddCommand(newToollistListCmd())
 	cmd.AddCommand(newToollistShowCmd())
@@ -66,12 +66,16 @@ func newToollistListCmd() *cobra.Command {
 			if format == "silent" {
 				return nil
 			}
-			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-			fmt.Fprintln(tw, "软件清单 id\t标题\t条目\t平替\t含迁移指导")
+			table := [][]string{{"软件清单 id", "标题", "条目", "平替", "含迁移指导"}}
 			for _, r := range rows {
-				fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\n", r.ID, r.Title, r.Items, r.Equivalences, r.Playbooks)
+				table = append(table, []string{
+					r.ID, r.Title,
+					fmt.Sprint(r.Items), fmt.Sprint(r.Equivalences), fmt.Sprint(r.Playbooks),
+				})
 			}
-			tw.Flush()
+			for _, line := range formatDisplayTable(table) {
+				fmt.Println(line)
+			}
 			return nil
 		},
 	}
@@ -88,7 +92,9 @@ func newToollistShowCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				// 清单 id 写错、或者这份清单不是给当前平台的——都是用法问题，
+				// 让脚本能靠退出码区分「参数错」和「装失败」。
+				return usageErrorf("%v", err)
 			}
 			format, _ := cmd.Flags().GetString("format")
 			if format == "json" {
@@ -154,7 +160,7 @@ func newToollistExportCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
+				return usageErrorf("%v", err)
 			}
 			path := out
 			if path == "" {
@@ -163,8 +169,19 @@ func newToollistExportCmd() *cobra.Command {
 			if err := toollist.SaveFile(c, path); err != nil {
 				return err
 			}
-			fmt.Printf("\n已导出：%s\n", path)
-			fmt.Printf("分享给别人后，他们可运行：\n  sis audit --catalog %s\n\n", path)
+			// 导出这件事的产出是那个文件，不是 stdout：状态说明走 stderr，
+			// stdout 留给 --format json 的机器可读结果。
+			switch f, _ := cmd.Flags().GetString("format"); f {
+			case "json":
+				out, _ := json.MarshalIndent(map[string]string{
+					"id": c.ID, "path": path, "loadWith": "sis audit --catalog " + path,
+				}, "", "  ")
+				fmt.Println(string(out))
+			case "silent":
+			default:
+				fmt.Fprintf(os.Stderr, "\n已导出：%s\n", path)
+				fmt.Fprintf(os.Stderr, "分享给别人后，他们可运行：\n  sis audit --catalog %s\n\n", path)
+			}
 			return nil
 		},
 	}
@@ -185,14 +202,52 @@ func newToollistVerifyCmd() *cobra.Command {
 			}
 			c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
 			if err != nil {
-				return err
-			}
-			if f, _ := cmd.Flags().GetString("format"); f == "silent" {
-				return nil
+				return usageErrorf("%v", err)
 			}
 			now := time.Now()
-			tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
-			fmt.Fprintln(tw, "项目\t类型\t状态\t距上次复核")
+			format, _ := cmd.Flags().GetString("format")
+			if format == "silent" {
+				return nil
+			}
+			if format == "json" {
+				// 与 list/status/audit 保持一致：--format json 的 stdout 必须
+				// 只有一段合法 JSON，否则 `| jq` 直接报错，而 CI 看到 exit 0。
+				type row struct {
+					Name           string `json:"name"`
+					Kind           string `json:"kind"`
+					Status         string `json:"status"`
+					DaysSinceCheck int    `json:"daysSinceReview"`
+				}
+				out := struct {
+					ID    string `json:"id"`
+					Items []row  `json:"items"`
+					Stale int    `json:"stale"`
+					Fresh int    `json:"fresh"`
+				}{ID: c.ID}
+				for _, it := range c.Items {
+					st, days := toollist.Staleness(it.VerifiedAt, now)
+					out.Items = append(out.Items, row{Name: it.Name, Kind: "item", Status: st, DaysSinceCheck: days})
+					if st == toollist.FreshnessStale {
+						out.Stale++
+					}
+				}
+				for i := range c.Equivalences {
+					eq := &c.Equivalences[i]
+					from := ""
+					if len(eq.From) > 0 {
+						from = eq.From[0]
+					}
+					st, days := toollist.Staleness(eq.VerifiedAt, now)
+					out.Items = append(out.Items, row{Name: from + " → " + eq.To.Name, Kind: "equivalence", Status: st, DaysSinceCheck: days})
+					if st == toollist.FreshnessStale {
+						out.Stale++
+					}
+				}
+				enc := json.NewEncoder(os.Stdout)
+				enc.SetIndent("", "  ")
+				return enc.Encode(out)
+			}
+			table := [][]string{{"项目", "类型", "状态", "距上次复核"}}
 			stale, unknown := 0, 0
 			for _, it := range c.Items {
 				st, days := toollist.Staleness(it.VerifiedAt, now)
@@ -202,7 +257,7 @@ func newToollistVerifyCmd() *cobra.Command {
 				if st == toollist.FreshnessUnknown {
 					unknown++
 				}
-				fmt.Fprintf(tw, "%s\t条目\t%s\t%s\n", it.Name, freshnessLabel(st), ageStr(days))
+				table = append(table, []string{it.Name, "条目", freshnessLabel(st), ageStr(days)})
 			}
 			for i := range c.Equivalences {
 				eq := &c.Equivalences[i]
@@ -217,9 +272,11 @@ func newToollistVerifyCmd() *cobra.Command {
 				if st == toollist.FreshnessUnknown {
 					unknown++
 				}
-				fmt.Fprintf(tw, "%s → %s\t平替\t%s\t%s\n", from, eq.To.Name, freshnessLabel(st), ageStr(days))
+				table = append(table, []string{from + " → " + eq.To.Name, "平替", freshnessLabel(st), ageStr(days)})
 			}
-			tw.Flush()
+			for _, line := range formatDisplayTable(table) {
+				fmt.Println(line)
+			}
 			fmt.Printf("\n共 %d 条目 + %d 平替；需复核 %d 项，未知 %d 项。\n", len(c.Items), len(c.Equivalences), stale, unknown)
 			return nil
 		},

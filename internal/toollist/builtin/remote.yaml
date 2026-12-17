@@ -1,0 +1,327 @@
+id: remote
+platform: macos
+title: 远程协作的 Mac 软件清单
+audience: 远程办公 / 在线会议 / 分布式团队
+curator: cgartlab
+updated: "2026-11"
+standard:
+  - free-or-oss
+  - free-tier-sufficient
+  - mature
+
+items:
+  # 会议 / 通话
+  - name: Jitsi Meet
+    brew: jitsi-meet
+    homepage: https://github.com/jitsi/jitsi-meet-electron/
+    role: 视频会议
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: self-hostable
+    alternative_to: Zoom
+    why: 免费开视频会议，公共实例单场 95 分钟（2026-10 起），需要不限时长可自建。
+    verified_at: "2026-11-19"
+    sources: [https://jitsi.org/]
+
+  - name: 腾讯会议
+    brew: tencent-meeting
+    homepage: https://meeting.tencent.com/
+    role: 视频会议
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Zoom
+    version_note: 免费版有人数和单场时长上限，超出需升级；具体以官网为准。
+    why: 国内网络稳定，和老师同学开会不用折腾网络。
+    verified_at: "2026-11-19"
+    sources: [https://meeting.tencent.com/]
+
+  - name: Element
+    brew: element
+    homepage: https://element.io/
+    role: Matrix 团队聊天
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: self-hostable
+    alternative_to: Slack
+    why: 基于 Matrix 协议，聊天记录存在自己选的服务器上。
+    verified_at: "2026-11-19"
+    sources: [https://element.io/]
+
+  - name: 飞书
+    brew: feishu
+    homepage: https://www.feishu.cn/
+    role: 团队协作
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    alternative_to: Microsoft Teams
+    why: 聊天、文档、日历、会议打通，免费版小团队够用。
+    verified_at: "2026-11-19"
+    sources: [https://www.feishu.cn/]
+
+  - name: Mattermost
+    brew: mattermost
+    homepage: https://mattermost.com/
+    role: 团队聊天
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: self-hostable
+    alternative_to: Slack
+    why: 可自建的团队 IM，免费版消息历史不设上限。
+    verified_at: "2026-11-19"
+    sources: [https://mattermost.com/]
+
+  - name: Zulip
+    brew: zulip
+    homepage: https://zulip.com/
+    role: 话题式团队沟通
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: self-hostable
+    why: 按话题分线程，异步讨论不容易被刷屏淹没。
+    verified_at: "2026-11-19"
+    sources: [https://zulip.com/]
+
+  # 远程访问 / 同步
+  - name: RustDesk
+    brew: rustdesk
+    homepage: https://rustdesk.com/
+    role: 远程桌面
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: self-hostable
+    alternative_to: TeamViewer
+    why: 免费开源远控，可自建中继，跨平台连接稳定。
+    verified_at: "2026-11-19"
+    sources: [https://rustdesk.com/]
+
+  - name: Tailscale
+    brew: tailscale-app
+    homepage: https://tailscale.com/
+    role: 组网 / 远程访问
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    maintenance: active
+    privacy: cloud-required
+    why: 把几台设备连成内网，远程访问 NAS 和办公电脑。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/tailscale/tailscale]
+
+  - name: Syncthing
+    brew: syncthing-app
+    homepage: https://syncthing.net/
+    role: 文件同步
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Dropbox
+    why: 设备之间直接同步文件，不经过第三方服务器。
+    verified_at: "2026-11-19"
+    sources: [https://syncthing.net/]
+
+  - name: Nextcloud
+    brew: nextcloud
+    homepage: https://nextcloud.com/
+    role: 私有云盘
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: self-hostable
+    alternative_to: Google Drive
+    why: 自建或托管网盘，文件、日历、共享都在一处。
+    verified_at: "2026-11-19"
+    sources: [https://nextcloud.com/]
+
+  # 会议辅助 / 文档
+  - name: MeetingBar
+    brew: meetingbar
+    homepage: https://github.com/leits/MeetingBar
+    role: 菜单栏会议入口
+    category: 效率
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    why: 菜单栏显示下一场会议，点一下就能进。
+    verified_at: "2026-11-19"
+    sources: [https://github.com/leits/MeetingBar]
+
+  - name: Kap
+    brew: kap
+    homepage: https://getkap.co/
+    role: 录屏
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    maintenance: dormant
+    privacy: local-only
+    alternative_to: ScreenFlow
+    why: 录屏导出 GIF 和 MP4 都很轻，反馈问题够用。
+    verified_at: "2026-11-19"
+    sources: [https://getkap.co/]
+
+  - name: ONLYOFFICE
+    brew: onlyoffice
+    homepage: https://www.onlyoffice.com/
+    role: 协作文档
+    category: 文件
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Microsoft 365
+    why: 兼容 Office 格式，写文档不用订阅，能连自建服务协作。
+    verified_at: "2026-11-19"
+    sources: [https://www.onlyoffice.com/]
+
+  - name: draw.io
+    brew: drawio
+    homepage: https://www.diagrams.net/
+    role: 流程图 / 白板
+    category: 设计
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Lucidchart
+    why: 画流程图和架构图免费，能存本地也能连网盘。
+    verified_at: "2026-11-19"
+    sources: [https://www.diagrams.net/]
+
+  - name: BlackHole
+    brew: blackhole-2ch
+    homepage: https://existential.audio/blackhole/
+    role: 虚拟音频设备
+    category: 媒体
+    license: oss
+    free_tier_enough: true
+    maintenance: active
+    privacy: local-only
+    alternative_to: Loopback
+    why: 把系统声音送进会议或录音软件，录课直播都用得上。
+    verified_at: "2026-11-19"
+    sources: [https://existential.audio/blackhole/]
+
+equivalences:
+  - from: [Zoom]
+    from_role: 视频会议
+    to:
+      name: Jitsi Meet
+      brew: jitsi-meet
+      homepage: https://github.com/jitsi/jitsi-meet-electron/
+      license: oss
+    free_tier_enough: true
+    why: 免费、可自建；公共实例单场 95 分钟（2026-10 起），发起者需登录，参会者点链接即可加入。
+    verified_at: "2026-11-20"
+    sources: [https://jitsi.org/]
+    playbook:
+      summary: "从 Zoom 迁移到 Jitsi Meet（开源）"
+      data_fidelity: "会议本身不需要迁移，但 Zoom 侧的东西不会跟着走：云录制要手动下载成 MP4，会议内聊天记录要在会后导出，白板、投票与联系人/群组都没有对应物。公共实例单场 95 分钟上限（2026-10 起），自建不限；它关闭了云录制，但仍可在浏览器里本地录制（webm）；需要云端录制或 RTMP 推流才要自建并部署 Jibri。电话拨入能力随实例配置而定，公共实例不作承诺。日历里的 Zoom 会议链接要重新生成再发一遍。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "先下载要保留的云录制"
+          detail: "登录 Zoom 网页版 → Recordings，把需要的云录制下载为 MP4；停订后云端录制有清理期限，别拖。"
+          source_url: https://support.zoom.us
+        - title: "用 Jitsi 建房间并发链接"
+          detail: "打开 meet.jit.si，用主持账号登录后创建房间（公共实例要求发起者登录），把链接发给参会者；需要控制进入就在房间设置里加密码。"
+          source_url: https://meet.jit.si/
+        - title: "（可选）自建以获得录制与带宽控制"
+          detail: "按 Jitsi Handbook 的 Docker 方案部署自有实例，需要录制再额外加 Jibri 组件。"
+          source_url: https://jitsi.github.io/handbook/
+
+  - from: [TeamViewer, AnyDesk]
+    from_role: 远程桌面
+    to:
+      name: RustDesk
+      brew: rustdesk
+      homepage: https://rustdesk.com/
+      license: oss
+    free_tier_enough: true
+    why: 自建中继即可免费远控，不再被商业授权限制。
+    verified_at: "2026-11-20"
+    sources: [https://rustdesk.com/]
+    playbook:
+      summary: "从 TeamViewer / AnyDesk 迁移到 RustDesk（开源）"
+      data_fidelity: "设备地址簿、无人值守密码、历史会话记录都不迁移：RustDesk 用自己的 ID 与中继，每台机器要在新客户端里重设固定密码并重新加进地址簿。文件传输、剪贴板同步与多屏切换可用，但 TeamViewer 的会议/白板与 AnyDesk 的延迟调优项没有对应物。被控端要先卸旧软件：两套远程服务同时常驻会争抢屏幕录制与辅助功能授权，出问题难判断是谁在拦。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "盘点旧设备的 ID 与密码"
+          detail: "在 TeamViewer / AnyDesk 里抄下设备清单与无人值守密码，迁移完成前先别卸载控制端，免得进不去。"
+          source_url: https://rustdesk.com/docs/
+        - title: "决定用公共中继还是自建"
+          detail: "先用 RustDesk 公共服务器验证连通，稳定后再自建 hbbs/hbbr，把 ID 服务器与 Key 填进客户端设置。"
+          source_url: https://rustdesk.com/docs/
+        - title: "逐台装客户端并设固定密码"
+          detail: "被控 Mac 上 brew install --cask rustdesk，开启允许远程访问并设永久密码，加进地址簿后从控制端试连一次。"
+          source_url: https://rustdesk.com/
+
+  - from: [Slack]
+    from_role: 团队聊天
+    to:
+      name: Mattermost
+      brew: mattermost
+      homepage: https://mattermost.com/
+      license: oss
+    free_tier_enough: true
+    why: 自建团队聊天，消息历史不设免费上限。
+    verified_at: "2026-11-20"
+    sources: [https://mattermost.com/]
+    playbook:
+      summary: "从 Slack 迁移到 Mattermost（开源）"
+      data_fidelity: "Slack 导出受套餐限制：免费版只能导公开频道的消息与文件，不含私信与私有频道，完整导出要 Business+ 及以上。导出的 zip 用 Mattermost 的 mmetl 转成导入包后，频道、消息、线程与附件能保留；会丢的是自定义 emoji、Slack 工作流/Canvas、应用集成与链接预览，需要重建。用户按邮箱映射成账号，重名要手工处理。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "在 Slack 导出工作区数据"
+          detail: "Workspace settings → Import/Export Data → Export，选 Full export（需管理员与付费套餐），等邮件里的下载链接。"
+          source_url: https://slack.com/help/articles/201658943-Export-your-workspace-data
+        - title: "用 mmetl 转换导出包"
+          detail: "mmetl transform slack --team <名称> --file export.zip --output mattermost_import.jsonl，再打包成可导入 zip。"
+          source_url: https://docs.mattermost.com/administration-guide/onboard/migrating-to-mattermost.html
+        - title: "导入并重建集成"
+          detail: "mmctl import process 上传导入包，导入后核对频道成员与附件，再补建 webhook 与机器人。"
+          source_url: https://docs.mattermost.com/manage/mmctl-command-line-tool.html
+
+  - from: [Dropbox, Google Drive]
+    from_role: 云盘同步
+    to:
+      name: Nextcloud
+      brew: nextcloud
+      homepage: https://nextcloud.com/
+      license: oss
+    free_tier_enough: true
+    why: 文件放在自己的服务器，团队共享空间不受套餐限制。
+    verified_at: "2026-11-20"
+    sources: [https://nextcloud.com/]
+    playbook:
+      summary: "从 Dropbox / Google Drive 迁移到 Nextcloud（开源）"
+      data_fidelity: "普通文件（照片、PDF、Office 文档、代码）能原样搬走，用客户端或 rclone 同步即可。搬不动的是云端语义：Google Docs/Sheets/Slides 是在线文档而不是文件，必须先导出成 docx/xlsx/pptx；共享链接、评论、版本历史、Dropbox Paper 与协作权限都不会迁移，要重新生成分享链接。Nextcloud 的版本历史从文件上传那一刻才开始记录。"
+      verified_at: "2026-11-21"
+      steps:
+        - title: "把在线文档导出成 Office 格式"
+          detail: "Drive 里选中 Docs/Sheets，右键 Download → Microsoft Word/Excel；或整目录下载，Google 会转换格式并打包 zip。"
+          source_url: https://www.google.com/drive/
+        - title: "把文件拉到本地做快照"
+          detail: "Dropbox 客户端设为可离线后整盘复制，或 rclone sync dropbox: /本地目录（gdrive 同理），先落一份完整本地副本。"
+          source_url: https://www.dropbox.com
+        - title: "上传 Nextcloud 并重建共享"
+          detail: "用 Nextcloud 桌面客户端指向同一目录做双向同步，再按需重发共享链接；确认无误前旧盘保留只读一段时间。"
+          source_url: https://docs.nextcloud.com/server/latest/user_manual/en/files/

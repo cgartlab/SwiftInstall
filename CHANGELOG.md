@@ -4,8 +4,53 @@
 
 ## [Unreleased]
 
-暂无。
 
+## [0.5.1] - 2026-12-17
+
+### 新增
+
+- **新图标：齿轮 + 液态金属材质**。标志从「书签」换成单一封闭形的齿轮：深色方圆底（squircle）+ 8 齿梯形齿齿轮，齿腹用五次平滑过渡（`smootherstep`，两端一二阶导为零），**C² 连续、无尖角**。材质按尺寸分层——256/128/64px 用液态金属（`@paper-design/shaders` 的 `LiquidMetal` 在 WebGL 里渲染，齿轮 PNG 当遮罩，所以**材质换、几何不换**），48/32/16px 用纯色白齿轮；依据是实测：金属的内部明暗在小尺寸会和轮廓抢注意力，32/16px 会糊成一块带洞的灰斑，纯色反而清楚。几何只有一个来源 `docs/logo/v3/masks.mjs`，各尺寸由 `docs/logo/makeicons.ps1` 拼进同一个 `.ico`。
+- **顶部导航改用液态玻璃**。三层结构与 iOS 26 Liquid Glass 同构：半透明底 → `backdrop-filter` 模糊 → SVG 位移折射（`feTurbulence(fractalNoise) → feGaussianBlur → feDisplacementMap`）→ 内高光。`url()` 形式的滤镜在 `backdrop-filter` 里只有 Chromium 支持，所以用 `@supports (-webkit-app-region: inherit)` 包住，其它引擎静默降级为纯模糊；桌面版跑 WebView2（Chromium），能吃到真折射。折射强度 `scale=10`，刻意压到几乎察觉不到——强到能看见就从材质变成了特效。**玻璃只用在这一处**（唯一有内容从下面滚过的表面），其余面板保持实心。
+
+### 变更
+
+- 落地页 favicon 改为直接引用 `docs/logo/app.ico` / `apple-touch-icon.png`，不再内联 SVG——形状只有一个来源，避免两处各自漂移。
+- 设计系统补「七、图标与材质」：图标的分层规则、液态金属的渲染管线、玻璃的三层结构与降级规则、以及「改材质不改几何」的硬纪律。
+
+### 修复
+
+- **图标一张都不显示（冷启动）**。两个问题叠在一起：① 批量接口被少数需要联网解析的图标拖住——缓存命中一条只要 42ms，53 条整批要 **19.7 秒**；② 客户端拿到结果后按 `isConnected` 判断要不要贴图，而这 19.7 秒里列表已被 `/api/status` 的重绘换掉元素，于是**整批结果全被丢弃**。实测改前 `imgs=0 / mono=53`（53 行全是字母块），改后 `imgs=52 / mono=26`。现在批量接口单条 800ms 上限（超时退回逐个 `/api/icon`，那条路径有 7 天 HTTP 缓存），贴图按包 id 去当前 DOM 里找元素，并挡住同一行重复贴图。
+- **每次打开窗口图标像重新下载**。缓存只在内存里，关掉窗口再开又要重取。图标缓存落到 `localStorage`（key 带 `sis.iconCacheV`，设置页「清空图标缓存」会让旧缓存自然失效），并把「确认没有图标」也记下来，不再每次重问。连开三次实测 `mono = 26 / 18 / 13`（改前 53/53/53）。
+- **macOS 安装全程没有进度**。`InstallOptions.OnLine` 引擎一直在传、winget 后端也接了，但 Homebrew 后端没接，`execBrew` 又用裸 `bytes.Buffer` 捕获输出。真机实测装一个包 5.3 秒中间一行都没有。现在 `brewInvocation` 带 `OnLine`，`execBrew` 改用 tee writer 并在结束时 flush；同一台 Mac 复验：0.62s / 0.98s / 3.46s 三条 `==>` 逐条出现，ESC 字节数为 0。
+- **macOS 的「更新」整条不通**。Homebrew 后端既没有 `OutdatedDetailed`（列表只有包名，没有「当前 → 可用」），也没有 `Upgrader`（点升级回「当前后端不支持升级」）。补上 `brew outdated --json=v2` 解析与 `brew upgrade`；真机对账 49 条（45 formula + 4 cask）版本字段与 `brew` 输出逐条一致。同时给 Homebrew 补上 7 条编译期断言——winget 早有，Homebrew 一条都没有，这类「一个后端少实现一个能力」的问题现在会在 `go build` 就红。
+- **macOS 体检认不出 brew 装的 GUI 应用**。`addBrewTokens` 只跑 `brew list`，而它默认只列 formula；cask（Chrome、VS Code、iTerm、Raycast 这些）必须 `brew list --cask`。后果是体检把所有 cask 应用当成「未安装」，推荐用户去装他早就有的软件。
+- **winget 的更新列表缺当前版本**。`winget upgrade` 有两份解析器，第 42 轮修了取 ID 那份、取版本号那份没跟着修。真机 38 条里 3 条坏掉（VCRedist 的名称与版本挤进一格、Outlook 的「版本+可用+源」挤成一格）。改成从右往左剥（末尾永远是「源」列），两份解析器合并成一份；真机缺版本号 3/38 → **0/38**。
+- **winget 安装与卸载对 ID 大小写敏感**。`--exact` 是大小写敏感的，而清单里的写法常和 winget 记的不一样（清单 `Filosottile.Mkcert`、winget `FiloSottile.mkcert`）。实测拿 3 个对照（清单写法 vs winget 写法）全部对不上，卸载日志里 8 个失败也是这一类：卸载报「找不到与输入条件匹配的已安装程序包」，安装报「找不到与输入条件匹配的包」——**这两个包在 Windows 上从来装不上**。失败时按 winget 自己记录的真实写法重试一次；`IsInstalled` 同步改成大小写不敏感，顺带修掉「查 `git` 被 `git-lfs` 命中」的子串误判（仓库里原本有一条测试专门记录这个已知缺陷）。
+- **界面文案只对 Windows 成立**。商店页与主界面搜索开关写死「只搜 winget」（macOS 上是 brew）、设置页写死「随 Windows 的浅色/深色变化」、`sis shortcut` 的帮助写死「开始菜单与桌面快捷方式」（macOS 建的是 `~/Applications` 里的 `.app`）。全部改成按平台显示，Mac 真机复验五处渲染结果。
+- **写入清单失败时的提示在撒谎**。`/api/manifest/add` 写失败时提示「原文件已备份为 xxx.bak」，但备份这一步本身也可能失败（没有写权限、磁盘满），那时 `.bak` 根本不存在。同时错误前缀重复成「写入清单失败：写入清单失败: …」。现在错误原样透出，提示改成如实说明「写入前会先备份；如果这一步也失败了，原文件没有被改动」。
+
+  - **无障碍：8 个页面的 123 个问题项清零**。清单里 53 个复选框没有任何可访问名称（读屏器只念「复选框」），命令面板输入框和预设名称输入框只有 placeholder（placeholder 不是可靠的名称来源），品牌链接的文字被 CSS `display:none` 藏起来、图片 `alt` 又是空的。逐个补 `aria-label`，用 `Accessibility.getFullAXTree` 复测 8 页全 0。
+  - **键盘用户不用再按 100 多次 Tab 才能安装**。Tab 顺序本身是对的（品牌 → 导航 → 工具 → 搜索 → 每行复选框 + 整行），但 53 个包每个占两个停靠点，而操作栏在列表**之后**——实测 40 次 Tab 内到不了「安装所选」。按 WCAG 2.4.1 加「跳到操作栏」跳转链接。踩过一个坑：`nav.js` 把导航插到 `body.firstChild`，跳转链接被挤到第二位，第一版实测第 1 个 Tab 停在品牌链接上、功能等于没用；改成插在 `.skip-link` 之后才生效。
+  - **暗色主题下子页面文字基本看不见**。用 CDP 逐页量文本与其真实背景的对比度（亮/暗两套主题 × 7 个页面），第一遍有 **100 处不达 WCAG AA**，最差 **1.16:1**——浅色文字压在浅色卡片上。根因两层：5 个子页面各自硬编码了一套浅色调色板（`--card:#FBF8F1` 等），而 `styles.css` 的暗色块里没有这些名字；页面里的暗色覆盖又只写在 `@media (prefers-color-scheme)` 里，认系统设置、不认手动选的主题。把两套值都收进 `styles.css`，并补 `--on-accent` 的暗色值（白字配浅绿按钮只有 2.21:1）。复测 14 个「页面 × 主题」组合全部 0 处不达 AA。
+  - **服务端出错被渲染成「空结果」**。用 CDP 的 `Fetch` 域拦截 `/api/state` 返回 500，界面显示的是「未识别 / 共 0 项 / 空列表」——和「清单本来就是空的」一模一样，没有任何提示。但错误处理代码本身写得很好（有「安装清单没加载出来 + 重试 + 打开系统自检」的空状态），只是它挂在 `catch` 上，而 5xx 的响应体是合法 JSON，`r.json()` 不抛。根因一句话：**没检查 `r.ok`**。全站 20 处 `.then(r => r.json())` 同病，最误导的三处是 `/api/status` 挂了显示「全都未安装」、`/api/outdated` 挂了显示「没有可更新」、`/api/search` 挂了显示「没搜到」。新增 `jsonOK(resp)` 非 2xx 抛出，改了 7 个关键调用点。
+  - **`sis tui` 在非终端环境下永久挂住**。`sis tui < NUL`（管道、重定向、CI 都是这个形状）没有任何输出、没有提示、Ctrl+C 之外没有出路。安装/卸载早有「非交互必须显式 `--yes`」的守卫，TUI 漏了。修法分两层：CLI 层一进来就检查并 `usageErrorf`（退出码 2）；判据层不能用 `os.ModeCharDevice`——**Windows 上 `NUL` 也是字符设备**，第一版就是这么失败的，改用 `GetConsoleMode`（对 NUL 失败、对真控制台成功），拆成 `console_windows.go` / `console_other.go`。
+  - **终端表格里的中文全部错列**。`text/tabwriter` 按 rune 数补齐，而中文占两列。实测三处：`sis guide --list` 表头箭头在第 18 列、数据行在第 17 列；`sis toollist list` 表头「标题」在第 24 列、数据行在第 46 列；`sis audit` 的「建议补充」表里 Bitwarden 那行比其余右移 3 列。抽 `formatDisplayTable`（用 `runewidth.StringWidth` 量显示宽度）替换全部 `tabwriter`；另外三处 `%-28s` / `%-30s` 也同病（`sis list` 的 ID 列按 rune 补齐时落在 **6 个不同位置**），改用 `padDisplay`。加 `TestNoTabwriterInCLI` 防止以后又用回标准库。
+  - **父命令收到未知子命令静默退出 0**。实测 6 个父命令里 5 个：`sis preset 不是子命令` 返回 exit=0 并打印帮助。后果是 `sis preset sav work`（手滑少个 e）会让脚本以为保存成功。根因是 Cobra 对「没有 RunE 的父命令」遇到未知子命令时返回 `flag.ErrHelp`，而它被当成正常退出。新增 `parentRun` 当父命令的 RunE，5 个命令修好；`completion` 是 Cobra 自动生成的，改它要动四个能正常工作的 shell 生成器，留着并写进了注释。
+  - **参数个数文案方向反了**。`sis preset show`（少给参数）被告知「参数太多：这个命令最多接受 1 个，给了 0 个」。Cobra 的 `ExactArgs` 两个方向都用同一句 `accepts N arg(s), received M`，而翻译层不分方向。现在比较两个数字，给少了说「缺少参数」。
+  - **`--port 99999` 被当成运行时失败**。以前直接交给 `net.Listen`，拿到英文的 `listen tcp: address 99999: invalid port` 后按退出码 1 结束——脚本据此会以为「重试一下可能就好了」，其实该改命令。现在在 `guiOptionsFrom` 里先判范围，返回 `2` 并说明「端口范围是 1–65535」。
+  - **`--format json` 的空列表输出 `null`**。`sis preset list --format json` 在没有任何预设时输出 `{"presets": null}`，脚本里 `j.presets.map(...)` 直接 TypeError。根因是 `preset.List` 用 `var names []string`，nil slice 序列化成 `null`；改成 `make(...)` 后是 `[]`。
+  - **`sis llm set` 无参数也报「已保存」**，而且 `--base-url 不是网址` 会被原样写进配置、直到下次真调 AI 才抛看不懂的网络错误。现在三个 flag 一个都没改就拒绝（退出码 2），`--base-url` 要求能解析出 scheme + host 且只接受 http/https。
+  - **多行错误消息打断日志的「一行一条」**。日志格式是行尾固定写一个换行，但消息与键值对的值都原样写出，于是「非交互环境下卸载需要 --yes」加两行说明在文件里变成三行、中间两行没有时间戳。实测 4896 行的日志里有 **63 行没有时间戳**——按时间戳前缀解析的工具会把它们丢掉，而那是错误说明的后半句。两处都先过 `oneLine()` 把换行转成字面的反斜杠 n。
+  - **预设名的「写错了」和「不存在」回同一个 404**。`/api/preset?name=../../x` 与 `?name=no-such` 都是 404，客户端要分清两者只能去正则匹配中文报错文案。加 `preset.ErrInvalidName` 哨兵，两处 handler 用 `errors.Is` 分出 400 与 404。
+  - **请求体没有上限**。`/api/llm` 与 `/api/preset` 用裸 `json.NewDecoder(r.Body)`，而库里其它四处都有 `http.MaxBytesReader`（图标 64KB、清单导入 8KB、加入清单 8KB、设置 32KB）。分别补 8KB / 256KB。
+  - **`http.Server` 一个超时都没设**。`ReadHeaderTimeout` 默认 0 = 不限，Go 文档专门警告过这会被慢速请求拖住；回环模式下危害有限，但 `sis web --lan` 会把端口暴露到局域网。补 `ReadHeaderTimeout 10s` / `IdleTimeout 120s` / `MaxHeaderBytes 64KB`，**刻意不设 `WriteTimeout`**（SSE 流会跑几分钟，设了会把正在进行的安装掐断），并用测试锁住这一点。
+  - **`sis residue --purge` 的保护名单漏了 macOS、Linux 与 `%PROGRAMDATA%`**。这是整套产品里唯一会真删用户数据的功能。实测本机 `%PROGRAMDATA%` 下 `Package Cache` 369 MB（Windows Installer 的原始安装包缓存，删了会导致已装程序无法修复/卸载）、`Microsoft` 1.3 GB、`USOShared` 82 MB，而保护名单里一个都没有。补 macOS（`library` / `caches` / `keychains` 等）、Linux（`.config` / `usr` / `etc` 等）与 Windows 系统目录（`microsoft` / `package cache` / `packages` / `usoshared` 等），并加对照组测试防止把口子收得过紧。
+  - **清单 ID 带换行能把一条记录拆成两条**。纯文本清单是「一行一个 ID」，追加带换行的 ID 会写成两行、等于注入一个用户没点过的包；而纯文本分支写之前不重新解析验证，没有任何一层会拦住。现在在 `AppendPackage` 入口统一拒绝控制字符，并新增 `manifest.ErrInvalidPackage` 让提示按原因分岔（校验错误不该配「可能没有写权限或磁盘已满」）。
+  - **反馈包 README 没说全里面有什么**。`environment.json` 里除了版本/系统/运行 id，还有 `logPath` 和 `args`——两者都含用户名和完整路径，而这个包是要发给别人的。先验证了那句安全承诺是真的（解开包查：完整 API key 不出现、`sk-` 片段 0 个、Bearer / password / ghp_ 各 0 处），然后把 README 改成如实说明，并给「不想分享路径」的人一条出路（删掉 `environment.json` 再发）。
+  - **自更新下载地址不限定 GitHub 域名**。`browser_download_url` 从 API 响应里直接取来就用；一个被篡改的响应能把下载指向任意主机，而 `SHA256SUMS` 拦不住——校验文件也来自同一个响应。现在下载前校验地址是 https 且落在 GitHub 域名下，并对每一跳重定向做同样检查（GitHub 的 release 资产本来就会 302 到 `objects.githubusercontent.com`，那类放行）。
+  - **清单里同 id 不同 source 的条目被静默丢弃**。解析阶段改为给出警告。
+  - **`sis residue --purge` 之前的文案在撒谎**。表尾无条件写「SwiftInstall 不会删除任何文件」，而 `--purge` 紧接着就要删。
+  - **「源里没有这个包」仍会白等重试**。新增 `backend.IsPermanent`，永久失败不再重试，用户不必白等 `RetryCount × RetryDelay` 秒。
 ## [0.5.0] - 2026-12-02
 
 这是一个体验版本：把「按下去就跑」变成「先看清楚、跑得明白、跑完能验」，并给产品一个自己的窗口。

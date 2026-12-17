@@ -13,6 +13,13 @@ import (
 
 // psCreate 用 WScript.Shell 建 .lnk。
 //
+// NeedsWindowBinary 说明 Windows 的入口必须指向一个窗口版可执行文件：
+// .lnk 直接指 exe，控制台版点了只会弹一个黑框，所以调用方要先去找
+// sis-desktop.exe。macOS / Linux 的入口是一层包装，里面执行 `sis gui` 就够。
+func NeedsWindowBinary() bool { return true }
+
+// psCreate 用 WScript.Shell 建 .lnk。
+//
 // 为什么借 PowerShell 而不是自己写 .lnk：.lnk 是二进制格式（Shell Link 头、
 // 目标、图标位置、工作目录等多段结构），自己拼容易在别的 Windows 版本上出问题。
 // 参数通过环境变量传入，不受路径里的空格与引号影响。
@@ -116,7 +123,24 @@ func Create(exePath, iconPath string) (*Result, error) {
 	if _, err := os.Stat(exePath); err != nil {
 		return nil, fmt.Errorf("找不到程序文件 %s", exePath)
 	}
-	return runPS(psCreate, exePath, iconPath)
+	res, err := runPS(psCreate, exePath, iconPath)
+	if res != nil && len(res.Created) > 0 {
+		refreshShellIcons()
+	}
+	return res, err
+}
+
+// refreshShellIcons 让资源管理器重新读一遍图标缓存。
+//
+// 为什么需要：图标文件换了、快捷方式也重建了，桌面和任务栏仍可能显示旧图。
+// Windows 把图标缓存在 iconcache_*.db 里，而 .lnk 的图标位置还是同一个路径
+// （<安装目录>\SwiftInstall.ico），它据此判断「没变化」。实测换掉 .ico 里的
+// 美术之后，快捷方式继续显示旧图标，就是这个原因。
+//
+// ie4uinit.exe -show 是官方留的刷新入口，不用重启 explorer（重启会把用户所有
+// 窗口关掉）。失败无所谓：快捷方式本身已经建好了。
+func refreshShellIcons() {
+	_ = execx.CommandBackground("ie4uinit.exe", "-show").Run()
 }
 
 // Remove 删除本项目创建的快捷方式。

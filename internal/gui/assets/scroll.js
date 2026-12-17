@@ -28,15 +28,30 @@
     );
   }
 
+  // 整页滚动时要把这几个容器一起显形。以前每帧都 querySelectorAll 再逐个读
+  // scrollHeight——滚动时等于每帧强制同步布局。现在容器列表只查一次，
+  // 并且用 rAF 把「一帧内多次 scroll」合并成一次。
+  let pageTargets = null;
+  let rafPending = false;
+
+  function revealPage() {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      if (!pageTargets) pageTargets = Array.from(document.querySelectorAll("main, .list, .main"));
+      reveal(document.documentElement);
+      reveal(document.body);
+      pageTargets.forEach(reveal);
+    });
+  }
+
   document.addEventListener(
     "scroll",
     (e) => {
       const t = e.target;
       if (t === document || t === document.documentElement || t === document.body) {
-        // 整页滚动：让文档与主滚动区一起显形。
-        reveal(document.documentElement);
-        reveal(document.body);
-        document.querySelectorAll("main, .list, .main").forEach(reveal);
+        revealPage();
         return;
       }
       reveal(t);

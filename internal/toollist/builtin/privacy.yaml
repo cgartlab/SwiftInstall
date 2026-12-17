@@ -13,6 +13,7 @@ items:
   # 网络
   - name: Firefox
     brew: firefox
+    homepage: https://www.mozilla.org/firefox/
     role: 浏览器
     category: 网络
     license: free
@@ -21,8 +22,11 @@ items:
     why: 免费开源内核，隐私控制与扩展完善，可作为主浏览器。
     verified_at: "2026-11-05"
     sources: [https://www.mozilla.org/firefox/]
+    maintenance: active
+    privacy: telemetry-opt-in
   - name: LibreWolf
     brew: librewolf
+    homepage: https://librewolf.net/
     role: 隐私浏览器
     category: 网络
     license: oss
@@ -30,8 +34,11 @@ items:
     why: 基于 Firefox 的隐私加固版，默认去遥测、强跟踪保护。
     verified_at: "2026-11-05"
     sources: [https://librewolf.net]
+    maintenance: active
+    privacy: local-only
   - name: Signal
     brew: signal
+    homepage: https://signal.org/
     role: 私密通讯
     category: 网络
     license: free
@@ -39,8 +46,11 @@ items:
     why: 端到端加密的开源通讯，免费且无广告。
     verified_at: "2026-11-05"
     sources: [https://signal.org]
+    maintenance: active
+    privacy: cloud-required
   - name: Thunderbird
     brew: thunderbird
+    homepage: https://www.thunderbird.net/en-US/
     role: 邮件
     category: 网络
     license: oss
@@ -48,8 +58,11 @@ items:
     why: 开源邮件客户端，本地管理多账户，免费够用。
     verified_at: "2026-11-05"
     sources: [https://www.thunderbird.net]
+    maintenance: active
+    privacy: local-only
   - name: OnionShare
     brew: onionshare
+    homepage: https://onionshare.org/
     role: 匿名传输
     category: 网络
     license: oss
@@ -57,9 +70,12 @@ items:
     why: 开源，经 Tor 匿名分享文件/网站，无需账号。
     verified_at: "2026-11-05"
     sources: [https://onionshare.org]
+    maintenance: active
+    privacy: local-only
   # 安全
   - name: KeePassXC
     brew: keepassxc
+    homepage: https://keepassxc.org/
     role: 密码管理
     category: 安全
     license: oss
@@ -68,8 +84,11 @@ items:
     why: 开源、离线、本地加密数据库；免费且数据完全自持。
     verified_at: "2026-11-05"
     sources: [https://keepassxc.org]
+    maintenance: active
+    privacy: local-only
   - name: Cryptomator
     brew: cryptomator
+    homepage: https://cryptomator.org/
     role: 文件加密
     category: 安全
     license: oss
@@ -77,8 +96,11 @@ items:
     why: 开源，为云盘文件做透明加密，免费版够用。
     verified_at: "2026-11-05"
     sources: [https://cryptomator.org]
+    maintenance: active
+    privacy: local-only
   - name: VeraCrypt
     brew: veracrypt
+    homepage: https://veracrypt.io/
     role: 磁盘加密
     category: 安全
     license: oss
@@ -86,8 +108,11 @@ items:
     why: 开源磁盘/容器加密，跨平台，免费。
     verified_at: "2026-11-05"
     sources: [https://www.veracrypt.fr]
+    maintenance: active
+    privacy: local-only
   - name: LuLu
     brew: lulu
+    homepage: https://objective-see.org/products/lulu.html
     role: 防火墙
     category: 安全
     license: oss
@@ -95,9 +120,12 @@ items:
     why: 开源的 macOS 出站防火墙，免费。
     verified_at: "2026-11-05"
     sources: [https://objective-see.org/products/lulu.html]
+    maintenance: active
+    privacy: local-only
   # 文件
   - name: LocalSend
     brew: localsend
+    homepage: https://localsend.org/
     role: 局域网传输
     category: 文件
     license: oss
@@ -105,8 +133,11 @@ items:
     why: 开源、端到端加密的跨平台局域网传输，不经云。
     verified_at: "2026-11-05"
     sources: [https://localsend.org]
+    maintenance: active
+    privacy: local-only
   - name: Keka
     brew: keka
+    homepage: https://www.keka.io/
     role: 压缩 / 解压
     category: 文件
     license: oss
@@ -114,9 +145,12 @@ items:
     why: 开源，支持常见压缩格式。
     verified_at: "2026-11-05"
     sources: [https://www.keka.io]
+    maintenance: active
+    privacy: local-only
   # 系统 / 效率
   - name: Stats
     brew: stats
+    homepage: https://github.com/exelban/stats
     role: 系统监控
     category: 系统
     license: oss
@@ -124,15 +158,156 @@ items:
     why: 开源，菜单栏查看 CPU/内存/网络/电池。
     verified_at: "2026-11-05"
     sources: [https://github.com/exelban/stats]
+    maintenance: active
+    privacy: local-only
   - name: Raycast
     brew: raycast
+    homepage: https://raycast.com/
     role: 启动器 / 效率
     category: 效率
-    license: free
+    license: freemium
     free_tier_enough: true
     why: 免费版覆盖启动器、剪贴板、窗口与脚本命令。
     verified_at: "2026-11-05"
     sources: [https://www.raycast.com/pricing]
+    maintenance: active
+    privacy: telemetry-opt-in
+
+  # 密码 / 双因素
+  - name: Bitwarden
+    brew: bitwarden
+    homepage: https://bitwarden.com/
+    role: 密码管理
+    category: 安全
+    license: freemium
+    free_tier_enough: true
+    alternative_to: 1Password
+    why: 免费版跨设备同步不限条数，服务端也可自建。
+    verified_at: "2026-11-21"
+    sources: [https://bitwarden.com/pricing/]
+    maintenance: active
+    privacy: self-hostable
+
+  - name: Ente Auth
+    brew: ente-auth
+    homepage: https://ente.io/auth/
+    role: 双因素验证
+    category: 安全
+    license: oss
+    free_tier_enough: true
+    alternative_to: Authy
+    why: 开源 TOTP，端到端加密同步，还能随时导出迁移。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/ente-io/ente]
+    maintenance: active
+    privacy: self-hostable
+
+  # 网络
+  - name: Tor Browser
+    brew: tor-browser
+    homepage: https://www.torproject.org/
+    role: 匿名浏览
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 官方 Tor 浏览器，隔离站点身份，查敏感资料用。
+    verified_at: "2026-11-21"
+    sources: [https://www.torproject.org]
+    maintenance: active
+    privacy: local-only
+
+  - name: Mullvad Browser
+    brew: mullvad-browser
+    homepage: https://mullvad.net/browser
+    role: 反指纹浏览
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 反指纹浏览器，不需账号、不绑定 VPN 也能用。
+    verified_at: "2026-11-21"
+    sources: [https://mullvad.net/en/browser]
+    maintenance: active
+    privacy: local-only
+
+  - name: dnscrypt-proxy
+    brew: dnscrypt-proxy
+    homepage: https://dnscrypt.info
+    role: 加密 DNS
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 本地 DNS 代理，把查询换成加密协议，可自选上游。
+    verified_at: "2026-11-21"
+    sources: [https://github.com/DNSCrypt/dnscrypt-proxy]
+    maintenance: active
+    privacy: local-only
+
+  - name: NextDNS
+    brew: nextdns
+    homepage: https://nextdns.io
+    role: DNS 过滤
+    category: 网络
+    license: freemium
+    free_tier_enough: true
+    why: 免费额度每月够个人用，拦截广告与追踪域名。
+    verified_at: "2026-11-21"
+    sources: [https://nextdns.io/pricing]
+    maintenance: active
+    privacy: cloud-required
+
+  - name: WireGuard
+    brew: wireguard-tools
+    homepage: https://www.wireguard.com/
+    role: VPN 隧道
+    category: 网络
+    license: oss
+    free_tier_enough: true
+    why: 官方命令行工具，配置文件接入自建或商用隧道。
+    verified_at: "2026-11-21"
+    sources: [https://www.wireguard.com]
+    maintenance: active
+    privacy: self-hostable
+
+  # 安全审计
+  - name: BlockBlock
+    brew: blockblock
+    homepage: https://objective-see.org/products/blockblock.html
+    role: 持久化监控
+    category: 安全
+    license: free
+    free_tier_enough: true
+    why: 有程序想常驻开机时弹窗提示，免费且轻量。
+    verified_at: "2026-11-21"
+    sources: [https://objective-see.org/products/blockblock.html]
+    maintenance: slow
+    privacy: local-only
+
+  - name: KnockKnock
+    brew: knockknock
+    homepage: https://objective-see.org/products/knockknock.html
+    role: 启动项扫描
+    category: 安全
+    license: free
+    free_tier_enough: true
+    why: 扫一遍常驻与登录项，找出不该在后台跑的东西。
+    verified_at: "2026-11-21"
+    sources: [https://objective-see.org/products/knockknock.html]
+    maintenance: slow
+    privacy: local-only
+
+  # 加密
+  - name: GPG Suite
+    brew: gpg-suite
+    homepage: https://gpgtools.org/
+    role: 加密 / 签名
+    category: 安全
+    license: free
+    free_tier_enough: true
+    why: 免费 GPG 套件，邮件与文件签名加密都能做。
+    verified_at: "2026-11-21"
+    sources: [https://gpgtools.org]
+    maintenance: slow
+    privacy: local-only
 
 equivalences:
   - from: ["Google Chrome", "Chrome", "chrome"]
@@ -140,46 +315,48 @@ equivalences:
     to:
       name: Firefox
       brew: firefox
+      homepage: https://www.mozilla.org/firefox/
       license: free
     free_tier_enough: true
     why: "Firefox 免费开源、隐私控制更强；日常浏览与扩展够用。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://www.mozilla.org/firefox/]
     playbook:
       summary: "从 Chrome 迁移到 Firefox（免费 / 开源）"
-      data_fidelity: "书签与密码可导入；扩展需在 Firefox 重新安装。"
-      verified_at: "2026-11-05"
+      data_fidelity: "Chrome 的书签、历史、密码、地址自动填充与搜索引擎可以由 Firefox 的导入向导直接接管，书签也可用 HTML 备份、密码用 CSV 备份作为兜底。会丢的是扩展与站点数据：Chrome 扩展需要逐个在 Firefox 扩展商店找等价替代（Manifest V3 差异可能让部分扩展不可用），扩展里的设置、保存在 Chrome 本地存储的网页数据（登录态、IndexedDB）与已安装的 PWA 不会跟着走。支付方式与 Google 账号同步数据也不会迁移；导入后要逐站重登，并检查密码 CSV 是否已安全删除。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 Chrome 导出"
-          detail: "书签管理器 → 导出书签为 HTML；密码在设置里导出 CSV。"
+        - title: "在 Chrome 导出书签与密码"
+          detail: "Chrome → 书签管理器 → ⋯ → 导出书签为 HTML；Settings → Autofill and passwords → Password Manager → ⋯ → Export passwords 存 CSV。"
           source_url: https://support.google.com/chrome/answer/96816
         - title: "在 Firefox 导入"
-          detail: "书签 → 管理书签 → 导入；密码 → 设置 → 隐私与安全 → 导入。"
+          detail: "Firefox → File → Import from Another Browser（或 Settings → General → Import Browser Data），勾选书签、历史、密码与自动填充。"
           source_url: https://support.mozilla.org/kb/import-bookmarks-data-another-browser
-        - title: "重装常用扩展"
-          detail: "在 Firefox 扩展商店安装等价扩展，核对同步。"
+        - title: "重装扩展并清理导出"
+          detail: "在 addons.mozilla.org 找等价扩展重装并重配；逐站登录确认后删除明文密码 CSV。"
           source_url: https://addons.mozilla.org
   - from: ["LastPass", "lastpass"]
     from_role: 密码管理
     to:
       name: KeePassXC
       brew: keepassxc
+      homepage: https://keepassxc.org/
       license: oss
     free_tier_enough: true
     why: "KeePassXC 开源离线、本地加密，免费且数据自持。"
-    verified_at: "2026-11-05"
+    verified_at: "2026-11-21"
     sources: [https://keepassxc.org]
     playbook:
       summary: "从 LastPass 迁移到 KeePassXC（开源）"
-      data_fidelity: "可导出 CSV 再导入；TOTP 与附件需手工核对。"
-      verified_at: "2026-11-05"
+      data_fidelity: "LastPass 只能导出明文 CSV（Advanced Options → Export），字段是 url、username、password、extra、name、grouping、fav；KeePassXC 用 Database → Import → CSV 并做列映射，登录项、备注与分组能过去。会丢的是 CSV 装不下的东西：附件、TOTP 种子、密码历史、共享文件夹与紧急联系人都不在导出里，需要逐条手动补（TOTP 可能要在各站点重新绑定）；安全笔记的富文本会退化成纯文本。LastPass 的保险库同步与共享权限属于服务端数据，不会迁移。导入后务必安全删除明文 CSV。"
+      verified_at: "2026-11-21"
       steps:
-        - title: "在 LastPass 导出"
-          detail: "Advanced Options → Export，导出 CSV。"
+        - title: "在 LastPass 导出 CSV"
+          detail: "LastPass 网页版 → Account Settings → Advanced Options → Export，输入主密码导出 CSV，存到离线加密位置。"
           source_url: https://support.lastpass.com
         - title: "在 KeePassXC 导入"
-          detail: "Database → Import → CSV，核对条目。"
+          detail: "新建数据库 → Database → Import → CSV，按向导映射 url/username/password/name/grouping 列。"
           source_url: https://keepassxc.org/docs/
-        - title: "删除明文 CSV"
-          detail: "迁移完成后安全删除导出的 CSV。"
+        - title: "补 TOTP 与附件并清理"
+          detail: "对开 2FA 的站点重新绑定 TOTP，把 LastPass 附件手动下载挂到条目，最后安全删除 CSV。"
           source_url: https://keepassxc.org/docs/

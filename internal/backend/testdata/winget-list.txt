@@ -1,0 +1,253 @@
+名称                                                           ID                                                                                      版本              可用            源
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+7-Zip 26.03 (x64 edition)                                      7zip.7zip                                                                               26.03.00.0        26.06           winget
+ABZÛ                                                           ARP\Machine\X64\Steam App 384190                                                        Unknown                           
+Adobe After Effects 2023                                       ARP\Machine\X86\AEFT_23_6                                                               23.6                              
+Adobe Illustrator 2023                                         ARP\Machine\X86\ILST_27_8_1                                                             27.8.1                            
+Adobe Media Encoder 2023                                       ARP\Machine\X86\AME_23_6                                                                23.6                              
+Adobe Photoshop 2023                                           ARP\Machine\X86\PHSP_24_7                                                               24.7.0.643                        
+Adobe Premiere Pro 2023                                        ARP\Machine\X86\PPRO_23_6                                                               23.6                              
+Adobe Substance 3D Designer                                    ARP\Machine\X86\SBSTD_13_0_1                                                            13.0.1                            
+Adobe Substance 3D Painter                                     ARP\Machine\X86\SBSTP_10_0_0                                                            10.0.0                            
+AIDA64 Extreme v8.40                                           FinalWire.AIDA64.Extreme                                                                8.40              8.50            winget
+All-in-One Inkjet Printer 基本设备软件                         ARP\Machine\X64\{3C5E1AC7-36A5-4D56-886E-A2553D9089C3}                                  43.4.48.20110                     
+AMD Radeon Software                                            MSIX\AdvancedMicroDevicesInc-RSXCM_22.10.0.0_x64__v2es6h43hjn86                         22.10.0.0                         
+AMD Software                                                   ARP\Machine\X64\AMD Catalyst Install Manager                                            25.8.1                            
+Android SDK Platform-Tools                                     Google.PlatformTools                                                                    37.0.1            37.0.4          winget
+AntiCheatExpert                                                ARP\Machine\X64\AntiCheatExpert                                                         19.1.2502.586                     
+AV1 Video Extension                                            MSIX\Microsoft.AV1VideoExtension_2.0.35.0_x64__8wekyb3d8bbwe                            2.0.35.0                          
+AVC 编码器视频扩展                                             MSIX\Microsoft.AVCEncoderVideoExtension_1.1.57.0_x64__8wekyb3d8bbwe                     1.1.57.0                          
+Batman: Arkham City GOTY                                       ARP\Machine\X64\Steam App 200260                                                        Unknown                           
+BCUninstaller 6.3.0.0                                          Klocman.BulkCrapUninstaller                                                             6.3.0.0                           winget
+Blender                                                        BlenderFoundation.Blender                                                               5.3.1                             winget
+Blinko                                                         MSIX\blinko.cgartlab.com-70BC110D_1.0.0.0_neutral__sp995sx9zabh2                        1.0.0.0                           
+Bluesky Frame Rate Converter                                   ARP\Machine\X64\Bluesky Frame Rate Converter_is1                                        4.6.2                             
+calibre 64bit                                                  calibre.calibre                                                                         9.14.0            9.20.0          winget
+Cities: Skylines                                               ARP\Machine\X64\Steam App 255710                                                        Unknown                           
+Clash Verge                                                    ClashVergeRev.ClashVergeRev                                                             2.5.10            2.6.0           winget
+Counter-Strike 2                                               ARP\Machine\X64\Steam App 730                                                           Unknown                           
+CPUID CPU-Z 3.01                                               CPUID.CPU-Z                                                                             3.01              3.02.1          winget
+CrystalDiskMark                                                MSIX\45313CrystalDewWorld.CrystalDiskMark5_9.0.3.0_x64__kfjz01bcdaj9c                   9.0.3.0                           
+DeepSeek Harness                                               ARP\User\X64\1bf39983-50d0-5fe0-9ef4-cece76f67c5e                                       0.3.0-rc.2                        
+Deno                                                           DenoLand.Deno                                                                           2.9.6             2.9.9           winget
+DiskGenius V5.6.1                                              Eassos.DiskGenius                                                                       Unknown           6.3.0           winget
+Dolby Access                                                   MSIX\DolbyLaboratories.DolbyAccess_3.27.12250.0_x64__rz1tebttyb220                      3.27.12250.0                      
+Dual-Core Optimizer                                            ARP\Machine\X86\{9FD6F1A8-5550-46AF-8509-271DF0E768B5}                                  1.1.4.0169                        
+Eagle                                                          ogdesign.Eagle                                                                          4.0.0.42                          winget
+English (United States) Local Experience Pack                  MSIX\Microsoft.LanguageExperiencePacken-US_26100.143.158.0_neutral__8wekyb3d8bbwe       26100.143.158.0                   
+FFmpeg                                                         Gyan.FFmpeg                                                                             9.0.1             9.1             winget
+fzf                                                            junegunn.fzf                                                                            0.74.4            0.76.0          winget
+Game Bar                                                       MSIX\Microsoft.XboxGamingOverlay_7.326.11042.0_x64__8wekyb3d8bbwe                       7.326.11042.0                     
+Game Speech Window                                             MSIX\Microsoft.XboxSpeechToTextOverlay_1.97.17002.0_x64__8wekyb3d8bbwe                  1.97.17002.0                      
+Git                                                            Git.Git                                                                                 2.55.0.3          2.56.1.2        winget
+GitHub CLI                                                     GitHub.cli                                                                              2.102.0           2.106.1         winget
+GNU Privacy Guard                                              GnuPG.GnuPG                                                                             2.5.22            2.5.24          winget
+Gpg4win (5.1.0)                                                GnuPG.Gpg4win                                                                           5.1.0             5.1.2           winget
+GRID 2                                                         ARP\Machine\X64\Steam App 44350                                                         Unknown                           
+Hades                                                          ARP\Machine\X64\Steam App 1145360                                                       Unknown                           
+HandBrake 1.11.2                                               HandBrake.HandBrake                                                                     1.11.2                            winget
+HEIF 图像扩展                                                  MSIX\Microsoft.HEIFImageExtension_1.2.70.0_x64__8wekyb3d8bbwe                           1.2.70.0                          
+HEVC Video Extensions                                          MSIX\Microsoft.HEVCVideoExtensions_2.4.170.0_x64__8wekyb3d8bbwe                         2.4.170.0                         
+iCloud Outlook                                                 ARP\Machine\X64\{7AB369BE-3EC1-475A-AEEE-BF91FE270A39}                                  15.2.0.157                        
+Ink.Handwriting.en-US.1.0                                      MSIX\Microsoft.Ink.Handwriting.en-US.1.0_0.1377.316.0_x64__8wekyb3d8bbwe                0.1377.316.0                      
+Ink.Handwriting.en-US.1.0                                      MSIX\Microsoft.Ink.Handwriting.en-US.1.0_0.1377.316.0_x86__8wekyb3d8bbwe                0.1377.316.0                      
+Ink.Handwriting.zh-Hans.1.0                                    MSIX\Microsoft.Ink.Handwriting.zh-Hans.1.0_0.1377.316.0_x64__8wekyb3d8bbwe              0.1377.316.0                      
+Ink.Handwriting.zh-Hans.1.0                                    MSIX\Microsoft.Ink.Handwriting.zh-Hans.1.0_0.1377.316.0_x86__8wekyb3d8bbwe              0.1377.316.0                      
+Intel(R) C++ Redistributables on Intel(R) 64                   ARP\Machine\X86\{3E1C36F0-C3A2-4137-9DA4-8580CF6191E1}                                  19.0.324                          
+Krita (x64) 5.3.3 (git 858d352)                                KDE.Krita                                                                               5.3.3.0           5.3.5.0         winget
+Local AI Manager for Microsoft 365                             MSIX\aimgr_0.20.65.0_x64__8wekyb3d8bbwe                                                 0.20.65.0                         
+Magpie                                                         ARP\User\X64\ai.usemagpie.magpie                                                        Unknown                           
+Maxon App                                                      Maxon.MaxonApp                                                                          2026.0.0          2027.1.1        winget
+Maxon Cinema 4D 2025                                           Maxon.Cinema4D.2025                                                                     2025.3.2          2025.3.3        winget
+Microsoft .Net Native Framework Package 1.7                    MSIX\Microsoft.NET.Native.Framework.1.7_1.7.27413.0_x64__8wekyb3d8bbwe                  1.7.27413.0                       
+Microsoft .Net Native Framework Package 1.7                    MSIX\Microsoft.NET.Native.Framework.1.7_1.7.27413.0_x86__8wekyb3d8bbwe                  1.7.27413.0                       
+Microsoft .Net Native Framework Package 2.2                    MSIX\Microsoft.NET.Native.Framework.2.2_2.2.29512.0_x64__8wekyb3d8bbwe                  2.2.29512.0                       
+Microsoft .Net Native Framework Package 2.2                    MSIX\Microsoft.NET.Native.Framework.2.2_2.2.29512.0_x86__8wekyb3d8bbwe                  2.2.29512.0                       
+Microsoft .Net Native Runtime Package 1.1                      MSIX\Microsoft.NET.Native.Runtime.1.1_1.1.23406.0_x64__8wekyb3d8bbwe                    1.1.23406.0                       
+Microsoft .Net Native Runtime Package 1.1                      MSIX\Microsoft.NET.Native.Runtime.1.1_1.1.23406.0_x86__8wekyb3d8bbwe                    1.1.23406.0                       
+Microsoft .Net Native Runtime Package 1.7                      MSIX\Microsoft.NET.Native.Runtime.1.7_1.7.27422.0_x64__8wekyb3d8bbwe                    1.7.27422.0                       
+Microsoft .Net Native Runtime Package 1.7                      MSIX\Microsoft.NET.Native.Runtime.1.7_1.7.27422.0_x86__8wekyb3d8bbwe                    1.7.27422.0                       
+Microsoft .Net Native Runtime Package 2.2                      Microsoft.DotNet.Native.Runtime                                                         2.2.28604.0                       winget
+Microsoft .Net Native Runtime Package 2.2                      Microsoft.DotNet.Native.Runtime                                                         2.2.28604.0                       winget
+Microsoft 365 企业应用版 - zh-cn                               ARP\Machine\X64\O365ProPlusRetail - zh-cn                                               16.0.20625.20232                  
+Microsoft Edge                                                 Microsoft.Edge                                                                          159.0.4402.55                     winget
+Microsoft Edge                                                 MSIX\Microsoft.MicrosoftEdge.Stable_152.0.4191.53_neutral__8wekyb3d8bbwe                152.0.4191.53                     
+Microsoft Engagement Framework                                 MSIX\Microsoft.Services.Store.Engagement_10.0.23012.0_x64__8wekyb3d8bbwe                10.0.23012.0                      
+Microsoft Engagement Framework                                 MSIX\Microsoft.Services.Store.Engagement_10.0.23012.0_x86__8wekyb3d8bbwe                10.0.23012.0                      
+Microsoft Ink Handwriting Recognition (en-US)                  MSIX\Microsoft.Ink.Handwriting.Main.en-US.1.0.1_0.1377.316.0_x64__8wekyb3d8bbwe         0.1377.316.0                      
+Microsoft Ink Handwriting Recognition (zh-Hans)                MSIX\Microsoft.Ink.Handwriting.Main.zh-Hans.1.0_0.1377.316.0_x64__8wekyb3d8bbwe         0.1377.316.0                      
+Microsoft OneDrive                                             Microsoft.OneDrive                                                                      26.228.1122.0003                  winget
+Microsoft Store                                                MSIX\Microsoft.WindowsStore_22611.1401.10.0_x64__8wekyb3d8bbwe                          22611.1401.10.0                   
+Microsoft Store 体验主机                                       MSIX\Microsoft.StorePurchaseApp_22611.1401.2.0_x64__8wekyb3d8bbwe                       22611.1401.2.0                    
+Microsoft To Do                                                MSIX\Microsoft.Todos_2.182.9283.0_x64__8wekyb3d8bbwe                                    2.182.9283.0                      
+Microsoft Visual C++ 2008 Redistributable - x64 9.0.30729.17   ARP\Machine\X64\{8220EEFE-38CD-377E-8595-13398D740ACE}                                  9.0.30729                         
+Microsoft Visual C++ 2008 Redistributable - x64 9.0.30729.6161 Microsoft.VCRedist.2008.x64                                                             9.0.30729.6161                    winget
+Microsoft Visual C++ 2008 Redistributable - x86 9.0.30729.17   ARP\Machine\X86\{9A25302D-30C0-39D9-BD6F-21E6EC160475}                                  9.0.30729                         
+Microsoft Visual C++ 2008 Redistributable - x86 9.0.30729.6161 Microsoft.VCRedist.2008.x86                                                             9.0.30729.6161                    winget
+Microsoft Visual C++ 2010  x64 Redistributable - 10.0.40219    Microsoft.VCRedist.2010.x64                                                             10.0.40219                        winget
+Microsoft Visual C++ 2010  x86 Redistributable - 10.0.40219    Microsoft.VCRedist.2010.x86                                                             10.0.40219                        winget
+Microsoft Visual C++ 2012 Redistributable (x64) - 11.0.61030   Microsoft.VCRedist.2012.x64                                                             11.0.61030.0                      winget
+Microsoft Visual C++ 2012 Redistributable (x86) - 11.0.61030   Microsoft.VCRedist.2012.x86                                                             11.0.61030.0                      winget
+Microsoft Visual C++ 2013 Redistributable (x64) - 12.0.30501   Microsoft.VCRedist.2013.x64                                                             12.0.30501.0                      winget
+Microsoft Visual C++ 2013 Redistributable (x64) - 12.0.40664   Microsoft.VCRedist.2013.x64                                                             12.0.40664.0                      winget
+Microsoft Visual C++ 2013 Redistributable (x86) - 12.0.30501   Microsoft.VCRedist.2013.x86                                                             12.0.30501.0                      winget
+Microsoft Visual C++ 2013 Redistributable (x86) - 12.0.40664   Microsoft.VCRedist.2013.x86                                                             12.0.40664.0                      winget
+Microsoft Visual C++ 2015 UWP Desktop Runtime Package          Microsoft.VCLibs.Desktop.14                                                             14.0.33728.0                      winget
+Microsoft Visual C++ 2015 UWP Desktop Runtime Package          Microsoft.VCLibs.Desktop.14                                                             14.0.33728.0                      winget
+Microsoft Visual C++ 2015 UWP Runtime Package                  Microsoft.VCLibs.14                                                                     14.0.33519.0                      winget
+Microsoft Visual C++ 2015 UWP Runtime Package                  Microsoft.VCLibs.14                                                                     14.0.33519.0                      winget
+Microsoft Visual C++ v14 Redistributable (x64) - 14.51.36247   Microsoft.VCRedist.2015+.x64                                                            14.51.36247.0     14.52.37029.0   winget
+Microsoft Visual C++ v14 Redistributable (x86) - 14.51.36247   Microsoft.VCRedist.2015+.x86                                                            14.51.36247.0     14.52.37029.0   winget
+Microsoft Windows Application Compatibility Fix Database       ARP\Machine\X64\{22221111-1111-1111-1111-111111111111}.sdb                              Unknown                           
+Microsoft Windows Desktop Runtime - 6.0.36 (x64)               Microsoft.DotNet.DesktopRuntime.6                                                       6.0.36                            winget
+Microsoft Windows Desktop Runtime - 8.0.34 (x64)               Microsoft.DotNet.DesktopRuntime.8                                                       8.0.34                            winget
+Microsoft Windows Desktop Runtime 10.0.16 (x64)                Microsoft.DotNet.DesktopRuntime.10                                                      10.0.16                           winget
+Microsoft 便笺                                                 MSIX\Microsoft.MicrosoftStickyNotes_6.1.4.0_x64__8wekyb3d8bbwe                          6.1.4.0                           
+Microsoft 必应                                                 MSIX\Microsoft.BingSearch_1.2.177.0_x64__8wekyb3d8bbwe                                  1.2.177.0                         
+Microsoft.Office.ActionsServer                                 MSIX\Microsoft.Office.ActionsServer_16.0.20625.20232_neutral__8wekyb3d8bbwe             16.0.20625.20232                  
+Microsoft.UI.Xaml.2.7                                          Microsoft.UI.Xaml.2.7                                                                   7.2409.9001.0                     winget
+Microsoft.UI.Xaml.2.7                                          Microsoft.UI.Xaml.2.7                                                                   7.2409.9001.0                     winget
+Microsoft.UI.Xaml.2.8                                          Microsoft.UI.Xaml.2.8                                                                   8.2511.26001.0                    winget
+Microsoft.UI.Xaml.2.8                                          Microsoft.UI.Xaml.2.8                                                                   8.2501.31001.0                    winget
+Miniflux                                                       MSIX\miniflux.cgartlab.com-3B5323FE_1.0.0.5_neutral__kspj2wv3hyqse                      1.0.0.5                           
+mkcert                                                         FiloSottile.mkcert                                                                      1.4.4                             winget
+Moho 14.2                                                      ARP\Machine\X64\{8921101D-ACA8-4E3F-A1D2-F9BF9FA3CF0E}_is1                              14.2                              
+Mount & Blade: With Fire and Sword                             ARP\Machine\X64\Steam App 48720                                                         Unknown                           
+Mozilla Maintenance Service                                    ARP\Machine\X64\MozillaMaintenanceService                                               161.0                             
+Mozilla Thunderbird (x64 en-US)                                Mozilla.Thunderbird                                                                     161.0             162.0           winget
+MPEG-2 视频扩展                                                MSIX\Microsoft.MPEG2VideoExtension_1.2.32.0_x64__8wekyb3d8bbwe                          1.2.32.0                          
+MPV Player                                                     shinchiro.mpv                                                                           v0.41.0           0.42.0          winget
+MSN 天气                                                       MSIX\Microsoft.BingWeather_4.54.63045.0_x64__8wekyb3d8bbwe                              4.54.63045.0                      
+nano for Windows                                               okibcn.nano                                                                             7.2-22.1                          winget
+Node.js                                                        OpenJS.NodeJS                                                                           26.7.0            26.12.1         winget
+OBS Studio                                                     OBSProject.OBSStudio                                                                    32.2.1            33.0.3          winget
+Obsidian                                                       Obsidian.Obsidian                                                                       1.13.7            1.15.1          winget
+OfficePushNotificationsUtility                                 MSIX\Microsoft.OfficePushNotificationUtility_16.0.20625.20232_neutral__8wekyb3d8bbwe    16.0.20625.20232                  
+Oh My Posh                                                     JanDeDobbeleer.OhMyPosh                                                                 33.4.2.0                          winget
+Oh My Posh                                                     JanDeDobbeleer.OhMyPosh                                                                 29.14.0                           winget
+OneDrive                                                       MSIX\Microsoft.OneDriveSync_26228.1122.3.0_neutral__8wekyb3d8bbwe                       26228.1122.3.0                    
+Outlook for Windows                                            Microsoft.Outlook                                                                       1.2026.1103.200   1.2026.1201.200 winget
+PotPlayer-64 bit                                               Daum.PotPlayer                                                                          26.08.19.0        26.10.21.0      winget
+PowerShell                                                     Microsoft.PowerShell                                                                    7.7.1.0                           winget
+PowerShell 7.6.11.0-x64                                        Microsoft.PowerShell                                                                    7.6.11.0                          winget
+PowerToys (Preview) x64                                        Microsoft.PowerToys                                                                     0.102.3290.0                      winget
+PowerToys ImageResizer Context Menu                            MSIX\Microsoft.PowerToys.ImageResizerContextMenu_0.102.3290.0_neutral__8wekyb3d8bbwe    0.102.3290.0                      
+PowerToys PowerRename Context Menu                             MSIX\Microsoft.PowerToys.PowerRenameContextMenu_0.102.3290.0_neutral__8wekyb3d8bbwe     0.102.3290.0                      
+PowerToys.SparseApp                                            MSIX\Microsoft.PowerToys.SparseApp_0.102.3290.0_neutral__8wekyb3d8bbwe                  0.102.3290.0                      
+Project Wingman                                                ARP\Machine\X64\Steam App 895870                                                        Unknown                           
+PuTTY release 0.84 (64-bit)                                    PuTTY.PuTTY                                                                             0.84.0.0          0.85.0.0        winget
+Pyre                                                           ARP\Machine\X64\Steam App 462770                                                        Unknown                           
+Python Launcher                                                Python.Launcher                                                                         3.13.5            3.15.3          winget
+RipGrep MSVC                                                   BurntSushi.ripgrep.MSVC                                                                 15.2.0            16.0.0          winget
+rtk                                                            rtk-ai.rtk                                                                              1.0.1             1.4.0           winget
+RustDesk                                                       ARP\Machine\X64\RustDesk                                                                1.5.5                             
+scrcpy                                                         Genymobile.scrcpy                                                                       4.1               5.0.1           winget
+ShellCheck                                                     koalaman.shellcheck                                                                     0.11.0            0.12.0          winget
+Sid Meier's Civilization VI                                    ARP\Machine\X64\Steam App 289070                                                        Unknown                           
+Speech Pack - Chinese (Simplified)                             MSIX\MicrosoftWindows.Speech.zh-CN.1_1.0.23.0_x64__cw5n1h2txyewy                        1.0.23.0                          
+Speech Pack - English (United States)                          MSIX\MicrosoftWindows.Speech.en-US.1_1.0.28.0_x64__cw5n1h2txyewy                        1.0.28.0                          
+Steam                                                          Valve.Steam                                                                             2.10.91.91                        winget
+Syncthing                                                      Syncthing.Syncthing                                                                     2.1.3             2.2.0           winget
+Tailscale                                                      Tailscale.Tailscale                                                                     1.104.5           1.106.4         winget
+Tannenberg                                                     ARP\Machine\X64\Steam App 633460                                                        Unknown                           
+Telegram Desktop                                               Telegram.TelegramDesktop                                                                7.5.3                             winget
+The Pirate: Caribbean Hunt                                     ARP\Machine\X64\Steam App 512470                                                        Unknown                           
+The Treasures of Montezuma 3                                   ARP\Machine\X64\Steam App 320690                                                        Unknown                           
+TIM                                                            Tencent.TIM                                                                             3.5.1.22172                       winget
+Torchlight II                                                  ARP\Machine\X64\Steam App 200710                                                        Unknown                           
+Transistor                                                     ARP\Machine\X64\Steam App 237930                                                        Unknown                           
+Twinkle Tray 1.17.2                                            xanderfrangos.twinkletray                                                               1.17.2                            winget
+Typedown                                                       MSIX\62082Surprise.Typedown_1.2.18.0_x64__z2vtqf26m12ta                                 1.2.18.0                          
+Unity 6000.2.2f1                                               Unity.Unity.2020                                                                        6000.2.2f1                        winget
+Unity Hub 3.21.0                                               Unity.UnityHub                                                                          3.21.0.65535      4.0.3.65535     winget
+UXP WebView Support                                            ARP\Machine\X86\UXPW_1_1_0                                                              1.1.0                             
+Verdun                                                         ARP\Machine\X64\Steam App 242860                                                        Unknown                           
+VP9 视频扩展                                                   MSIX\Microsoft.VP9VideoExtensions_1.2.48.0_x64__8wekyb3d8bbwe                           1.2.48.0                          
+Wacom Tablet                                                   Wacom.WacomTabletDriver                                                                 6.4.14-1          6.4.15-1        winget
+Wacom Tablet                                                   Wacom.WacomTabletDriver                                                                 6.4.6-2                           winget
+War Thunder                                                    ARP\Machine\X64\Steam App 236390                                                        Unknown                           
+Web 媒体扩展                                                   MSIX\Microsoft.WebMediaExtensions_2.1.51.0_x64__8wekyb3d8bbwe                           2.1.51.0                          
+WebP 映像扩展                                                  MSIX\Microsoft.WebpImageExtension_1.2.47.0_x64__8wekyb3d8bbwe                           1.2.47.0                          
+Weixin                                                         MSIX\WeixinShare_1.0.0.0_neutral__fv0hcek9q9tbw                                         1.0.0.0                           
+Widgets Platform Runtime                                       MSIX\Microsoft.WidgetsPlatformRuntime_1.6.23.0_x64__8wekyb3d8bbwe                       1.6.23.0                          
+WinAppRuntime.Main.1.4                                         MSIX\MicrosoftCorporationII.WinAppRuntime.Main.1.4_4000.1309.2056.0_x64__8wekyb3d8bbwe  4000.1309.2056.0                  
+WinAppRuntime.Main.1.5                                         MSIX\MicrosoftCorporationII.WinAppRuntime.Main.1.5_5001.373.1736.0_x64__8wekyb3d8bbwe   5001.373.1736.0                   
+WinAppRuntime.Main.1.8                                         MSIX\MicrosoftCorporationII.WinAppRuntime.Main.1.8_8000.994.2142.0_x64__8wekyb3d8bbwe   8000.994.2142.0                   
+WinAppRuntime.Singleton                                        MSIX\MicrosoftCorporationII.WinAppRuntime.Singleton_8002.7.0.0_x64__8wekyb3d8bbwe       8002.7.0.0                        
+Windows Advanced Settings                                      MSIX\Microsoft.Windows.DevHome_0.2101.858.0_x64__8wekyb3d8bbwe                          0.2101.858.0                      
+Windows App Runtime DDLM 4000.1049.117.0-x6                    MSIX\Microsoft.WinAppRuntime.DDLM.4000.1049.117.0-x6_4000.1049.117.0_x64__8wekyb3d8bbwe 4000.1049.117.0                   
+Windows App Runtime DDLM 5001.275.500.0-x6                     MSIX\Microsoft.WinAppRuntime.DDLM.5001.275.500.0-x6_5001.275.500.0_x64__8wekyb3d8bbwe   5001.275.500.0                    
+Windows App Runtime DDLM 5001.275.500.0-x8                     MSIX\Microsoft.WinAppRuntime.DDLM.5001.275.500.0-x8_5001.275.500.0_x86__8wekyb3d8bbwe   5001.275.500.0                    
+Windows Package Manager Source (winget) V2                     MSIX\Microsoft.Winget.Source_2026.1216.1926.5_neutral__8wekyb3d8bbwe                    2026.1216.1926.5                  
+Windows Package Manager Source (winget-font) V2                MSIX\Microsoft.Winget.Fonts.Source_2025.1016.311.49_neutral__8wekyb3d8bbwe              2025.1016.311.49                  
+Windows Web Experience Pack                                    MSIX\MicrosoftWindows.Client.WebExperience_526.28801.60.0_x64__cw5n1h2txyewy            526.28801.60.0                    
+Windows 地图中国导航                                           MSIX\Microsoft.WindowsMapsChinaNavigation_4.1510.2950.0_x64__8wekyb3d8bbwe              4.1510.2950.0                     
+Windows 媒体播放器                                             MSIX\Microsoft.ZuneMusic_11.2610.5.0_x64__8wekyb3d8bbwe                                 11.2610.5.0                       
+Windows 安全中心                                               MSIX\Microsoft.SecHealthUI_1000.29700.1004.0_x64__8wekyb3d8bbwe                         1000.29700.1004.0                 
+Windows 应用程序兼容性增强                                     MSIX\Microsoft.ApplicationCompatibilityEnhancements_1.2511.9.0_x64__8wekyb3d8bbwe       1.2511.9.0                        
+Windows 录音机                                                 MSIX\Microsoft.WindowsSoundRecorder_11.2610.2.0_x64__8wekyb3d8bbwe                      11.2610.2.0                       
+Windows 时钟                                                   MSIX\Microsoft.WindowsAlarms_11.2610.8.0_x64__8wekyb3d8bbwe                             11.2610.8.0                       
+Windows 照片查看器                                             MSIX\Microsoft.Windows.Photos_2608.1401.21.0_x64__8wekyb3d8bbwe                         2608.1401.21.0                    
+Windows 相机                                                   MSIX\Microsoft.WindowsCamera_2026.2610.4.0_x64__8wekyb3d8bbwe                           2026.2610.4.0                     
+Windows 终端                                                   Microsoft.WindowsTerminal                                                               1.25.3131.0                       winget
+Windows 计算器                                                 MSIX\Microsoft.WindowsCalculator_11.2607.0.0_x64__8wekyb3d8bbwe                         11.2607.0.0                       
+Windows 记事本                                                 MSIX\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe                           11.2607.14.0                      
+WindowsAppRuntime.1.1                                          Microsoft.WindowsAppRuntime.1.1                                                         1.1.5                             winget
+WindowsAppRuntime.1.1                                          Microsoft.WindowsAppRuntime.1.1                                                         1.1.5                             winget
+WindowsAppRuntime.1.2                                          Microsoft.WindowsAppRuntime.1.2                                                         1.2.5                             winget
+WindowsAppRuntime.1.2                                          Microsoft.WindowsAppRuntime.1.2                                                         1.2.5                             winget
+WindowsAppRuntime.1.4                                          Microsoft.WindowsAppRuntime.1.4                                                         1.4.7                             winget
+WindowsAppRuntime.1.4                                          Microsoft.WindowsAppRuntime.1.4                                                         1.4.7                             winget
+WindowsAppRuntime.1.5                                          Microsoft.WindowsAppRuntime.1.5                                                         1.5.9                             winget
+WindowsAppRuntime.1.5                                          Microsoft.WindowsAppRuntime.1.5                                                         1.5.9                             winget
+WindowsAppRuntime.1.6                                          Microsoft.WindowsAppRuntime.1.6                                                         1.6.9                             winget
+WindowsAppRuntime.1.6                                          Microsoft.WindowsAppRuntime.1.6                                                         1.6.9                             winget
+WindowsAppRuntime.1.7                                          Microsoft.WindowsAppRuntime.1.7                                                         1.7.9                             winget
+WindowsAppRuntime.1.7                                          Microsoft.WindowsAppRuntime.1.7                                                         1.7.9                             winget
+WindowsAppRuntime.1.7                                          Microsoft.WindowsAppRuntime.1.7                                                         1.7.8                             winget
+WindowsAppRuntime.1.8                                          Microsoft.WindowsAppRuntime.1.8                                                         1.8.12                            winget
+WindowsAppRuntime.1.8                                          Microsoft.WindowsAppRuntime.1.8                                                         1.8.12                            winget
+WindowsAppRuntime.1.8                                          Microsoft.WindowsAppRuntime.1.8                                                         < 1.8.12                          winget
+WindowsAppRuntime.1.8                                          Microsoft.WindowsAppRuntime.1.8                                                         1.8.10                            winget
+WindowsAppRuntime.1.8                                          Microsoft.WindowsAppRuntime.1.8                                                         1.8.9                             winget
+WindowsAppRuntime.1.8                                          Microsoft.WindowsAppRuntime.1.8                                                         1.8.8                             winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.7.2.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.7.2.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.7.0.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.6.5.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.6.4.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.5.1.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.4.0.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.3.1.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.3.0.0                           winget
+WindowsAppRuntime.2                                            Microsoft.WindowsAppRuntime.2                                                           2.2.0.0                           winget
+XBOX                                                           MSIX\Microsoft.GamingApp_2701.1001.36.0_x64__8wekyb3d8bbwe                              2701.1001.36.0                    
+Xbox Identity Provider                                         MSIX\Microsoft.XboxIdentityProvider_12.130.16001.0_x64__8wekyb3d8bbwe                   12.130.16001.0                    
+Xbox TCUI                                                      MSIX\Microsoft.Xbox.TCUI_1.24.10001.0_x64__8wekyb3d8bbwe                                1.24.10001.0                      
+ZBrush 2023.2.1                                                ARP\Machine\X64\ZBrush 2023.2.1 2023.2.1                                                2023.2.1                          
+“开始体验”应用                                                 MSIX\Microsoft.StartExperiencesApp_1.398.10.0_x64__8wekyb3d8bbwe                        1.398.10.0                        
+中文(简体)本地体验包                                           MSIX\Microsoft.LanguageExperiencePackzh-CN_26100.167.273.0_neutral__8wekyb3d8bbwe       26100.167.273.0                   
+剪映专业版                                                     ByteDance.JianyingPro                                                                   11.1.0.14287      12.0.0.15020    winget
+原始图像扩展                                                   MSIX\Microsoft.RawImageExtension_2.5.49.0_x64__8wekyb3d8bbwe                            2.5.49.0                          
+反馈中心                                                       MSIX\Microsoft.WindowsFeedbackHub_2.2610.301.0_x64__8wekyb3d8bbwe                       2.2610.301.0                      
+命令面板                                                       MSIX\Microsoft.CommandPalette_0.13.13308.0_x64__8wekyb3d8bbwe                           0.13.13308.0                      
+地铁:最后的曙光 重制版                                         ARP\Machine\X64\Steam App 287390                                                        Unknown                           
+小狼毫输入法                                                   Rime.Weasel                                                                             0.17.4.0                          winget
+应用安装程序                                                   Microsoft.AppInstaller                                                                  1.30.320.0                        winget
+异形丛生:虫启天降 (Alien Swarm: Reactive Drop)                 ARP\Machine\X64\Steam App 563560                                                        Unknown                           
+微信                                                           Tencent.WeChat.Universal                                                                4.2.0.53          4.2.1.53        winget
+快速助手                                                       MSIX\MicrosoftCorporationII.QuickAssist_2.0.29.0_x64__8wekyb3d8bbwe                     2.0.29.0                          
+截图工具                                                       MSIX\Microsoft.ScreenSketch_11.2610.23.0_x64__8wekyb3d8bbwe                             11.2610.23.0                      
+手机连接                                                       MSIX\Microsoft.YourPhone_1.26112.114.0_x64__8wekyb3d8bbwe                               1.26112.114.0                     
+扫描仪--快速和简单的文件扫描                                   SimonKnuth.Scanner                                                                      3.2.10.0                          winget
+来自设备制造商的 HEVC 视频扩展                                 MSIX\Microsoft.HEVCVideoExtension_2.5.55.0_x64__8wekyb3d8bbwe                           2.5.55.0                          
+照片                                                           ARP\Machine\X64\ODPhotosOneDriveSetup.exe                                               26.228.1122.0003                  
+照片                                                           MSIX\Microsoft.OneDrive.Photos_26.228.1122.3_neutral__8wekyb3d8bbwe                     26.228.1122.3                     
+画图                                                           MSIX\Microsoft.Paint_11.2609.441.0_x64__8wekyb3d8bbwe                                   11.2609.441.0                     
+移动设备                                                       MSIX\MicrosoftWindows.CrossDevice_1.26102.73.0_x64__cw5n1h2txyewy                       1.26102.73.0                      
+网易云音乐                                                     NetEase.CloudMusic                                                                      3.1.39.205426     3.1.45.205680   winget
+网易叭哥说                                                     NetEase.BaGeShuo                                                                        1.3.2                             winget
+获取帮助                                                       MSIX\Microsoft.GetHelp_10.2409.42652.0_x64__8wekyb3d8bbwe                               10.2409.42652.0                   
+适用于 Game Bar 的 Microsoft Edge                              MSIX\Microsoft.Edge.GameAssist_1.0.4019.0_x64__8wekyb3d8bbwe                            1.0.4019.0                        
+适用于 Linux 的 Windows 子系统                                 Microsoft.WSL                                                                           3.0.5.0                           winget
+雨世界                                                         ARP\Machine\X64\Steam App 312520                                                        Unknown                           

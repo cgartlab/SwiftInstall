@@ -2,6 +2,7 @@ package gui
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -86,9 +87,14 @@ func (s *server) handleManifestAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := manifest.AppendPackage(source, pkg); err != nil {
 		writeJSON(w, http.StatusOK, map[string]any{
-			"ok":    false,
-			"error": "写入清单失败：" + err.Error(),
-			"hint":  "清单文件可能没有写权限；原文件已备份为 " + source + ".bak。",
+			"ok": false,
+			// AppendPackage 返回的错误已经带了「备份清单失败: …」/「写入清单失败: …」
+			// 这样的前缀，这里再加一层会变成「写入清单失败：写入清单失败: open …」。
+			"error": err.Error(),
+			// 提示要跟着原因走。这条记录本身有问题（ID 含换行、为空）时，
+			// 说「可能没有写权限或磁盘已满」是把用户往错误方向引——他该改
+			// 的是数据，不是查权限。
+			"hint": manifestAddHint(err, source),
 		})
 		return
 	}
@@ -119,4 +125,14 @@ func sourceCategoryLabel(source string) string {
 	default:
 		return source
 	}
+}
+
+// manifestAddHint 按失败原因给下一步。写不进去和数据本身有问题，是两件事。
+func manifestAddHint(err error, source string) string {
+	if errors.Is(err, manifest.ErrInvalidPackage) {
+		return "这条记录没有被写入，清单文件保持原样。改成包管理器里的真实 ID 后再试一次。"
+	}
+	// 不能断言「已备份」：备份本身也可能失败（磁盘满、没有写权限），
+	// 那时候 .bak 根本不存在，而用户会以为原文件已经安全了。
+	return "清单文件可能没有写权限或磁盘已满。写入前会先把原文件存成 " + source + ".bak；如果这一步也失败了，原文件没有被改动，内容仍是完整的。"
 }

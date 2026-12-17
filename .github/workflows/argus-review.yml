@@ -15,17 +15,17 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Generate argus-flash token
         id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1
         with:
           app-id: ${{ secrets.ARGUS_FLASH_APP_ID }}
           private-key: ${{ secrets.ARGUS_FLASH_PRIVATE_KEY }}
 
-      - uses: cgartlab/argus/.github/actions/argus-review@main
+      - uses: cgartlab/argus/.github/actions/argus-review@36ad6bbb7e70176d532c6bdeb0787762d9cd24c4 # main
         with:
           github-token: ${{ steps.app-token.outputs.token }}

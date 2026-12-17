@@ -17,9 +17,12 @@ var builtinFS embed.FS
 
 // Item is one curated software entry in a toollist.
 type Item struct {
-	Name           string   `yaml:"name" json:"name"`
-	Brew           string   `yaml:"brew" json:"brew"`               // homebrew cask/formula token on macOS
-	Winget         string   `yaml:"winget" json:"winget,omitempty"` // winget package id on Windows
+	Name   string `yaml:"name" json:"name"`
+	Brew   string `yaml:"brew" json:"brew"`               // homebrew cask/formula token on macOS
+	Winget string `yaml:"winget" json:"winget,omitempty"` // winget package id on Windows
+	// Kind 声明 brew token 的类型：""（自动：cask→formula 回退）| formula | cask。
+	// 显式声明后，tokens 只按该类型核验——避免同名 formula 把错误的 token 放行。
+	Kind           string   `yaml:"kind" json:"kind,omitempty"`
 	Role           string   `yaml:"role" json:"role"`
 	Category       string   `yaml:"category" json:"category"`
 	License        string   `yaml:"license" json:"license"` // free | oss | freemium | paid
@@ -29,6 +32,12 @@ type Item struct {
 	VersionNote    string   `yaml:"version_note" json:"version_note"`
 	VerifiedAt     string   `yaml:"verified_at" json:"verified_at"`
 	Sources        []string `yaml:"sources" json:"sources,omitempty"`
+	// Maintenance 维护状态：""（未填）| active | slow | dormant。
+	Maintenance string `yaml:"maintenance" json:"maintenance,omitempty"`
+	// Privacy 数据去向：""（未填）| local-only | telemetry-opt-in | cloud-required。
+	Privacy string `yaml:"privacy" json:"privacy,omitempty"`
+	// Homepage 官方站点（或项目仓库）。用户点进去必须是真的官方来源。
+	Homepage string `yaml:"homepage" json:"homepage"`
 }
 
 // InstallID returns the package-manager id used when saving a toollist as an
@@ -159,10 +168,14 @@ func LoadFile(path string) (*Catalog, error) {
 func parse(b []byte) (*Catalog, error) {
 	var c Catalog
 	if err := yaml.Unmarshal(b, &c); err != nil {
-		return nil, fmt.Errorf("解析书单失败: %w", err)
+		// 别把 Go 的 yaml 原文甩给用户（"cannot unmarshal !!str `not jso...`
+		// into toollist.Catalog"）——这份文件是用户自己粘贴进来的，他要的是
+		// 「哪里不对、该怎么改」。解析器原文留在括号里，排查时还用得上。
+		return nil, fmt.Errorf("这份文件不是有效的精选清单：格式不对。"+
+			"要以 id: 开头，条目放在 items: 下面，每项至少要有 name。\n（解析器原文：%v）", err)
 	}
 	if c.ID == "" {
-		return nil, fmt.Errorf("书单缺少 id 字段")
+		return nil, fmt.Errorf("这份精选清单缺少 id 字段：在文件开头加一行 `id: 你的清单名`")
 	}
 	return &c, nil
 }
@@ -247,7 +260,7 @@ func LoadBuiltinNamed(name string) (*Catalog, error) {
 	}
 	b, err := builtinFS.ReadFile("builtin/" + fname)
 	if err != nil {
-		return nil, fmt.Errorf("未找到内置软件清单 %q: %w", name, err)
+		return nil, &NotFoundError{ID: name}
 	}
 	return parse(b)
 }
@@ -335,4 +348,15 @@ func FreshnessCounts(c *Catalog, now time.Time) (total, fresh, aging, stale int)
 		add(c.Equivalences[i].VerifiedAt)
 	}
 	return
+}
+
+// NotFoundError 表示请求的内置清单不存在。
+//
+// 为什么要有这个类型：调用方（GUI）需要据此回 404，而以前它是靠
+// strings.Contains(err.Error(), "未找到") 判断的——文案一改，404 就退化成 500。
+// 类型不会因为改文案而失效。
+type NotFoundError struct{ ID string }
+
+func (e *NotFoundError) Error() string {
+	return fmt.Sprintf("没有这个内置清单：%s（用 sis toollist list 查看有哪些）", e.ID)
 }

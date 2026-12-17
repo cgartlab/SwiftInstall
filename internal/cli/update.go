@@ -31,6 +31,9 @@ func newUpdateCmd(version string) *cobra.Command {
 重启后生效；任何一步失败都会把原程序恢复回去。` + "\n\n" +
 			`检查失败（断网、代理不通、GitHub 限流）会如实报错并以非零退出码结束，
 不会把「查不到」说成「已是最新」。`,
+		// update 不接受位置参数：`sis update 不是子命令` 以前会照样跑升级，
+		// 把多余的那个词静默丢掉。NoArgs 让 humanizeError 接上并给 ExitUsage。
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runUpdate(cmd, version)
 		},
@@ -118,7 +121,7 @@ func runUpdate(cmd *cobra.Command, version string) error {
 		// a shortcut), refusing is the only honest response. Replacing the
 		// program itself is not something to do unasked.
 		if !canAsk() {
-			return fmt.Errorf("当前环境没有可交互的终端，升级需要显式加 --yes（例如：sis update --yes）")
+			return usageErrorf("当前环境没有可交互的终端，升级需要显式加 --yes（例如：sis update --yes）")
 		}
 		switch askYes(fmt.Sprintf("下载并升级到 %s ？", res.Latest)) {
 		case consentYes:

@@ -112,3 +112,33 @@
 | 对比原型 | `docs/prototype/compare.html` |
 | 命令面板 | `internal/gui/assets/cmdk.js` |
 | 系统自检 `/health` | `internal/gui/assets/health.html` |
+
+## 七、图标与材质
+
+### 图标：单一封闭形，材质按尺寸分层
+
+- **形状**：方圆底（squircle，n=5，半径 470/512）+ 梯形齿齿轮（8 齿）。齿顶占齿周期 56%，齿腹用五次平滑过渡（`smootherstep`，两端一二阶导为零）——**C² 连续、无尖角**，既读得出是齿轮，又满足"高阶曲线"的硬要求。
+- **几何只有一个来源**：`docs/logo/v3/masks.mjs`。改形状只改这一个文件，所有产物跟着变。
+- **材质分层**：256/128/64px 用液态金属，48/32/16px 用纯色白齿轮。依据是实测——金属的内部明暗在小尺寸会和轮廓抢注意力，32/16px 会糊成一块带洞的灰斑，而纯色白齿轮在那个尺寸反而清楚。
+- **液态金属怎么来的**：用 `@paper-design/shaders` 的 `LiquidMetal` 在 WebGL 里渲染，齿轮 PNG 当遮罩（`toProcessedLiquidMetal`），所以**材质换、几何不换**。烘成母版 PNG 后，由 `docs/logo/makeicons.ps1` 按尺寸拼进 `.ico`。
+- **改材质不改几何**：这是硬纪律。材质层只允许在 tile 的 clip 内部叠层，tile 与齿轮的 path 一个点都不动。
+
+| 露出位置 | 文件 | 尺寸 |
+|---|---|---|
+| 桌面 / 开始菜单快捷方式、发布包 `SwiftInstall.ico` | `docs/logo/app.ico` | 7 档，分层材质 |
+| 桌面窗口 + 系统托盘 | `internal/desktop/assets/app.ico` | 同上 |
+| 网页 favicon（8 个页面 + 导航品牌标） | `internal/gui/assets/favicon.ico` | 16/32/48，纯色 |
+| Apple touch icon | `internal/gui/assets/apple-touch-icon.png` | 180，金属 |
+| CLI 可执行文件自身 | `cmd/sis/rsrc_windows_amd64.syso` | 由 `rsrc` 从 app.ico 生成 |
+| 落地页 | `index.html` 内联 SVG | 纯色（矢量版） |
+
+重生成：`pwsh -File docs/logo/makeicons.ps1`（母版在 `docs/logo/v3/master-*.png`）。
+
+### 材质：液态玻璃只用在一处
+
+- **三层结构**（与 iOS 26 Liquid Glass 同构）：半透明底 → `backdrop-filter` 模糊 → SVG 位移折射 → 内高光。折射那条链是 `feTurbulence(fractalNoise) → feGaussianBlur → feDisplacementMap`。
+- **引擎差异**：`url()` 形式的滤镜放进 `backdrop-filter` **只有 Chromium 认**，所以用 `@supports (-webkit-app-region: inherit)` 包住，其它引擎静默降级成纯模糊。桌面版跑 WebView2（Chromium），能吃到真折射；浏览器里 Firefox/Safari 只会模糊。
+- **强度克制**：`scale=10`，目标是"几乎察觉不到"。强到能看见就成了滤镜特效，不再是材质。
+- **只用在顶部导航**：它是唯一有内容从下面滚过的表面，才有东西可折射。其余面板保持实心——玻璃用多了文字会糊，这是可读性问题，不是风格偏好。
+- **Token**：`--glass-rim` / `--glass-blur` / `--glass-tint`，定义在 `internal/gui/assets/styles.css` 的 `:root`，深浅两套（深色下内高光压到 `rgba(255,255,255,.14)`，否则一圈白边像描边）。
+- **落地**：`internal/gui/assets/nav.js`（样式 + 滤镜注入）。

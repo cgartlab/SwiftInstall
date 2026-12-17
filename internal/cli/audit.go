@@ -4,10 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"runtime"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/cgartlab/SwiftInstall/internal/audit"
 	"github.com/cgartlab/SwiftInstall/internal/toollist"
@@ -62,7 +60,12 @@ func loadToollist(path, id string) (*toollist.Catalog, error) {
 		return toollist.LoadFile(path)
 	}
 	if id != "" {
-		return toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
+		c, err := toollist.LoadBuiltinNamedFor(id, runtime.GOOS)
+		if err != nil {
+			// 清单 id 写错、或者这份清单不是给当前平台的——都是用法问题。
+			return nil, usageErrorf("%v", err)
+		}
+		return c, nil
 	}
 	return toollist.LoadBuiltinForPlatform()
 }
@@ -103,11 +106,17 @@ func printAudit(rep *audit.Report, color bool) {
 	if len(rep.Replaces) == 0 {
 		fmt.Println("  （未发现）")
 	} else {
-		tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+		table := make([][]string, 0, len(rep.Replaces))
 		for _, r := range rep.Replaces {
-			fmt.Fprintf(tw, "  %s\t→ %s（%s）\t%s\n", r.From, r.Name, licenseLabel(r.License), r.Why)
+			table = append(table, []string{
+				"  " + r.From,
+				"→ " + r.Name + "（" + licenseLabel(r.License) + "）",
+				r.Why,
+			})
 		}
-		tw.Flush()
+		for _, line := range formatDisplayTable(table) {
+			fmt.Println(line)
+		}
 	}
 	fmt.Println()
 
@@ -115,15 +124,21 @@ func printAudit(rep *audit.Report, color bool) {
 	if len(rep.Adds) == 0 {
 		fmt.Println("  （无）")
 	} else {
-		tw := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+		table := make([][]string, 0, len(rep.Adds))
 		for _, r := range rep.Adds {
 			role := r.Role
 			if role == "" {
 				role = "-"
 			}
-			fmt.Fprintf(tw, "  %s（%s）\t%s\t%s\n", r.Name, licenseLabel(r.License), role, r.Why)
+			table = append(table, []string{
+				"  " + r.Name + "（" + licenseLabel(r.License) + "）",
+				role,
+				r.Why,
+			})
 		}
-		tw.Flush()
+		for _, line := range formatDisplayTable(table) {
+			fmt.Println(line)
+		}
 	}
 	fmt.Println()
 

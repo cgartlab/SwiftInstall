@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/cgartlab/SwiftInstall/internal/engine"
 	"github.com/cgartlab/SwiftInstall/internal/log"
 )
 
@@ -47,8 +46,8 @@ func (s *server) handlePlan(w http.ResponseWriter, r *http.Request) {
 	}
 	filtered := s.selectPackages(idList, sources)
 
-	// Same options as handleRun.
-	eng := engine.New(s.opts.Backend, s.engineOptions(action))
+	// 与 /api/run 用同一个构造函数：弹层说的和真正做的必须是同一件事。
+	eng := s.newEngine(action)
 	plan, err := eng.BuildPlan(context.Background(), filtered, action)
 	if err != nil {
 		logger.Warn("生成计划失败", "action", action, "error", err)

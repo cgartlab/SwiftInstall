@@ -104,7 +104,7 @@ func (g *GithubBackend) Install(ctx context.Context, id string, opts InstallOpti
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("下载失败: HTTP %d (%s)", resp.StatusCode, dlURL)
 	}
-	if _, err := io.Copy(tmp, resp.Body); err != nil {
+	if _, err := copyCapped(tmp, resp.Body, maxAssetBytes); err != nil {
 		tmp.Close()
 		return nil, fmt.Errorf("写入临时文件: %w", err)
 	}
@@ -246,6 +246,27 @@ func withProxy(url string) string {
 	return strings.TrimRight(proxy, "/") + "/" + url
 }
 
+// 下载与解压的体积上限。
+//
+// 这不是洁癖：release 资产是别人仓库里的文件，可能被替换，也可能是一个
+// 1 MB 的 tar.gz 解出 1 GB 的压缩炸弹。没有上限时，一次安装就能把用户的
+// 磁盘填满——而用户点的是「安装」，不是「占满硬盘」。
+const (
+	maxAssetBytes     = 512 << 20 // 下载落盘上限
+	maxExtractedBytes = 256 << 20 // 单个二进制解压后的上限
+)
+
+// copyCapped 超过上限就报错，而不是一路把磁盘写满。
+func copyCapped(dst io.Writer, src io.Reader, limit int64) (int64, error) {
+	n, err := io.Copy(dst, io.LimitReader(src, limit+1))
+	if err != nil {
+		return n, err
+	}
+	if n > limit {
+		return n, fmt.Errorf("体积超过上限 %d MB，已中止", limit>>20)
+	}
+	return n, nil
+}
 func copyFile(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {
@@ -261,6 +282,18 @@ func copyFile(src, dst string) error {
 	return err
 }
 
+// looksExecutable 判断压缩包里的条目像不像一个可执行文件。
+//
+// 用来给「没有精确匹配」的兜底挑候选：没有扩展名（Linux/macOS 的常见形态）
+// 或者 .exe / .bin。README.md、LICENSE 这类文档不该被当成二进制装下去。
+func looksExecutable(name string) bool {
+	ext := strings.ToLower(filepath.Ext(name))
+	switch ext {
+	case "", ".exe", ".bin":
+		return true
+	}
+	return false
+}
 func extractBinaryFromZip(src, dest, bin string) error {
 	r, err := zip.OpenReader(src)
 	if err != nil {
@@ -276,7 +309,9 @@ func extractBinaryFromZip(src, dest, bin string) error {
 			match = r.File[i]
 			break
 		}
-		if match == nil && !strings.Contains(f.Name, "/") {
+		// 兜底只接受「看起来是可执行文件」的顶层条目。原来只要顶层没有子目录
+		// 就当候选，于是 README.md、LICENSE 这种文件也会被当成二进制装下去。
+		if match == nil && !strings.Contains(f.Name, "/") && looksExecutable(name) {
 			match = r.File[i]
 		}
 	}
@@ -297,7 +332,7 @@ func saveZipEntry(f *zip.File, dest string) error {
 		return err
 	}
 	defer out.Close()
-	_, err = io.Copy(out, rc)
+	_, err = copyCapped(out, rc, maxExtractedBytes)
 	return err
 }
 
@@ -325,7 +360,7 @@ func extractBinaryFromTarGz(src, dest, bin string) error {
 			if err != nil {
 				return err
 			}
-			_, err = io.Copy(out, tr)
+			_, err = copyCapped(out, tr, maxExtractedBytes)
 			out.Close()
 			return err
 		}

@@ -105,7 +105,7 @@ func DeriveName(id string) string {
 	}
 	// 末段是纯数字时，它多半是版本号或构建号（No.Such.Pkg.999 里的 999 不是名字），
 	// 取上一段才像软件名。
-	for len(segs) > 1 && isAllDigits(segs[len(segs)-1]) {
+	for len(segs) > 1 && isVersionLike(segs[len(segs)-1]) {
 		segs = segs[:len(segs)-1]
 	}
 	// 末段是渠道限定词时（OpenJS.NodeJS.LTS → 叫 "LTS" 没有意义），
@@ -168,4 +168,18 @@ func splitCamel(s string) string {
 // normalize 统一大小写并去掉空白，用于查表。
 func normalize(id string) string {
 	return strings.ToLower(strings.TrimSpace(id))
+}
+
+// isVersionLike 判断一段像不像版本号或构建号：一个字母都没有。
+//
+// 比「全是数字」宽一点："2015+" 这种带加号的残段也是版本号。
+// 实测 Microsoft.VCRedist.2015+.x64 曾被显示成 "2015+"——面板标题写着
+// 2015+，用户根本认不出这是什么软件。
+func isVersionLike(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			return false
+		}
+	}
+	return true
 }

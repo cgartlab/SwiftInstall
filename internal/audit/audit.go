@@ -10,6 +10,7 @@ package audit
 
 import (
 	"context"
+	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/execx"
 	"io/fs"
 	"os"
@@ -46,6 +47,9 @@ type SystemLister struct {
 	// wingetList overrides the `winget list` invocation (mainly for tests).
 	// When nil the real command is run; it returns the raw stdout bytes.
 	// Only used when the effective OS is windows (see isWindows).
+	// brewList overrides the brew list invocation (mainly for tests).
+	// channel 是 "--formula" 或 "--cask"；返回原始 stdout。为 nil 时真的跑 brew。
+	brewList   func(ctx context.Context, channel string) ([]byte, error)
 	wingetList func(ctx context.Context) ([]byte, error)
 	// isWindowsOverride overrides the running-OS check (mainly for tests) so the
 	// Windows 目录扫描与 winget token 解析在任何 OS 上都能被确定性测试，
@@ -136,7 +140,7 @@ func (s SystemLister) Installed(ctx context.Context) ([]string, error) {
 	if s.isWindows() {
 		s.addWingetTokens(ctx, set)
 	} else {
-		addBrewTokens(ctx, set)
+		s.addBrewTokens(ctx, set)
 	}
 
 	res := make([]string, 0, len(set))
@@ -201,6 +205,10 @@ func scanWindowsProgramDirs(roots []string, set map[string]bool) {
 // Name 列本身可能含空格，因此不能用 strings.Fields。
 var wingetColSep = regexp.MustCompile(`\s{2,}`)
 
+// auditVersionLike 判断一个单元格像不像版本号（或 winget 的 Unknown）。
+// 用来挡住列溢出时挤进名字列的版本号。
+var auditVersionLike = regexp.MustCompile(`(?i)^(unknown|[0-9][0-9.]*)$`)
+
 // addWingetTokens 运行 `winget list`，把每个已装包的 Id 与显示名加入 set。
 // Id 形如 "Git.Git"，用于与清单的 Winget 字段匹配；显示名（如 "Git"）用于与
 // 清单的 Name 匹配。winget 不可用或输出无法解析时静默跳过（目录扫描仍有效）。
@@ -225,36 +233,53 @@ func (s SystemLister) addWingetTokens(ctx context.Context, set map[string]bool) 
 		return
 	}
 
+	// Id 一律交给 backend 的解析器——同一个命令只该有一份解析实现。
+	for _, id := range backend.ParseWingetList(string(out)) {
+		set[id] = true
+	}
+	// 另外收集显示名，用于按名字匹配清单条目。这里同样要滤掉版本号：
+	// 名称过长的行会把版本挤进第一列，不滤就会把 9.0.30729.6161 当成一个
+	// 已安装程序，出现在体检报告的「未匹配样本」里。
 	for _, line := range strings.Split(string(out), "\n") {
 		line = strings.TrimRight(line, " \t\r")
 		if line == "" || strings.HasPrefix(line, "---") {
 			continue // 空行 / 表格分隔线
 		}
 		cols := wingetColSep.Split(line, -1)
-		if len(cols) < 2 {
+		name := strings.TrimSpace(cols[0])
+		if name == "" || strings.EqualFold(name, "Name") || auditVersionLike.MatchString(name) {
 			continue
 		}
-		id := strings.TrimSpace(cols[1])
-		name := strings.TrimSpace(cols[0])
-		if id != "" && !strings.EqualFold(id, "Id") {
-			set[id] = true
-		}
-		if name != "" && !strings.EqualFold(name, "Name") {
-			set[name] = true
-		}
+		set[name] = true
 	}
 }
 
-// addBrewTokens 追加 Homebrew 的 formulae + casks token，用于改进 CLI 工具与
-// 通过 brew 安装的应用的匹配。brew 不可用时静默跳过。
-func addBrewTokens(ctx context.Context, set map[string]bool) {
-	if _, err := exec.LookPath("brew"); err == nil {
-		if out, err := execx.Command(ctx, "brew", "list").Output(); err == nil {
-			for _, line := range strings.Split(string(out), "\n") {
-				line = strings.TrimSpace(line)
-				if line != "" {
-					set[line] = true
-				}
+// addBrewTokens 追加 Homebrew 的 formula + cask token，用于匹配通过 brew 装的
+// 应用与命令行工具。brew 不可用时静默跳过。
+//
+// 必须分两个渠道跑：`brew list` 默认只列 formula，cask（Mac 上绝大多数 GUI
+// 应用：Chrome、VS Code、iTerm、Raycast…）要 `brew list --cask` 才看得到。
+// 以前只跑了 `brew list`，于是 macOS 上装的 cask 应用在体检里全是「未安装」，
+// 报告会推荐你去安装你早就装着的软件。
+func (s SystemLister) addBrewTokens(ctx context.Context, set map[string]bool) {
+	list := s.brewList
+	if list == nil {
+		if _, err := exec.LookPath("brew"); err != nil {
+			return
+		}
+		list = func(ctx context.Context, channel string) ([]byte, error) {
+			return execx.Command(ctx, "brew", "list", channel, "-1").Output()
+		}
+	}
+	for _, channel := range []string{"--formula", "--cask"} {
+		out, err := list(ctx, channel)
+		if err != nil {
+			// 这个渠道一个都没装时 brew 可能非零退出，不是错误。
+			continue
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			if name := strings.TrimSpace(line); name != "" {
+				set[name] = true
 			}
 		}
 	}

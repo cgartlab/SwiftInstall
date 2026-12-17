@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -87,5 +88,51 @@ func TestConfig_ConfiguredAndMask(t *testing.T) {
 	m := c.MaskedKey()
 	if !strings.HasPrefix(m, "sk-a") || !strings.HasSuffix(m, "ghij") || !strings.Contains(m, "•") {
 		t.Errorf("masked = %q", m)
+	}
+}
+
+// 状态码要翻成「该怎么办」。以前只有「LLM 返回 HTTP 401: nope」，
+// 用户得自己去搜 401 是什么意思。
+func TestCompleteHTTPStatusHints(t *testing.T) {
+	cases := []struct {
+		status int
+		want   string
+	}{
+		{http.StatusUnauthorized, "api-key 不对或已失效"},
+		{http.StatusForbidden, "api-key 不对或已失效"},
+		{http.StatusNotFound, "检查 base-url 是否少写或多写了 /v1"},
+		{http.StatusTooManyRequests, "请求太频繁或额度用完"},
+		{http.StatusBadRequest, "模型名不存在或不支持 chat 接口"},
+	}
+	for _, tc := range cases {
+		srv := newMock(t, tc.status, "", nil)
+		_, err := clientFor(srv.URL).Complete(context.Background(), "hi")
+		srv.Close()
+		if err == nil {
+			t.Fatalf("HTTP %d 应当报错", tc.status)
+		}
+		if !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("HTTP %d 的提示缺 %q：%v", tc.status, tc.want, err)
+		}
+	}
+}
+
+// 网络层错误要翻成一句人话：原文里地址、方法、系统调用混在一起，读不出重点。
+func TestNetErrText(t *testing.T) {
+	cases := map[string]string{
+		`Post "http://x": dial tcp 127.0.0.1:9: connectex: No connection could be made`: "连接被拒绝",
+		"dial tcp: lookup nope: no such host":                                           "域名解析失败",
+		"dial tcp: i/o timeout":                                                         "连接超时",
+		"x509: certificate has expired":                                                 "TLS 证书校验失败",
+		"read: EOF":                                                                     "连接被对方断开",
+	}
+	for in, want := range cases {
+		if got := netErrText(errors.New(in)); !strings.Contains(got, want) {
+			t.Errorf("netErrText(%q) = %q，want 含 %q", in, got, want)
+		}
+	}
+	// 认不出来的错误原样返回，不要吞掉信息。
+	if got := netErrText(errors.New("some other failure")); got != "some other failure" {
+		t.Errorf("未知错误应原样返回，得到 %q", got)
 	}
 }

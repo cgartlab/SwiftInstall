@@ -1,0 +1,456 @@
+名称                                                               ID                                             版本                   匹配                                      源
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Git                                                                XPDFF77QZ71XD0                                 Unknown                                                          msstore
+Git                                                                Git.Git                                        2.56.1.2                                                         winget
+Git                                                                Microsoft.Git                                  2.56.1.0.1                                                       winget
+OpenCherry Desktop                                                 4nrry.OpenCherryDesktop                        0.0.1                  Tag: git                                  winget
+DevMate                                                            ADELA.Devmate                                  0.1.6                  Tag: git                                  winget
+git-crypt                                                          AGWA.git-crypt                                 0.7.0                  Tag: git                                  winget
+GitNodes                                                           AndreaBozzo.GitNodes                           0.2.0                  Tag: git                                  winget
+OffGitx64                                                          Andrea.OffGitx64                               1.1                    Tag: git                                  winget
+RepoZ                                                              AndreasWascher.RepoZ                           5.5                    Tag: git                                  winget
+Araxis Merge                                                       Araxis.Merge                                   2026.1                 Tag: git                                  winget
+Sourcetree                                                         Atlassian.Sourcetree                           3.4.33                 Tag: git                                  winget
+Bitbucket CLI                                                      AvivSinai.Bitbucket-CLI                        0.42.7                 Tag: git                                  winget
+GitKraken                                                          Axosoft.GitKraken                              12.6.1                 Tag: git                                  winget
+stagelint                                                          abemedia.stagelint                             0.2.4                  Tag: git                                  winget
+Gource                                                             acaudwell.Gource                               0.53                   Tag: git                                  winget
+Time Traveler                                                      amanogawa01.TimeTraveler                       0.1.3                  Tag: git                                  winget
+Betterleaks                                                        Betterleaks.Betterleaks                        1.10.1                 Tag: git                                  winget
+Keeply                                                             Boy1690.Keeply                                 1.0.13                 Tag: git                                  winget
+lstr                                                               bgreenwell.lstr                                0.4.0                  Tag: git                                  winget
+Pier-X                                                             Chenqi92.PierX                                 0.6.6                  Tag: git                                  winget
+Commitly                                                           Commitly.Commitly                              1.1.2                  Tag: git                                  winget
+Agent Console                                                      CylCastillo.AgentConsole                       0.102.0                Tag: git                                  winget
+soft-serve                                                         charmbracelet.soft-serve                       0.12.4                 Tag: git                                  winget
+Clarity Deck                                                       choioki.ClarityDeck                            1.0.4                  Tag: git                                  winget
+Gickup                                                             cooperspencer.gickup                           0.10.47                Tag: git                                  winget
+Project Manager                                                    cuteyuchen.ProjectManager                      1.11.0                 Tag: git                                  winget
+dfetch                                                             DFetch-org.DFetch                              0.14.4                 Tag: git                                  winget
+Desktop Plus                                                       DesktopPlus.DesktopPlus                        4.0.0-r0               Tag: git                                  winget
+GitWand                                                            Devlint.GitWand                                3.15.2                 Tag: git                                  winget
+DirectCompare                                                      DirectCompare.DirectCompare                    1.9.4                  Tag: git                                  winget
+Bitbucket CLI                                                      dlbroadfoot.bb                                 2.87.1                 Tag: git                                  winget
+dev-sidecar                                                        docmirror.dev-sidecar                          2.3.5                  Tag: git                                  winget
+GauntletCI                                                         EricCogen.GauntletCI                           2.8.1                  Tag: git                                  winget
+Lefthook                                                           evilmartians.lefthook                          2.3.3                  Tag: git                                  winget
+Flutter GitUI                                                      FlutterGitUI.FlutterGitUI                      0.1.0                  Tag: git                                  winget
+Fork - a fast and friendly git client                              Fork.Fork                                      2.25.0                 Tag: git                                  winget
+QuickRun                                                           fgilde.QuickRun                                0.9.22                 Tag: git                                  winget
+Paket                                                              fsprojects.Paket                               11.0.1                 Tag: git                                  winget
+GLab                                                               GLab.GLab                                      1.140.0                Tag: git                                  winget
+GitButler                                                          GitButler.GitButler                            0.23.5                 Tag: git                                  winget
+Git Extensions                                                     GitExtensionsTeam.GitExtensions                7.2.1.7                Tag: git                                  winget
+GitFuse                                                            GitFuse.GitFuse                                0.1.1                  Tag: git                                  winget
+GitHub Desktop                                                     GitHub.GitHubDesktop                           4.0.0                  Tag: git                                  winget
+GitHub Desktop Beta                                                GitHub.GitHubDesktop.Beta                      3.5.5-beta2            Tag: git                                  winget
+Git LFS                                                            GitHub.GitLFS                                  3.8.1                  Tag: git                                  winget
+GitHub CLI                                                         GitHub.cli                                     2.106.1                Tag: git                                  winget
+git-sizer                                                          GitHub.git-sizer                               1.6.0                  Tag: git                                  winget
+smimesign                                                          GitHub.smimesign                               0.2.0                  Tag: git                                  winget
+GitStudio                                                          GitStudioHQ.GitStudio                          2.12.0                 Tag: git                                  winget
+GitTools GitVersion                                                GitTools.GitVersion                            7.0.1                  Tag: git                                  winget
+GitTower GitFlowNext                                               GitTower.GitFlowNext                           2.0.0                  Tag: git                                  winget
+Git Credential Manager (User)                                      Git.GCM                                        3.0.2                  Tag: git                                  winget
+MinGit                                                             Git.MinGit                                     2.56.1.2               Tag: git                                  winget
+BusyBox-based MinGit                                               Git.MinGit.BusyBox                             2.56.0.4               Tag: git                                  winget
+Gitea MCP Server                                                   Gitea.GiteaMCPServer                           1.8.0                  Tag: git                                  winget
+Gitleaks                                                           Gitleaks.Gitleaks                              8.30.1                 Tag: git                                  winget
+git-fire                                                           git-fire.git-fire                              0.4.0                  Tag: git                                  winget
+git-rain                                                           git-rain.git-rain                              0.9.2                  Tag: git                                  winget
+git-remote-gittuf                                                  gittuf.git-remote-gittuf                       0.16.0                 Tag: git                                  winget
+gittuf                                                             gittuf.gittuf                                  0.18.0                 Tag: git                                  winget
+git-roost                                                          gmhoward9289-ops.git-roost                     0.10.0                 Tag: git                                  winget
+Worktree Manager                                                   guoyongchang.WorktreeManager                   0.20261203.81505       Tag: git                                  winget
+AtomGit CLI                                                        HUSTOpenAtomClub.AtomGitCLI                    0.7.5                  Tag: git                                  winget
+GitGo                                                              Huerte.GitGo                                   1.11.0                 Tag: git                                  winget
+git-credential-azure                                               hickford.git-credential-azure                  0.3.1                  Tag: git                                  winget
+git-credential-oauth                                               hickford.git-credential-oauth                  0.18.0                 Tag: git                                  winget
+AtomGit CLI                                                        hust-open-atom-club.atomgit-cli                0.7.0                  Tag: git                                  winget
+Agent Deck                                                         iWillink.AgentDeck                             0.3.4                  Tag: git                                  winget
+repo2page                                                          imsncht.repo2page                              1.0.7                  Tag: git                                  winget
+EnsoAI                                                             J3n5en.EnsoAI                                  0.2.45                 Tag: git                                  winget
+jreleaser                                                          JReleaser.jreleaser                            1.27.0                 Tag: git                                  winget
+Oh My Posh                                                         JanDeDobbeleer.OhMyPosh                        33.4.2                 Tag: git                                  winget
+lazygit                                                            JesseDuffield.lazygit                          0.67.0                 Tag: git                                  winget
+GitClient (EAP)                                                    JetBrains.GitClient.EAP                        253.7267               Tag: git                                  winget
+JetBrains Space                                                    JetBrains.Space                                2023.1.7               Tag: git                                  winget
+Diple                                                              Jhao0413.Diple                                 0.2.1                  Tag: git                                  winget
+git-crypt (unofficial Windows build)                               ja-ortiz-uniandes.git-crypt-unofficial         0.8.0                  Tag: git                                  winget
+git-chunks                                                         jishnuteegala.git-chunks                       0.3.0                  Tag: git                                  winget
+jj                                                                 jj-vcs.jj                                      0.48.0                 Tag: git                                  winget
+joy                                                                joyint.joy                                     0.24.2                 Tag: git                                  winget
+ergo                                                               juan7732.ergo                                  0.5.0                  Tag: git                                  winget
+Qit                                                                Kaminolabs.Qit                                 1.0.0                  Tag: git                                  winget
+gwm                                                                kbrdn1.gwm                                     1.11.0                 Tag: git                                  winget
+proxied                                                            linsmod.proxied                                1.4.2                  Tag: git                                  winget
+TGit                                                               MarkJamesHoward.TGit                           1.6.1                  Tag: git                                  winget
+Shelfbox                                                           MasaKjm.Shelfbox                               0.9.3                  Tag: git                                  winget
+Snow App                                                           MayDay.SnowApp                                 0.6.4                  Tag: git                                  winget
+Gittyup                                                            Murmele.Gittyup                                1.4.0                  Tag: git                                  winget
+worktrunk                                                          max-sixty.worktrunk                            v0.85.1                Tag: git                                  winget
+cc-partner                                                         mmletgo.cc-partner                             0.9.6                  Tag: git                                  winget
+madm                                                               monekoluv.madm                                 0.1.0                  Tag: git                                  winget
+Coxswain (terminal)                                                mwo-dk.Coxswain.Terminal                       2.40.0                 Tag: git                                  winget
+git-a2a                                                            Neprel.GitA2A                                  2.1.1                  Tag: git                                  winget
+yoo                                                                Nihitdev.yoo                                   1.0.0                  Tag: git                                  winget
+gitty                                                              Omibranch.Gitty                                2.3.0                  Tag: git                                  winget
+gitch                                                              Orzazade.Gitch                                 2.3.0                  Tag: git                                  winget
+onefetch                                                           o2sh.onefetch                                  3.4.0                  Tag: git                                  winget
+git-cliff                                                          orhun.git-cliff                                2.14.2                 Tag: git                                  winget
+git-sc                                                             owayo.git-sc                                   26.12.105              Tag: git                                  winget
+GitBlade                                                           Pirinel.GitBlade                               00.00.8.9              Tag: git                                  winget
+Omnigit                                                            Polemus.Omnigit                                0.6.2                  Tag: git                                  winget
+Provix                                                             Provix.Provix                                  1.4.7                  Tag: git                                  winget
+ChunkyMonkey                                                       Pwlot.ChunkyMonkey                             0.9.10                 Tag: git                                  winget
+PATerminal                                                         paralellterminal.PATerminal                    1.11.0                 Tag: git                                  winget
+gh-autoswitch                                                      pbrouillet.gh-autoswitch                       1.1.2                  Tag: git                                  winget
+GitHub Desktop Plus                                                polrivero.GitHubDesktopPlus                    3.6.3-r1               Tag: git                                  winget
+git-age                                                            prskr.git-age                                  0.3.0                  Tag: git                                  winget
+copia-cli                                                          Qubernetic.copia-cli                           1.2.0                  Tag: git                                  winget
+LFS Cloud                                                          Quicksaver.LFSCloud                            0.2.7                  Tag: git                                  winget
+watch-and-commit                                                   RodolfoVillaruz.WatchAndCommit                 1.0.5                  Tag: git                                  winget
+aicommit                                                           RussMckendrick.Aicommit                        0.1.2                  Tag: git                                  winget
+Tower                                                              SaaSGroup.Tower                                16.0.593               Tag: git                                  winget
+PullWatch                                                          ShipDigital.PullWatch                          1.8.1                  Tag: git                                  winget
+gitui                                                              StephanDilly.gitui                             0.28.1                 Tag: git                                  winget
+hypr                                                               Stephanvs.hypr                                 0.4.0                  Tag: git                                  winget
+Sublime Merge                                                      SublimeHQ.SublimeMerge                         2136                   Tag: git                                  winget
+Sublime Merge (Dev)                                                SublimeHQ.SublimeMerge.Dev                     2135                   Tag: git                                  winget
+Git Shadowtree                                                     Szv.GitShadowtree                              0.1.0                  Tag: git                                  winget
+SourceGit                                                          sourcegit-scm.SourceGit                        2026.24                Tag: git                                  winget
+Talisman                                                           Thoughtworks.Talisman                          1.37.0                 Tag: git                                  winget
+GitFiend                                                           TobySuggate.GitFiend                           1.0.4                  Tag: git                                  winget
+TortoiseGit                                                        TortoiseGit.TortoiseGit                        2.19.1.0               Tag: git                                  winget
+TortoiseSVN                                                        TortoiseSVN.TortoiseSVN                        1.15.0.29830           Tag: git                                  winget
+Git Repository Manager                                             thedangander.GitRepoManager                    1.0.0                  Tag: git                                  winget
+wt                                                                 timvw.wt                                       0.4.0                  Tag: git                                  winget
+git-absorb                                                         tummychow.git-absorb                           0.9.0                  Tag: git                                  winget
+GitType                                                            unhappychoice.gittype                          0.10.5                 Tag: git                                  winget
+GitSwitchBranch                                                    VadimKholodilo.GitSwitchBranch                 1.1.0                  Tag: git                                  winget
+DevBar                                                             VivekCShah.DevBar                              1.1.0                  Tag: git                                  winget
+gitwink                                                            var-gg.gitwink                                 0.13.0                 Tag: git                                  winget
+Agent Git                                                          Xidicone.AgentGit                              1.88                   Tag: git                                  winget
+GitPulse                                                           XxDoomsdayxX.GitPulse                          1.1.0                  Tag: git                                  winget
+ghq                                                                x-motemen.ghq                                  1.12.0                 Tag: git                                  winget
+pact                                                               zekariasasaminew.pact                          0.6.0                  Tag: git                                  winget
+GitNote                                                            zhaopengme.gitnote                             3.1.0                  Tag: git                                  winget
+patchsplit                                                         zitzhen.patchsplit                             1.5.0                  Tag: git                                  winget
+GitTop                                                             AmarBego.GitTop                                0.5.3                  Tag: git                                  winget
+sem                                                                AtaraxyLabs.sem                                0.30.1                 Tag: git                                  winget
+tuicr                                                              agavra.tuicr                                   0.30.0                 Tag: git                                  winget
+中文Git                                                            DuckStudio.ChineseGit                          3.4                    Tag: git                                  winget
+delta                                                              dandavison.delta                               0.23.0                 Tag: git                                  winget
+Githical                                                           Essenciary.Githical                            0.1.5                  Tag: git                                  winget
+Evolith                                                            Evolith.Evolith                                0.1.0                  Tag: git                                  winget
+git-cola                                                           git-cola.git-cola                              4.20.1                 Tag: git                                  winget
+RepoManager                                                        IcyShadow5.RepoManager                         0.1.4                  Tag: git                                  winget
+BlastMerge                                                         ktsu.BlastMerge                                1.0.21                 Tag: git                                  winget
+DiffThis                                                           MattWhitwam.DiffThis                           1.10.0                 Tag: git                                  winget
+Quinjet                                                            Pulkitxm.Quinjet                               0.0.101                Tag: git                                  winget
+RelaGit                                                            Rela.RelaGit                                   0.16.11                Tag: git                                  winget
+gitreant                                                           ShortArrow.gitreant                            0.4.0                  Tag: git                                  winget
+Git Assistant                                                      StefanGhitescu.GitAssistant                    0.3.18                 Tag: git                                  winget
+git-grab                                                           wezm.git-grab                                  4.0.1                  Tag: git                                  winget
+Git Pin                                                            zhangtony239.GitPin                            1.2.3                  Tag: git                                  winget
+Gitnado                                                            hegsie.Gitnado                                 1.1.5                  Tag: git                                  winget
+Prek                                                               j178.Prek                                      0.6.1                  Tag: git                                  winget
+GitQL                                                              amrdeveloper.gitql                             0.43.0                 Tag: git                                  winget
+Josh                                                               JoshProject.Josh                               26.12.04               Tag: git                                  winget
+Diffoniq                                                           CSitteSoftwaretechnik.Diffoniq                 2.7.0                  Tag: git                                  winget
+ghsync                                                             sabushanab.ghsync                              0.1.2                  Tag: git                                  winget
+ovnfs                                                              StencilLabs.ovnfs                              0.13.2                 Tag: git                                  winget
+Viff                                                               1lck.Viff                                      v0.4.13                Tag: git                                  winget
+gitsign                                                            Sigstore.Gitsign                               0.18.0                 Tag: git                                  winget
+gitsign-credential-cache                                           Sigstore.Gitsign.CredentialCache               0.18.0                 Tag: git                                  winget
+Proje Yöneticisi                                                   vdnp.ProjeYoneticisi                           1.2.0                  Tag: git                                  winget
+Git Revenge                                                        GitRevenge.GitRevenge                          1.3.0                  Tag: git                                  winget
+Coxswain                                                           mwo-dk.Coxswain                                2.40.0                 Tag: git                                  winget
+parterre                                                           Trustfall.Parterre                             0.5.1                  Tag: git                                  winget
+TUICommander                                                       sstraus.TUICommander                           2.1.5                  Tag: git                                  winget
+Huncrow                                                            Licoy.Huncrow                                  0.10.2                 Tag: git                                  winget
+wspace                                                             KivoraDigital.wspace                           0.2.4                  Tag: git                                  winget
+Diffscroll                                                         LeeorNahum.Diffscroll                          1.5.1                  Tag: git                                  winget
+Stax                                                               TarasMazepa.Stax                               0.11.14                Tag: git                                  winget
+Xylring                                                            2fa0.Xylring                                   0.12.2                 Tag: git                                  winget
+CodeAny                                                            ThinkAny.CodeAny                               0.1.30                 Tag: git                                  winget
+DiffCode                                                           ihou.DiffCode                                  0.38.1                 Tag: git                                  winget
+Fjord                                                              jhtjernsmo.Fjord                               0.2.11                 Tag: git                                  winget
+Pane                                                               Dcouple.Pane                                   2.4.285                Tag: git                                  winget
+Abundio                                                            emullernl.Abundio                              4.4.0                  Tag: git                                  winget
+datadiff                                                           dimanovikov.datadiff                           0.5.1                  Tag: git                                  winget
+repo-radar                                                         rockbenben.RepoRadar                           1.4.0                  Tag: git                                  winget
+Augry                                                              TeamAugury.Augry                               0.6.5                  Tag: git                                  winget
+Graft                                                              mdi1984.Graft                                  1.1.1                  Tag: git                                  winget
+rhun                                                               rhun.rhun                                      0.19.0                 Tag: git                                  winget
+gitraffe                                                           sevenam.gitraffe                               0.50.0                 Tag: git                                  winget
+GitHub Desktop平台                                                 XPFFZHJFTHG8VQ                                 Unknown                                                          msstore
+Github Copilot                                                     XPDCK2L0R6V76J                                 Unknown                                                          msstore
+Git repositories for Command Palette                               9PMGKXL95TVT                                   Unknown                                                          msstore
+GitFiend                                                           9NMNKLTSZNKC                                   Unknown                                                          msstore
+GitHub Stars Manager                                               AmintaCCCP.GithubStarsManager                  0.9.3                                                            winget
+git-recall                                                         Ammaar.git-recall                              1.0.0                                                            winget
+git-ego                                                            bgreenwell.GitEgo                              0.2.4                                                            winget
+Fundels                                                            CartamundiDigital.Fundels                      3.2.8                                                            winget
+Gitmun                                                             cst8t.gitmun                                   0.16.2                                                           winget
+MaxTo                                                              DigitalCreations.MaxTo                         2.2.1                                                            winget
+DCode                                                              DigitalDetective.DCode                         5.7.26188.46                                                     winget
+DD-TV                                                              DigitalDevices.DD-TV                           1.15.0.0                                                         winget
+Soulframe                                                          DigitalExtremes.Soulframe                      Preludes-13-Hotfix-5                                             winget
+Warframe                                                           DigitalExtremes.Warframe                       1.0.0                                                            winget
+Resolution Suggester                                               DigitalForcesCorp.ResolutionSuggester          1.0.0                                                            winget
+doctl                                                              DigitalOcean.Doctl                             2.18.0                                                           winget
+Tropy                                                              DigitalScholar.Tropy                           1.17.3                                                           winget
+Zotero                                                             DigitalScholar.Zotero                          10.0.10                                                          winget
+Papers                                                             DigitalScience.Papers                          4.37.2395                                                        winget
+Duplicate Cleaner Free 4                                           DigitalVolcanoSoftware.DuplicateCleaner.4.Free 4.1.2                                                            winget
+Duplicate Cleaner Pro 4                                            DigitalVolcanoSoftware.DuplicateCleaner.4.Pro  4.1.4                                                            winget
+Duplicate Cleaner Pro 5                                            DigitalVolcanoSoftware.DuplicateCleaner.5      5.28.0.0                                                         winget
+Hash Tool                                                          DigitalVolcanoSoftware.HashTool                64.2.0.0                                                         winget
+TaskCanvas                                                         DigitalVolcanoSoftware.TaskCanvas              1.4                                                              winget
+TextCrawler Free                                                   DigitalVolcanoSoftware.TextCrawler             3.1.2                                                            winget
+TextCrawler Pro                                                    DigitalVolcanoSoftware.TextCrawler.Pro         3.1.3                                                            winget
+DQViewer                                                           DigiteqAutomotive.DQViewer                     4.4                                                              winget
+GitHub 标签管理器                                                  DuckStudio.GitHubLabelsManager                 1.13                                                             winget
+GitAhead                                                           GitAhead.GitAhead                              2.7.1                                                            winget
+Atom                                                               GitHub.Atom                                    1.60.0                                                           winget
+Atom Beta                                                          GitHub.Atom.Beta                               1.61.0-beta0                                                     winget
+classroom-assistant                                                GitHub.ClassroomAssistant                      2.0.4                                                            winget
+GitHub Copilot                                                     GitHub.CopilotApp                              1.6.2                                                            winget
+GitHub Copilot CLI                                                 GitHub.Copilot                                 1.0.128                                                          winget
+Copilot CLI (Preview)                                              GitHub.Copilot.Prerelease                      1.0.121-1                                                        winget
+GitKraken CLI                                                      GitKraken.cli                                  3.1.77                                                           winget
+GitMastery                                                         GitMastery.GitMastery                          7.8.2                                                            winget
+Git for Windows SDK                                                Git.SDK                                        1.0.8                                                            winget
+Gitea Runner                                                       Gitea.Runner                                   6.2.1                                                            winget
+tea                                                                Gitea.tea                                      0.16.0                                                           winget
+Gitify                                                             Gitify.Gitify                                  8.3.0                                                            winget
+GitLab Runner                                                      Gitlab.Runner                                  19.7.0                                                           winget
+Reason                                                             git-ksk.Reason                                 0.5.5                                                            winget
+mathom                                                             gitRasheed.mathom                              0.2.3                                                            winget
+Thermal                                                            gitthermal.thermal                             0.0.4                                                            winget
+gitg                                                               gnome.gitg                                     41.0                                                             winget
+git-get                                                            grdl.git-get                                   0.6.1                                                            winget
+VozDigitada                                                        HetoAndrade.VozDigitada                        1.10.0205                                                        winget
+ingitdb                                                            ingitdb.ingitdb                                0.67.0                                                           winget
+GitLab MCP Server                                                  jmrplens.gitlab-mcp-server                     3.8.0                                                            winget
+git-swap                                                           jokot.git-swap                                 1.0.0                                                            winget
+GitFlow                                                            Kubis1982.GitFlow                              2.3.0                                                            winget
+AnimeBack                                                          LeGitHubDeTai.AnimeBack                        8.0.9                                                            winget
+Lingdys 4                                                          LingitAS.Lingdys4                              4.5.153.0                                                        winget
+Logitech Camera Settings                                           Logitech.CameraSettings                        2.12.20.0                                                        winget
+Logitech Gamepad F710 Connection Utility                           Logitech.F710ConnectUtility                    2.15.264                                                         winget
+Logitech Gaming Software                                           Logitech.LGS                                   9.04.49                                                          winget
+Logi Bolt                                                          Logitech.LogiBolt                              1.2.6024.0                                                       winget
+MIXLINE                                                            Logitech.MIXLINE                               1.1.64.9364                                                      winget
+MyHarmony                                                          Logitech.MyHarmony                             1.0.308                                                          winget
+Logitech Options                                                   Logitech.Options                               10.26.14                                                         winget
+Logitech Presentation                                              Logitech.Presentation                          2.10.34                                                          winget
+Logitech SetPoint                                                  Logitech.SetPoint                              6.90.66                                                          winget
+Logitech Solar App                                                 Logitech.Solar                                 1.20.28                                                          winget
+Logitech Sync                                                      Logitech.Sync                                  3.12.254.0                                                       winget
+Logitech Unifying Software                                         Logitech.UnifyingSoftware                      2.52.33                                                          winget
+GVFS                                                               Microsoft.VFSforGit                            2.0.26321.1                                                      winget
+Spriggit                                                           MutagenModding.Spriggit                        0.41.0                                                           winget
+Gitflow-helper                                                     NovaeMX.gitflow-helper                         0.7.0                                                            winget
+Igitt                                                              Nstr.Igitt                                     v0.1.13                                                          winget
+OptiSigns Digital Signage                                          OptiSigns.OptiSignsDigitalSignage              5.7.4                                                            winget
+GitSearcher                                                        Parresia.GitSearcher                           0.1.3                                                            winget
+Upgit                                                              pluveto.Upgit                                  0.3.0                                                            winget
+Escrituração Digital ECF                                           ReceitaFederaldoBrasil.EscrituraçãoDigitalECF  12.2.7                                                           winget
+Escrituração Digital EFD-Contribuições                             ReceitaFederaldoBrasil.EscrituraçãoDigitalEFD  6.2.0                                                            winget
+GITSTART                                                           Shinokada.Gitstart                             1.2.2                                                            winget
+Github Launcher                                                    SirDiabo.GithubLauncher                        1.73                                                             winget
+Squigit OCR                                                        SquigitOrg.SquigitOCR                          0.1.0                                                            winget
+Squigit STT                                                        SquigitOrg.SquigitSTT                          0.1.0                                                            winget
+GitHubReleaseNotes                                                 StefHeyenrath.GitHubReleaseNotes               1.0.10.1                                                         winget
+SmartGit                                                           Syntevo.SmartGit                               26.2.030                                                         winget
+Snagit 2020                                                        TechSmith.Snagit.2020                          20.1.8                                                           winget
+Snagit 2021                                                        TechSmith.Snagit.2021                          21.4.7                                                           winget
+Snagit 2022                                                        TechSmith.Snagit.2022                          22.1.7                                                           winget
+Snagit 2023                                                        TechSmith.Snagit.2023                          23.2.7                                                           winget
+Snagit 2024                                                        TechSmith.Snagit.2024                          24.4.0                                                           winget
+Fusion Digital Power Designer                                      TexasInstruments.FusionDigitalPowerDesigner    7.12.1                                                           winget
+Digital Detox                                                      telcoray.DigitalDetox                          2.9.0                                                            winget
+听IT资源社区                                                       tingit.rc                                      1.0.7.829                                                        winget
+Kitfox                                                             WesternDigital.Kitfox                          1.1.1.1                                                          winget
+WD Security                                                        WesternDigital.Security                        2.1.4.358                                                        winget
+WimyGit                                                            Wimysoft.WimyGit                               2.0.0                                                            winget
+WimyGitNightly                                                     Wimysoft.WimyGit.Nightly                       2.99.14                                                          winget
+Wira Desk                                                          WiraDigitalIndonesia.WiraDesk                  0.1.4                                                            winget
+regit                                                              woaitsAryan.regit                              0.4.2                                                            winget
+GitHub-Stars-AI-Tools                                              xingranya.GitHub-Stars-AI-Tools                1.5.3                                                            winget
+GitTools                                                           yyqh01.GitTools                                7.30                                                             winget
+GitHub Store                                                       zed.rainxch.githubstore                        1.9.4                                                            winget
+AtomCode                                                           AtomGit.AtomCode                               5.2.10                                                           winget
+GitHubView                                                         DuckStudio.GitHubView                          2026.06.17.27686834029                                           winget
+GitHubView (Nightly)                                               DuckStudio.GitHubView.Nightly                  2026.07.03.28636649659                                           winget
+gitsqlite                                                          danielsiegl.gitsqlite                          0.9.1                                                            winget
+Copilot modernization agent                                        GitHub.Copilot.modernization.agent             1.0.95                                                           winget
+hub                                                                GitHub.hub                                     2.14.2                                                           winget
+Logitech G HUB                                                     Logitech.GHUB                                  2026.8.1032159                                                   winget
+Logi Tune                                                          Logitech.LogiTune                              3.15.96.0                                                        winget
+Logitech Onboard Memory Manager                                    Logitech.OnboardMemoryManager                  2.6.1749                                                         winget
+Logi Options+                                                      Logitech.OptionsPlus                           3.0.1033036                                                      winget
+GitHub extension for Command Palette                               Microsoft.CmdPalGitHubExtension                0.103.178.0                                                      winget
+Reduce Audio Latency                                               MiniantGit.REAL                                0.2.0                                                            winget
+ISY Linker                                                         NorconsultDigital.ISYLinker                    12.1.0.0                                                         winget
+Dragit                                                             sireliah.dragit                                1.0.0                                                            winget
+Snagit 2025                                                        TechSmith.Snagit.2025                          25.5.0                                                           winget
+Snagit 2026                                                        TechSmith.Snagit.2026                          26.4.0                                                           winget
+Git Tangle                                                         taygunsavas.git-tangle                         1.0.3                                                            winget
+Git of Theseus                                                     Eapolinario.GitOfTheseus                       0.5.1                                                            winget
+siGit Code                                                         getSigit.siGitCode                             1.7.12                                                           winget
+Git-Xet                                                            HuggingFace.Git-Xet                            0.2.1                                                            winget
+GitHub MCP Server                                                  GitHub.github-mcp-server                       2.3.0                                                            winget
+Ona                                                                Gitpod.Ona                                     20261120.11149.0                                                 winget
+Snagit 2027                                                        TechSmith.Snagit.2027                          27.0.1                                                           winget
+lazygit-khanhtd36                                                  khanhtd36.lazygit-khanhtd36                    0.65.1                                                           winget
+Windows Autoclicker                                                TMHSDigital.WindowsAutoclicker                 1.5.0                                                            winget
+gitops-promoter                                                    argoproj.gitops-promoter                       0.45.0                                                           winget
+GameShim                                                           DigitalGraffitiLLC.GameShim                    0.6.0                                                            winget
+forgit                                                             Pratyay360.forgit                              0.3.6                                                            winget
+Depósito Digital 2025 (D2)                                         CORPME.D2.2025                                 17.6.0.11                                                        winget
+GitHub Doctor                                                      tekumara.gh-doctor                             0.3.0                                                            winget
+DORIS (Digital Open Rule Integrated cause of death Selection tool) WorldHealthOrganization.DORIS                  1.1.7                                                            winget
+IPVTest                                                            Vipre.IPVTest                                  1.0.0.0                Command: GitHubTest                       winget
+rust-secrets                                                       edenian-prince.rust-secrets                    0.5.0                  Command: git-find                         winget
+Bit4id - Firma4ng-InfoCamere                                       Bit4id.Firma4ng.InfoCamere                     1.6.20                 Tag: digital-signature                    winget
+bit4id InfoCamere Sign Desktop                                     Bit4id.SignDesktop.InfoCamere                  1.1.0                  Tag: digital-signature                    winget
+P7M Extractor                                                      DanielGrasso.P7MExtractor                      1.2.0                  Tag: digital-signature                    winget
+GlyphPDF                                                           Glyph.GlyphPDF                                 1.5.0                  Tag: digital-signature                    winget
+Master Signer Agent                                                MasterSigner.Agent                             1.1.2                  Tag: digital-signature                    winget
+miPDFsign Community                                                Mibuw.miPDFsignCommunity                       1.1.0                  Tag: digital-signature                    winget
+PDFLocal                                                           Octonove.PDFLocal                              1.1.1                  Tag: digital-signature                    winget
+DigiDoc4 Client                                                    RIA.DigiDoc4                                   4.11.2                 Tag: digital-signature                    winget
+eID software                                                       RIA.eIDsoftware                                26.11.0.8443           Tag: digital-signature                    winget
+Free Code Signer                                                   REDZION.FreeCodeSigner                         1.7.1                  Tag: digital-signature                    winget
+P7S Universal Viewer                                               ALMARFELD.P7SUniversalViewer                   2.1.0                  Tag: digital-signature                    winget
+RUS PDF Editor                                                     RusFere.rus-pdf                                0.8.76                 Tag: digital-signature                    winget
+Adobe DNG Converter                                                Adobe.DNGConverter                             19.0                   Tag: digital-negative                     winget
+capcom                                                             AiricLenz.Capcom                               0.19.3                 Tag: git-native                           winget
+welle.io                                                           AlbrechtL.WelleIO                              2.7                    Tag: digital-audio-broadcasting           winget
+Qt-DAB                                                             JvanKatwijk.Qt-DAB                             6.9.6                  Tag: digital-audio-broadcasting           winget
+AI Consumption Tracker                                             AlexanderBrandt.AIConsumptionTracker           2.3.4                  Tag: github-copilot                       winget
+copilot_here                                                       GordonBeeming.CopilotHere                      2026.10.08.1           Tag: github-copilot                       winget
+spm                                                                hiadamhere.spm                                 0.5.1                  Tag: github-copilot                       winget
+gh-usage                                                           Kukisama.gh-usage                              1.2.6                  Tag: github-copilot                       winget
+Maui.Sherpa                                                        Maui.Sherpa                                    0.16.0                 Tag: github-copilot                       winget
+APM – Agent Package Manager                                        Microsoft.APM                                  0.42.0                 Tag: github-copilot                       winget
+shelfctl                                                           BlackwellSystems.shelfctl                      0.4.12                 Tag: github                               winget
+WSL Manager                                                        Bostrot.WSLManager                             2.8.2.0                Tag: github                               winget
+ghx                                                                BrunoBorges.ghx                                1.8.0                  Tag: github                               winget
+DRA                                                                CosimoMatteini.DRA                             0.10.3                 Tag: github                               winget
+Lepton                                                             CosmoX.Lepton                                  2.0.0                  Tag: github                               winget
+ghr                                                                cataggar.ghr                                   0.10.5                 Tag: github                               winget
+Claude Code Usage Monitor Pro                                      DalekoDaleko.ClaudeCodeUsageMonitorPro         2.14.0                 Tag: github                               winget
+Dyad                                                               Dyad.Dyad                                      1.26.0                 Tag: github                               winget
+MarkRight                                                          dvcrn.markright                                1.0.0                  Tag: github                               winget
+ETT-Admin                                                          EliWeitzman.ETT-Admin                          1.3                    Tag: github                               winget
+easy-install                                                       easy-install.easy-install                      1.3.8                  Tag: github                               winget
+KanbanViz                                                          GimHome.KanbanViz                              0.2.10                 Tag: github                               winget
+hookwarden                                                         Hookwarden.Hookwarden                          0.12.0                 Tag: github                               winget
+Squad Center                                                       jmanuelcorral.SquadCenter                      0.3.1                  Tag: github                               winget
+lgtmaybe                                                           MattJColes.lgtmaybe                            4.1.1                  Tag: github                               winget
+act                                                                nektos.act                                     0.2.99                 Tag: github                               winget
+Code Review CLI                                                    OpenCLICollective.codereview-cli               0.11.387               Tag: github                               winget
+Cacher                                                             PenguinLabs.Cacher                             2.43.2                 Tag: github                               winget
+Actions Monitor                                                    Summit.ActionsMonitor                          2026.11.03             Tag: github                               winget
+ghtkn                                                              suzuki-shunsuke.ghtkn                          0.4.3                  Tag: github                               winget
+Eget                                                               ZacharyYedidia.Eget                            1.3.4                  Tag: github                               winget
+gh-wanted                                                          cyprx.gh-wanted                                0.1.1                  Tag: github                               winget
+grp                                                                feraxhp.grp                                    0.16.1                 Tag: github                               winget
+OpenLogi                                                           AprilNEA.OpenLogi                              0.9.0                  Tag: logitech                             winget
+百度语音输入                                                       Baidu.BaiduSpeechInput                         2.0.0.33               Tag: logitech                             winget
+Mushak                                                             Divyang.Mushak                                 0.0.13                 Tag: logitech                             winget
+OpenLogiNet                                                        LoxSmoke.OpenLogiNet                           0.31.0                 Tag: logitech                             winget
+Lunifier                                                           silviuk.Lunifier                               2.2.2                  Tag: logitech                             winget
+PeriHub                                                            hex-dump.PeriHub                               0.14.0                 Tag: logitech                             winget
+WattsLeft                                                          veloxity343.WattsLeft                          0.6.3                  Tag: logitech                             winget
+Bitbucket Server                                                   Atlassian.Bitbucket                            7.21.23                Tag: git-servers                          winget
+AGm                                                                Avarwand.AGm                                   1.5.3.1                Tag: Avarwand Git manager                 winget
+CredScope                                                          Bavlik.CredScope                               0.2.2                  Tag: github-actions                       winget
+actionlint                                                         kjanat.actionlint                              1.17.1                 Tag: github-actions                       winget
+actionlint                                                         rhysd.actionlint                               1.7.12                 Tag: github-actions                       winget
+pinact                                                             suzuki-shunsuke.pinact                         5.0.2                  Tag: github-actions                       winget
+zizmor                                                             zizmor.zizmor                                  1.33.1                 Tag: github-actions                       winget
+CloudShow Launcher                                                 BinaryFortress.CloudShow                       6.9.1.0                Tag: digital                              winget
+Logisim-evolution                                                  logisim-evolution.logisim-evolution            5.1.0                  Tag: digital                              winget
+NVC VHDL Simulator                                                 NickGasson.NVC                                 1.23.1                 Tag: digital                              winget
+Dragonframe                                                        DZEDSystems.Dragonframe                        2026.07.5              Tag: digital                              winget
+RipGrep GNU                                                        BurntSushi.ripgrep.GNU                         16.0.0                 Tag: gitignore                            winget
+RipGrep MSVC                                                       BurntSushi.ripgrep.MSVC                        16.0.0                 Tag: gitignore                            winget
+dbxignore                                                          kiloscheffer.dbxignore                         1.0.6                  Tag: gitignore                            winget
+DevProjex                                                          OlimoffDev.DevProjex                           5.2.5.0                Tag: gitignore                            winget
+scaf                                                               TerraFaster.scaf                               2.0.1                  Tag: gitignore                            winget
+REAPER                                                             Cockos.REAPER                                  7.86                   Tag: digital-audio-workstation            winget
+DAWG                                                               dawg.dawg                                      0.2.3                  Tag: digital-audio-workstation            winget
+LMMS                                                               LMMS.LMMS                                      1.2.2                  Tag: digital-audio-workstation            winget
+Renoise                                                            Renoise.Renoise                                3.4.4                  Tag: digital-audio-workstation            winget
+YY调音台                                                           YY.YYAudio                                     1.23.4.0               Tag: digital-audio-workstation            winget
+Corsair iCUE5 Software                                             Corsair.iCUE.5                                 5.54.46                Tag: corsairlinkdigital                   winget
+ash                                                                warmdev.ash                                    2.1.0                  Tag: gitlab                               winget
+PDW Paging Decoder Software                                        Discriminator.PDW                              3.12                   Tag: fsk-digital-modes                    winget
+Dolt                                                               DoltHub.Dolt                                   2.8.4                  Tag: git-for-data                         winget
+Pin Action                                                         DuckStudio.PinAction                           1.2.2                  Tag: github-action                        winget
+Gridea                                                             EryouHao.Gridea                                0.9.3                  Tag: githubio                             winget
+BankID säkerhetsprogram                                            FinancialID.BankID                             7.19.101.3096          Tag: digitalsignatures                    winget
+FireAlpaca                                                         FireAlpaca.FireAlpaca                          2.16.5                 Tag: digital-painting                     winget
+Flux                                                               FluxCD.Flux                                    2.10.2                 Tag: gitops                               winget
+kunobi                                                             kunobi-ninja.kunobi                            1.7.1                  Tag: gitops                               winget
+Kunobi (Unstable)                                                  kunobi-ninja.kunobi.Unstable                   2.0.0-rc.21            Tag: gitops                               winget
+Radar                                                              skyhook-io.Radar                               1.23.1                 Tag: gitops                               winget
+cfgd                                                               TJSmith.cfgd                                   0.12.1                 Tag: gitops                               winget
+octeliumctl                                                        Octelium.Octeliumctl                           0.44.0                 Tag: gitops                               winget
+ChaBox                                                             GAI.ChaBox                                     1.0.0                  Tag: digital sovereignty vault            winget
+Selebrow                                                           SelebrowProject.Selebrow                       1.6.1                  Tag: gitlab-ci                            winget
+Cobalt SSG                                                         cobalt-org.cobalt                              0.20.4                 Tag: gitlab-ci                            winget
+Ferium                                                             GorillaDevs.Ferium                             4.7.1                  Tag: github-releases                      winget
+Giz Livre                                                          HeraldoAntunes.GizLivre                        1.22.0                 Tag: lousa-digital                        winget
+Giz na Tela                                                        HeraldoAntunes.GizNaTela                       1.4.2                  Tag: mesa-digitalizadora                  winget
+Toggle Audio                                                       Hotdogee.ToggleAudio                           0.1.0                  Tag: logitech-g-hub                       winget
+Ink/Stitch                                                         InkStitch.InkStitch                            3.3.0                  Tag: digitizing                           winget
+WSJT-X                                                             JoeTaylor.WSJT-X                               3.0.2                  Tag: digital-modes                        winget
+Konjugate                                                          zenineasa.Konjugate                            3.0.0                  Tag: digital-twin                         winget
+Konjugate                                                          Konjugate.Konjugate                            1.1.5                  Tag: digital-twin                         winget
+VEC DigiLib                                                        LAVANJV.vecdigilib                             1.0.0                  Tag: digital-library                      winget
+HeadsetControl-GUI                                                 LeoKlaus.HeadsetControl-GUI                    0.22.6                 Tag: Logitech                             winget
+Microsoft Visual C++ v14 Redistributable (x64)                     Microsoft.VCRedist.2015+.x64                   14.52.37029.0          Tag: visual-c++-v14-yeniden-dagitilabilir winget
+Onkyo X-ME11 DSP Software                                          Onkyo.X-ME11DSPSoftware                        6.8.7                  Tag: digitalsignalprocessing              winget
+SatDump                                                            SatDump.SatDump                                1.2.2                  Tag: digital-signal-processing            winget
+OpenHantek6022                                                     OpenHantek.OpenHantek6022                      3.4.0                  Tag: digital-storage-oscilloscope         winget
+OptimiDoc Cloud Client                                             Optimidoc.OptimidocCloudClient                 26.11                  Tag: digitization                         winget
+OrcaSVN                                                            OrcaSVN.OrcaSVN                                0.6.6                  Tag: git-alternative                      winget
+TtxFromTS                                                          OrryVerducci.TtxFromTS                         2.0                    Tag: digitalsubtitles                     winget
+WinDV                                                              PetrMourek.WinDV                               1.2.3                  Tag: firewire-digital-video               winget
+Pickit                                                             PicHit.Pickit                                  1.3.2                  Tag: digital-asset-management             winget
+ArtHub                                                             Tencent.ArtHub                                 1.20.4                 Tag: digital-asset-management             winget
+ChanSort                                                           PredatH0r.ChanSort                             2026-10-08             Tag: digital-terrestrial-television       winget
+ProgDVB Free                                                       Prog.ProgDVB.Free                              7.80.2                 Tag: digital-terrestrial-television       winget
+ProgTV 3                                                           Prog.ProgTV.3                                  3.15.6.0               Tag: digital-terrestrial-television       winget
+PressReader (Classic)                                              PressReader.PressReader.Classic                6.20.1118              Tag: digital-newspapers                   winget
+QuarkXPress 2025                                                   Quark.QuarkXPress.2025                         21.1.2.0               Tag: digital-publishing                   winget
+QuarkXPress                                                        Quark.QuarkXPress.2026                         22.0.1.0               Tag: digital-publishing                   winget
+Kvieta                                                             Rel0adediso.Kvieta                             1.0.1                  Tag: digital-wellbeing                    winget
+RescueTime                                                         RescueTime.DesktopApp                          3.4.4.1                Tag: digital-wellness                     winget
+SculptForge                                                        SculptForge.SculptForge                        0.16.13                Tag: digital-sculpting                    winget
+Secure Exchanges Outlook Area Sign Form                            SecureExchanges.SEOASF                         2026.03.241            Tag: digital signature                    winget
+Crush                                                              kalink0.Crush                                  0.27.0                 Tag: digital-forensics                    winget
+disk4n6                                                            SecurityRonin.disk4n6                          0.8.5                  Tag: digital-forensics                    winget
+Peach                                                              kalink0.Peach                                  0.12.0                 Tag: digital-forensics                    winget
+AgentDFIR                                                          efij.AgentDFIR                                 5.8.0                  Tag: digital-forensics                    winget
+WK Radar                                                           WK.WKRadar                                     7.22.0                 Tag: Banco Digital                        winget
+FileQL                                                             amrdeveloper.fileql                            0.10.0                 Tag: gitql                                winget
+direnv                                                             direnv.direnv                                  2.38.2                 Tag: git-bash                             winget
+achu                                                               dosa.achu                                      26.11.1                Tag: github-issue                         winget
+SPDIF Keep Alive utility                                           handruin.spdif-ka                              1.4                    Tag: digital-audio-cables                 winget
+Journey to the Center of Hawkthorne                                hawkthorne.JourneyToTheCenterOfHawkthorne      1.1.0                  Tag: digital-estate-planning              winget
+score                                                              ossia.score                                    3.9.0                  Tag: digital-art                          winget
+radioconda                                                         ryanvolz.radioconda                            2025.03.14             Tag: digitalrf                            winget
+PS3 Media Server                                                   shagrath.PS3MediaServer                        1.90.1                 Tag: digitalnetworklivingalliance         winget
+Lapdroid                                                           silviuk.Lapdroid                               0.3.0                  Tag: digitizer                            winget
+sodiraSDR                                                          sodiraSDR.sodiraSDR                            0.100.41               Tag: digital-radio-mondiale               winget
+SoX_ng                                                             sox_ng.sox_ng                                  14.8.1                 Tag: digital-audio-editor                 winget
+xploview                                                           xploview.xploview                              3.3.32                 Tag: digital-microscope                   winget
+xploview                                                           xploview.xploview.wired                        4.0.0                  Tag: digital-microscope                   winget
+xploview wireless                                                  xploview.xploview.wireless                     4.0.0                  Tag: digital-microscope                   winget

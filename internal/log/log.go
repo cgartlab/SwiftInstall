@@ -308,7 +308,7 @@ func (st *state) format(l Level, msg string, kv []any) string {
 	b.WriteString(" [")
 	b.WriteString(st.runID)
 	b.WriteString("] ")
-	b.WriteString(msg)
+	b.WriteString(oneLine(msg))
 	for i := 0; i+1 < len(kv); i += 2 {
 		k := fmt.Sprint(kv[i])
 		b.WriteByte(' ')
@@ -336,6 +336,10 @@ func Textify(v any) string {
 		if t == "" {
 			return `""`
 		}
+		// 换行先转义：一条日志只能占一行，否则文件里会出现没有时间戳的孤立行，
+		// `grep '^2026-'` / `awk` 之类的解析会把它们丢掉。错误消息最容易带换行
+		// （「非交互环境下卸载需要 --yes\n\n先用 --dry-run 查看计划…」）。
+		t = oneLine(t)
 		if strings.ContainsAny(t, " \t\"=") {
 			return `"` + strings.ReplaceAll(t, `"`, `\"`) + `"`
 		}
@@ -478,4 +482,20 @@ func Files() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// oneLine 把消息里的换行转义成字面的 `\n`，保证一条日志只占一行。
+//
+// 这个文件的格式是「一行一条」（行尾固定写一个 \n），但调用方传进来的消息
+// 里可能带换行——比如 `非交互环境下卸载需要 --yes\n\n先用 --dry-run 查看计划…`。
+// 以前原样写出去，日志里就出现没有时间戳的孤立行，`grep '^2026-'` / `awk`
+// 之类的解析会把它们丢掉，`sis logs --bundle` 发给维护者的反馈包里也是一样。
+// 实测：4896 行的日志里有 63 行没有时间戳。
+func oneLine(s string) string {
+	if !strings.ContainsAny(s, "\r\n") {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", `\n`)
+	s = strings.ReplaceAll(s, "\n", `\n`)
+	return strings.ReplaceAll(s, "\r", `\n`)
 }

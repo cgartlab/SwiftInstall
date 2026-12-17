@@ -8,7 +8,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-blue?style=flat-square" alt="Platform">
   <img src="https://img.shields.io/badge/backend-Homebrew%20%7C%20winget-orange?style=flat-square" alt="Backend">
-  <img src="https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square" alt="License">
+  <img src="https://img.shields.io/badge/license-All%20Rights%20Reserved-lightgrey?style=flat-square" alt="License">
   <img src="https://img.shields.io/badge/language-Go-00ADD8?style=flat-square" alt="Language">
 </p>
 
@@ -65,11 +65,11 @@
 | **macOS 完整支持** | Homebrew 后端，formula 与 cask 双通道 |
 | **Windows 支持** | 原生 `winget` 后端，覆盖安装 / 卸载 / 查询 |
 | **后端自动选择** | 按操作系统自动选用 Homebrew 或 winget，无需手动切换 |
-| **桌面窗口 (`sis app`)** | 在自己的窗口里可视化浏览、勾选并一键安装/卸载，实时状态与进度。窗口用系统自带内核（Windows 的 WebView2、macOS 的 WKWebView）渲染，不额外打包浏览器 |
+| **桌面窗口 (`sis app`)** | 在自己的窗口里可视化浏览、勾选并一键安装/卸载，实时状态与进度。窗口用系统自带的 WebView2 渲染，不额外打包浏览器。**目前只有 Windows 版带窗口**；macOS / Linux 上 `sis app` 会在浏览器里打开同一套界面 |
 | **浏览器界面 (`sis web`)** | 同一套界面的浏览器版本，适合 WSL、服务器或局域网预览 |
 | **交互式 TUI** | `sis tui` 在终端内提供可视化的清单浏览与安装界面 |
 | **环境体检 (`sis audit`)** | 扫描已装软件，按可核验维度给出评价，并指出可替换为免费/开源平替的项（只给建议，不自动安装/卸载） |
-| **软件清单 (`sis toollist`)** | 新手/设计/开发/创作者/隐私 5 份 macOS 清单 + Windows 新手清单（共 6 份），只收免费或开源、免费版够用；按系统自动呈现、可导出分享/导入加载 |
+| **软件清单 (`sis toollist`)** | **13 份**（12 份 macOS + 1 份 Windows，共 304 项）：新手/设计/开发/创作者/隐私/摄影/写作/学生/生产力/远程/音视频/进阶隐私。只收免费或开源、免费版够用；
 | **迁移指导 (`sis guide`)** | 从付费软件换到免费/开源平替的分步手册，带版本日期与来源（只读不代办） |
 | **AI 补全 (`sis explain` / GUI)** | 对清单外的软件用 LLM 给出简介与免费平替建议（可选，需配置 LLM） |
 | **自检 (`sis doctor`)** | 一键检查包管理器、已装扫描、清单新鲜度、LLM 配置 |
@@ -215,13 +215,15 @@ sis app                        # 打开桌面窗口：自己的窗口，没有�
 sis web                        # 在浏览器中打开（仅本机 127.0.0.1）
 sis web --no-open              # 只启动服务，不自动开浏览器
 sis web -f macOS/packages.txt
-sis web --lan --port 8787      # 局域网预览：同网段设备可访问（仅限可信网络）
+sis web --lan --port 8787      # 局域网预览：同网段设备可浏览（只读；要远程写入加 --lan-write）
 sis gui                        # 二选一：有桌面窗口就开窗口，否则开浏览器
 ```
 
 **桌面窗口**（`sis app`）是这个产品自己的窗口：有标题栏、任务栏、Alt-Tab，没有地址栏。它不打包浏览器，而是用操作系统已有的内核渲染——Windows 上的 WebView2、macOS 上的 WKWebView——所以体积只比命令行版大几 MB，而不是像 Electron 那样大一百多 MB。双击启动时附带的控制台窗口会自动隐藏；从终端启动则保留，终端输出照常。
 
-**浏览器模式**（`sis web`）服务同一套页面，适合 WSL、服务器，或想在另一台设备上预览时使用。`--lan` 会把监听地址从 `127.0.0.1` 改为 `0.0.0.0`，并在启动时打印本机所有可访问的 URL（含局域网 IP）。此时安装/卸载会真实修改本机软件，**请只在可信网络中使用**。
+> **目前只有 Windows 版带桌面窗口。** macOS 上 Wails 的平台层需要 cgo，`-tags gui` 交叉编译编不过，所以发行矩阵里没有 macOS 桌面产物；在 macOS 上 `sis app` / `sis gui` 会退回浏览器，打开的是完全同一套界面和接口。补 macOS 窗口要单独立项（cgo + macOS runner + 图标格式改造）。
+
+**浏览器模式**（`sis web`）服务同一套页面，适合 WSL、服务器，或想在另一台设备上预览时使用。`--lan` 会把监听地址从 `127.0.0.1` 改为 `0.0.0.0`，并在启动时打印本机所有可访问的 URL（含局域网 IP）。局域网访问**默认只读**：别的设备能浏览，但不能发起安装或卸载——这个接口没有身份校验，开放写入等于把整台机器的安装权限交给整个网段。确实需要远程写入时加 `--lan-write`，并且只在完全可信的网络里用。
 
 两种模式共用**同一个 `http.Handler`**（`internal/gui.NewHandler`），页面、接口、行为完全一致，不会出现"桌面版和网页版功能不同步"。
 
@@ -359,7 +361,7 @@ sis uninstall -f packages.txt --yes
 sis uninstall -f packages.txt --dry-run
 ```
 
-> 卸载不可撤销，所以确认不是回车而是一个词。非交互环境（管道、CI）且没有 `--yes` 时会**直接拒绝并以退出码 1 结束**，避免无人值守机器被误删。
+  > 卸载不可撤销，所以确认不是回车而是一个词。非交互环境（管道、CI）且没有 `--yes` 时会**直接拒绝并以退出码 2 结束**，避免无人值守机器被误删。
 > 个人文件与配置默认保留；已卸载软件留下的目录可用 `sis residue` 查看。
 
 ---
@@ -455,6 +457,37 @@ sis version
 ```text
 sis 0.2.3 (a1b2c3d, 2026-11-03)
 ```
+
+---
+
+## 退出码（脚本集成）
+
+`sis` 的退出码是脚本和它之间的契约。写自动化时按码判断，不要去解析中文输出——那些文案随时会改。
+
+| 退出码 | 含义 | 典型场景 | 脚本该怎么办 |
+|---|---|---|---|
+| `0` | 成功 | 全部装好 / 全部卸载 / 查询有结果 | 继续 |
+| `1` | 失败（未归类） | 安装过程中出现未预期的错误 | 看 `sis logs`，可重试 |
+| `2` | 用法错误 | 参数拼错、`--format` 非法、清单格式不合法、参数个数不对、非交互环境缺少 `--yes` | **不要重试**，改命令 |
+| `3` | 环境缺失 | 没找到清单文件、这台机器没有 winget / Homebrew | 装依赖或补文件，重试有意义 |
+| `4` | 部分失败 | 批量里有成功的也有失败的 | 重试失败的项 |
+| `5` | 全部失败 | 一项都没成功 | 通常是环境或权限问题，先修环境 |
+
+例：
+
+```bash
+sis install -f software_list.txt --yes
+case $? in
+  0) echo "装好了" ;;
+  2) echo "命令写错了，检查参数" ;;
+  3) echo "没装 winget，或清单路径不对" ;;
+  4) echo "部分失败，再跑一次会只重试失败的项" ;;
+  5) echo "全部失败，先看 sis doctor" ;;
+  *) echo "看 sis logs" ;;
+esac
+```
+
+机器可读的版本信息：`sis version --format json`。
 
 ---
 
@@ -592,30 +625,22 @@ SwiftInstall/
 - 保持代码简洁，遵循 Go 官方规范。
 - 修改 CLI 命令或清单字段时，同步更新 `README.md` 与 `docs/CLI_USAGE.md`。
 - 新增功能请补充必要的测试与文档。
+- 安全问题**不要开公开 issue**，走 [SECURITY.md](SECURITY.md) 里的私有渠道；
+  那里也写清了这个程序的信任边界（含「发布产物目前没有代码签名」）。
 
 ---
 
 ## 许可证
 
-本项目采用 [GNU General Public License v3.0](LICENSE)。
+**版权所有 © 2024–2026 cgartlab，保留所有权利。**
 
-```text
-SwiftInstall — Cross-platform batch software installer
-Copyright (C) 2024 cgartlab
+源码公开是为了让人能读、能验证、能提 Issue 和 PR，但这**不等于**授权使用。
+完整条款见 [LICENSE](LICENSE)，要点如下：
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
-```
+- 可以阅读本仓库的源码与文档；
+- 未经作者事先书面同意，不得复制、修改、分发、再发布本项目的源码或二进制，也不得用于商业目的；
+- Fork / Clone 取到本地、提 Issue 或 Pull Request，不构成对上述限制的豁免；合并进来的贡献，著作权归作者；
+- 作者保留将来另行提供商业授权的权利。
 
 ---
 

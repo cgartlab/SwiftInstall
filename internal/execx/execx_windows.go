@@ -4,6 +4,7 @@ package execx
 
 import (
 	"os/exec"
+	"strconv"
 	"syscall"
 )
 
@@ -20,4 +21,25 @@ func hideWindow(cmd *exec.Cmd) {
 	}
 	cmd.SysProcAttr.HideWindow = true
 	cmd.SysProcAttr.CreationFlags |= createNoWindow
+}
+
+// killProcessTree 杀掉 cmd 及其全部子孙进程。
+//
+// Windows 没有进程组信号，`Process.Kill()` 只杀直接子进程。winget 装包时会
+// 拉起 msiexec / 安装器 exe，只杀 winget 的话它们会继续跑——用户点了「取消」，
+// 机器还在装。taskkill /T 是按进程树杀的标准做法。
+//
+// taskkill 自己也是控制台程序，必须走 hideWindow，否则取消的瞬间会闪一个黑框。
+func killProcessTree(cmd *exec.Cmd) error {
+	if cmd.Process == nil {
+		return nil
+	}
+	pid := cmd.Process.Pid
+	tk := exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(pid))
+	hideWindow(tk)
+	_ = tk.Run()
+	// taskkill 之后进程通常已经没了，再 Kill 一次确保收尾；已经退出时
+	// 返回的错误没有意义。
+	_ = cmd.Process.Kill()
+	return nil
 }

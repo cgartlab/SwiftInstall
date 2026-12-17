@@ -32,9 +32,6 @@ func newDoctorCmd() *cobra.Command {
 
 func runDoctor(cmd *cobra.Command, args []string) error {
 	format, _ := cmd.Flags().GetString("format")
-	if format == "silent" {
-		return nil
-	}
 
 	pmName := ""
 	var pmErr error
@@ -45,6 +42,12 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		if derr := be.Detect(); derr != nil {
 			pmErr = derr
 		}
+	}
+
+	// 静默模式下退出码就是全部信息：脚本用它判断「这台机器能不能装东西」。
+	// 以前这里直接 return nil，于是环境坏了也是 0。
+	if format == "silent" {
+		return doctorExit(pmErr)
 	}
 
 	instCount := 0
@@ -93,7 +96,9 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	if pmErr != nil {
 		fmt.Printf("  包管理器        ✗ %v\n", pmErr)
 	} else {
-		fmt.Printf("  包管理器 %-8s ✓\n", pmName)
+		// 名字放在 ✓ 之后，别放进标签列：标签列固定 16 列宽（8 列文字 + 8 空格），
+		// `%-8s` 把 "winget" 塞进去会让这一行的 ✓ 比其它行右移两列。
+		fmt.Printf("  包管理器        ✓ %s\n", pmName)
 	}
 	if instErr != nil {
 		fmt.Printf("  已装扫描        ✗ %v\n", instErr)
@@ -135,7 +140,19 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 		fmt.Printf("  运行日志        ! 未启用（日志写入失败，功能不受影响）\n")
 	}
 	fmt.Println()
-	return nil
+	return doctorExit(pmErr)
+}
+
+// doctorExit 把体检结果翻成退出码。
+//
+// 只有「包管理器不可用」算环境不可用：已装扫描失败可能只是权限或临时故障，
+// 把它也算成失败会让这条命令在正常机器上误报。返回的 error 由 main 映射成
+// ExitEnv（3），脚本写 `sis doctor || 修环境` 才成立。
+func doctorExit(pmErr error) error {
+	if pmErr == nil {
+		return nil
+	}
+	return withCode(ExitEnv, fmt.Errorf("包管理器不可用：%w", pmErr))
 }
 
 // summarizeFreshness counts items + equivalences across the named toollists by

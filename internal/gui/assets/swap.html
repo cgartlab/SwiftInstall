@@ -3,121 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SwiftInstall · 逐条决策</title>
+<title data-i18n="page.swap">SwiftInstall · 逐条决策</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="/favicon.ico">
 <style>
-  :root{
-    --paper:#F4EFE6; --card:#FBF8F1; --ink:#1C1B17; --muted:#6E6B60; --faint:#9A9384;
-    --line:#DDD6C7; --green:#2F5D46; --green-soft:#E7EEE8; --amber:#A9762A; --amber-soft:#F4EAD8;
+  :root{ --card:#FBF8F1; --green:#2F5D46; --green-soft:#E7EEE8; --amber:#8C5F1E; --amber-soft:#F4EAD8; --err:#9A3D30; --on-moss:#2C4D3C;
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
     --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
-    --dur-2:200ms; --dur-3:320ms; --ease:cubic-bezier(.22,.61,.36,1);
+    /* 三个时长各管一件事：按下反馈 120、同屏切换 200、卡片飞出 240（全部 < 300ms）。 */
+    --dur-1:120ms; --dur-2:200ms; --dur-3:240ms;
   }
   @media (prefers-color-scheme:dark){
-    :root{--paper:#16140F;--card:#1D1A13;--ink:#ECE7DC;--muted:#A39B89;--faint:#6F6858;
-      --line:#2E2A20;--green:#8FB89B;--green-soft:#1E2A22;--amber:#D6A45E;--amber-soft:#3A2C18;}
+    :root{--card:#1D1A13;--green:#8FB89B;--green-soft:#1E2A22;--amber:#D6A45E;--amber-soft:#3A2C18;
+      --err:#D97757;--on-moss:#ECE7DC}
   }
   *{box-sizing:border-box;margin:0;padding:0}
   /* styles.css 的 html,body{height:100%} 会把 body 压成一屏高，本页按内容增长。 */
   html,body{height:auto}
-  body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;padding:22px;-webkit-font-smoothing:antialiased}
-  .top{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;font-size:13px}
-  .top a{color:var(--muted);text-decoration:none}
-  .top a:hover{color:var(--ink)}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh;padding:24px;-webkit-font-smoothing:antialiased}
   .wrap{width:min(560px,100%);margin:0 auto}
-  .head{text-align:center;margin:18px 0 20px}
+  .head{text-align:center;margin:16px 0 24px}
   .kicker{font-size:12px;letter-spacing:.06em;color:var(--green);margin-bottom:8px}
   h1{font-family:var(--serif);font-size:28px;font-weight:600;letter-spacing:-.4px}
-  .sub{font-size:13px;color:var(--muted);margin-top:8px}
+  .sub{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
   .stage{position:relative;height:420px;margin:0 auto}
-  .card{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 26px 20px;
+  .card{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 24px 20px;
     box-shadow:0 1px 2px rgba(30,26,18,.05),0 14px 40px rgba(30,26,18,.10);
-    transform-style:preserve-3d;will-change:transform;user-select:none;touch-action:none}
-  .card.c1{transform:translateY(14px) scale(.97);opacity:.75;pointer-events:none}
-  .card.c2{transform:translateY(28px) scale(.94);opacity:.5;pointer-events:none}
+    transform-style:preserve-3d;will-change:transform;user-select:none;touch-action:none;
+    transition:transform var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out)}
+  .card.c1{transform:translateY(16px) scale(.97);opacity:.75;pointer-events:none}
+  .card.c2{transform:translateY(32px) scale(.94);opacity:.5;pointer-events:none}
   .card.c0{cursor:grab}.card.dragging{cursor:grabbing;transition:none}
-  .card.leaving{transition:transform var(--dur-3) var(--ease),opacity var(--dur-3) var(--ease)}
-  .card.snapback{transition:transform 260ms cubic-bezier(.34,1.56,.64,1),opacity 260ms var(--ease)}
-  .inner{position:relative;height:100%;transform-style:preserve-3d;transition:transform 520ms var(--ease)}
+  .card.leaving{transition:transform var(--dur-3) var(--ease-out),opacity var(--dur-3) var(--ease-out)}
+  .card.snapback{transition:transform 240ms var(--ease-out),opacity 240ms var(--ease-out)}
+  .inner{position:relative;height:100%;transform-style:preserve-3d;transition:transform 280ms var(--ease-out)}
   .card.flipped .inner{transform:rotateY(180deg)}
   .face{position:absolute;inset:0;backface-visibility:hidden;display:flex;flex-direction:column}
   .back{transform:rotateY(180deg)}
-  .chips{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
-  .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px}
+  .chips{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
   .chip.paid{background:var(--amber-soft);color:var(--amber)}
   .chip.free{background:var(--green-soft);color:var(--green)}
-  .names{display:flex;align-items:baseline;gap:12px;margin:22px 0 6px;font-family:var(--serif)}
+  .names{display:flex;align-items:baseline;gap:12px;margin:24px 0 8px;font-family:var(--serif);flex-wrap:wrap}
   .from{font-size:28px;font-weight:600}.arrow{color:var(--green);font-size:24px}.to{font-size:28px;font-weight:600;color:var(--green)}
   .role{font-size:12.5px;color:var(--faint)}
   .why{font-size:14px;color:var(--muted);line-height:1.6;margin-top:16px;max-width:44ch}
   .spacer{flex:1}
-  .hint{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center}
-  .flipbtn{border:1px solid var(--line);background:transparent;color:var(--green);font-size:12px;padding:5px 12px;border-radius:9px;cursor:pointer;font-family:inherit}
+  .hint{font-size:12px;color:var(--faint);border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .flipbtn{height:28px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--green);
+    font-size:12px;cursor:pointer;font-family:inherit;
+    transition:border-color var(--dur-1) var(--ease-out),background-color var(--dur-1) var(--ease-out),transform var(--dur-1) var(--ease-out)}
+  .flipbtn:active{transform:scale(.97)}
   .back h3{font-family:var(--serif);font-size:17px;font-weight:600;margin-bottom:12px}
-  .fid{background:var(--green-soft);color:var(--on-moss);border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+  .fid{background:var(--green-soft);color:var(--on-moss);border-radius:8px;padding:12px;font-size:12.5px;margin-bottom:12px}
   @media (prefers-color-scheme:dark){.fid{color:var(--ink)}}
   .step{font-size:12.5px;color:var(--muted);line-height:1.55}.step b{color:var(--ink)}
   .src{font-size:11.5px;color:var(--green);text-decoration:none;margin-top:8px;display:inline-block}
-  .controls{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}
-  .btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);
-    font-size:13.5px;font-weight:600;padding:10px 18px;border-radius:11px;cursor:pointer;font-family:inherit;
-    transition:transform var(--dur-2) var(--ease),border-color var(--dur-2)}
-  @media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-1px)}}
-  .btn:active{transform:scale(0.97)}
+  .controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:24px;flex-wrap:wrap}
+  /* 同一行按钮同高同圆角：高度写死 32，别让「详情 / 撤销」和「保留 / 换」差 2px。 */
+  .btn{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 16px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font-size:13.5px;font-weight:600;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap;
+    transition:transform var(--dur-2) var(--ease-out),border-color var(--dur-2) var(--ease-out),background-color var(--dur-2) var(--ease-out)}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5;cursor:default;transform:none}
   .btn.keep{color:var(--muted)}
-  .btn.swap{background:var(--green);border-color:var(--green);color:var(--on-accent)}.btn.ghost{background:transparent}
-  .tally{display:flex;justify-content:center;gap:22px;margin-top:16px;font-size:12.5px;color:var(--muted)}
+  .btn.swap{background:var(--green);border-color:var(--green);color:var(--on-accent)}
+  .btn.ghost{background:transparent}
+  @media (hover:hover) and (pointer:fine){
+    .btn:hover{border-color:var(--green)}
+    .btn.keep:hover{color:var(--ink)}
+    .btn.swap:hover{filter:brightness(1.06)}
+    .flipbtn:hover{border-color:var(--green);background:var(--green-soft)}
+  }
+  .tally{display:flex;justify-content:center;gap:24px;margin-top:16px;font-size:12.5px;color:var(--muted)}
   .tally b{color:var(--ink);font-variant-numeric:tabular-nums}
   .done{text-align:center;padding:40px 20px;display:none}
-  .done h2{font-family:var(--serif);font-size:23px;margin-bottom:10px}
-  .done p{color:var(--muted);font-size:14px;margin-bottom:16px}
-  .out{max-width:70ch;margin:12px auto 0;white-space:pre-wrap;font-size:13px;color:var(--green);display:none}
+  .done h2{font-family:var(--serif);font-size:23px;margin-bottom:12px}
+  .done p{color:var(--muted);font-size:14px;margin-bottom:20px}
+  .done .btn{margin:0 8px}
+  .out{max-width:70ch;margin:16px auto 0;white-space:pre-wrap;font-size:13px;color:var(--green);display:none}
   .out.on{display:block}
-  .empty{text-align:center;color:var(--muted);padding:80px 20px;font-size:14px}
-  @media (prefers-reduced-motion:reduce){.card,.inner,.btn,.flipbtn{transition-property:opacity,background-color,border-color,color!important}.card{box-shadow:none}}
-
-  :root{--on-accent:#FFFFFF;--red:#A24B3B;--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c}
-  @media (prefers-color-scheme:dark){:root{--red:#D97757;--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
-
-  :focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
+  .empty{text-align:center;color:var(--muted);padding:80px 20px;font-size:14px;line-height:1.7}
+  .empty-hint{font-size:12.5px;color:var(--faint);margin-top:8px}
+  .empty-hint a{color:var(--green);text-decoration:none}
+  @media (prefers-reduced-motion:reduce){
+    .card,.inner,.btn,.flipbtn{transition-property:opacity,background-color,border-color,color!important}
+    .card,.inner{transform:none!important}
+    .card{box-shadow:none}
+  }
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px}
   :focus:not(:focus-visible){outline:none}
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="head">
-      <div class="kicker">逐条决策 · 平替滑卡</div>
-      <h1 id="title">这些平替，值得换吗？</h1>
-      <p class="sub">拖一下：← 保留、→ 换；点卡片翻面看"数据保真 + 迁移第一步"。也支持键盘 ←/→/Enter/Z。</p>
+      <div class="kicker" data-i18n="swap.kicker">逐条决策 · 平替滑卡</div>
+      <h1 id="title" data-i18n="swap.title">这些平替，值得换吗？</h1>
+      <p class="sub" data-i18n="swap.sub">拖一下：← 保留、→ 换；点卡片翻面看「数据保真 + 迁移第一步」。也支持键盘 ←/→/Enter/Z。</p>
     </div>
-    <div class="stage" id="stage" aria-live="polite"><div class="empty" id="loading">正在读取…</div></div>
+    <div class="stage" id="stage" aria-live="polite"><div class="empty" id="loading" data-i18n="swap.loading">正在读取…</div></div>
     <div class="controls" id="controls" style="display:none">
-      <button class="btn keep" id="keepBtn">← 保留</button>
-      <button class="btn swap" id="swapBtn">换 →</button>
-      <button class="btn ghost" id="flipBtn">详情</button>
-      <button class="btn ghost" id="undoBtn">撤销</button>
+      <button class="btn ghost" id="undoBtn" type="button" data-i18n="swap.undo">撤销</button>
+      <button class="btn ghost" id="flipBtn" type="button" data-i18n="swap.detail">详情</button>
+      <button class="btn keep" id="keepBtn" type="button" data-i18n="swap.keep">← 保留</button>
+      <button class="btn swap" id="swapBtn" type="button" data-i18n="swap.swap">换 →</button>
     </div>
-    <div class="tally" id="tally" style="display:none">已换 <b id="nSwap">0</b> · 已留 <b id="nKeep">0</b> · 剩余 <b id="nLeft">0</b></div>
+    <div class="tally" id="tally" style="display:none"><span data-i18n="swap.tallySwapped">已换</span> <b id="nSwap">0</b> <span data-i18n="swap.tallyItem">项</span> · <span data-i18n="swap.tallyKept">已留</span> <b id="nKeep">0</b> <span data-i18n="swap.tallyItem">项</span> · 剩余 <b id="nLeft">0</b> 项</div>
     <div class="done" id="done">
-      <h2>这一轮翻完了</h2>
-      <p id="doneP">可把"已换"的这批存成安装清单，去主界面一键装。</p>
-      <button class="btn swap" id="saveBtn">把已换的存成安装清单</button>
-      <button class="btn ghost" id="resetBtn">再来一轮</button>
+      <h2 data-i18n="swap.doneTitle">这一轮翻完了</h2>
+      <p id="doneP" data-i18n="swap.doneP">可把「已换」的这批存成安装清单，去主界面一键装。</p>
+      <button class="btn ghost" id="resetBtn" type="button" data-i18n="swap.again">再来一轮</button>
+      <button class="btn swap" id="saveBtn" type="button" data-i18n="swap.save">把已换的存成安装清单</button>
       <div class="out" id="out"></div>
     </div>
   </div>
 
+<script src="/safe.js"></script>
 <script>
+const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
 const $=s=>document.querySelector(s);
 const LIC={oss:"开源",free:"免费",freemium:"免费版够用",paid:"付费"};
+  const LIC_KEY={oss:"license.oss",free:"license.free",freemium:"license.freemium",paid:"license.paid"};
+  const licLabel=(v)=>t(LIC_KEY[v]||"license.other");
 const qp=k=>new URLSearchParams(location.search).get(k);
 let id=qp("toollist")||"";
 let CARDS=[], deck=[], swapN=0, keepN=0, hist=[], swaps=[], title="";
 
-function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 async function load(){
+  // 这个元素从一开始由本函数全权写入（读取中 / 空状态 / 错误）。
+  // 必须先摘掉 data-i18n：apply() 在 DOMContentLoaded 跑，若那时 fetch 已经
+  // 失败并写好了错误提示，apply() 会把 #loading 覆盖回「正在读取…」——
+  // 实测接口全挂时页面永远停在 Loading…，错误提示被吃掉。
+  const loadingEl = document.getElementById("loading");
+  if (loadingEl) loadingEl.removeAttribute("data-i18n");
   try{
     const r=await fetch("/api/toollist?toollist="+encodeURIComponent(id));
     const c=await r.json(); if(!id) id=c.id||"current";
@@ -129,29 +151,41 @@ async function load(){
       return {
         from:(eq.from&&eq.from[0])||"", to:eq.to.name, lic:eq.to.license, brew:(eq.to.brew&&eq.to.brew!=="homebrew")?eq.to.brew:(eq.to.winget||""),
         role:eq.from_role||"", why:eq.why||"",
-        fid:pb&&pb.data_fidelity?pb.data_fidelity:"（暂无数据保真说明）",
+        fid:pb&&pb.data_fidelity?pb.data_fidelity:t("swap.noFidelity"),
         step:step,
         src:(pb&&pb.steps&&pb.steps[0]&&pb.steps[0].source_url)||(eq.sources&&eq.sources[0])||""
       };
     });
-    if(!CARDS.length){ $("#loading").textContent="这份清单暂无平替可逐条决策。"; return; }
+    if(!CARDS.length){
+      // 空状态要说清「现在什么情况 + 下一步做什么」，而不是只留一句「暂无」。
+      $("#loading").innerHTML=esc(t("swap.noItems"))+
+        '<div class="empty-hint">' +
+        esc(t("swap.noItemsHint")) + '</div>';
+      return;
+    }
     deck=[...CARDS]; render();
-  }catch(e){ $("#loading").textContent="读取失败："+e.message; }
+  }catch(e){
+    $("#loading").innerHTML=esc(t("swap.loadFailed"))+esc(e.message)+
+      '<div class="empty-hint">' +
+      esc(t("swap.loadFailedHint")) + '</div>';
+    const rl=document.getElementById("retryLink");
+    if(rl) rl.onclick=(ev)=>{ ev.preventDefault(); location.reload(); };
+  }
 }
 function front(c){return `<div class="face front">
-  <div class="chips"><span>你现在</span><span class="chip paid">付费</span><span class="role">${esc(c.role)}</span></div>
+  <div class="chips"><span>${esc(t("swap.youNow"))}</span><span class="chip paid">付费</span><span class="role">${esc(c.role)}</span></div>
   <div class="names"><span class="from">${esc(c.from)}</span><span class="arrow">→</span><span class="to">${esc(c.to)}</span></div>
-  <div class="chips"><span>更好的</span><span class="chip free">${LIC[c.lic]||esc(c.lic)}</span></div>
+  <div class="chips"><span>${esc(t("swap.better"))}</span><span class="chip free">${esc(licLabel(c.lic))}</span></div>
   <p class="why">${esc(c.why)}</p><div class="spacer"></div>
-  <div class="hint"><span>拖动决定 · 点卡片翻面</span><button class="flipbtn" type="button">详情</button></div>
+  <div class="hint"><span>${esc(t("swap.dragHint"))}</span><button class="flipbtn" type="button">${esc(t("swap.detail"))}</button></div>
 </div>`;}
 function back(c){return `<div class="face back">
-  <h3>${esc(c.from)} → ${esc(c.to)} · 怎么换</h3>
+  <h3>${esc(c.from)} → ${esc(c.to)} · ${esc(t("swap.howTo"))}</h3>
   <div class="fid"><b>数据保真</b>：${esc(c.fid)}</div>
   <div class="step"><b>第一步</b>：${esc(c.step)}</div>
-  ${c.src?`<a class="src" href="${esc(c.src)}" target="_blank" rel="noopener">官方来源 ↗</a>`:""}
+  ${c.src && safeHref(c.src) ? `<a class="src" href="${esc(safeHref(c.src))}" target="_blank" rel="noopener">官方来源 ↗</a>` : ""}
   <div class="spacer"></div>
-  <div class="hint"><span>只给指导，不自动安装/卸载</span><button class="flipbtn" type="button">返回</button></div>
+  <div class="hint"><span>${esc(t("tl.guideOnly"))}</span><button class="flipbtn" type="button">${esc(t("swap.back"))}</button></div>
 </div>`;}
 
 function render(){
@@ -159,7 +193,7 @@ function render(){
   $("#controls").style.display = deck.length? "flex":"none";
   $("#tally").style.display = deck.length? "flex":"none";
   $("#done").style.display = deck.length? "none":"block";
-  if(!deck.length){ $("#doneP").textContent = swapN>0 ? "可把已换的这批存成安装清单，去主界面一键装。" : "这一轮没有选择要换的。"; }
+  if(!deck.length){ $("#doneP").removeAttribute("data-i18n"); $("#doneP").textContent = swapN > 0 ? t("swap.doneP") : t("store.nothingToSwap"); }
   const vis=deck.slice(0,3);
   for(let k=vis.length-1;k>=0;k--){
     // k 从深到浅倒序遍历，depth=k：k=0 是当前这张（c0，最后 append 所以在最上层），
@@ -185,14 +219,14 @@ function bindTop(el,c){
     const dt=Math.max(1,performance.now()-st), v=Math.abs(dx)/dt;
     if(dx>110 || (v>0.11 && dx>0)) go(el,"swap");
     else if(dx<-110 || (v>0.11 && dx<0)) go(el,"keep");
-    else {el.classList.add("snapback");el.style.transform="";setTimeout(()=>el.classList.remove("snapback"),280);} };
+    else {el.classList.add("snapback");el.style.transform="";setTimeout(()=>el.classList.remove("snapback"),240);} };
   el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
 }
 function go(el,kind){
   const c=deck[0]; el.classList.add("leaving");
   el.style.transform=`translate(${kind==="swap"?700:-700}px,60px) rotate(${kind==="swap"?18:-18}deg)`; el.style.opacity="0";
   hist.push({c,kind}); if(kind==="swap"){swapN++;swaps.push(c);} else keepN++;
-  deck.shift(); setTimeout(render,320);
+  deck.shift(); setTimeout(render,240);
 }
 function act(kind){ if(deck.length){ const el=$(".card.c0"); if(el) go(el,kind); } }
 function undo(){ const last=hist.pop(); if(!last)return; deck.unshift(last.c); if(last.kind==="swap"){swapN=Math.max(0,swapN-1); const i=swaps.lastIndexOf(last.c); if(i>=0)swaps.splice(i,1);} else keepN=Math.max(0,keepN-1); render(); }
@@ -213,11 +247,21 @@ $("#saveBtn").onclick=async()=>{
   try{
     const r=await fetch("/api/preset?action=save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,packages:pkgs})});
     const j=await r.json();
-    if(!r.ok){ out.textContent="保存失败："+(j.error||""); return; }
-    out.innerHTML=`已保存安装清单 <b>${esc(name)}</b>（${j.total} 个）${skipped?`，另有 ${skipped} 项因缺少安装 ID 未加入`:""}。<a href="/" style="color:var(--green)">去主界面安装 →</a>`;
-  }catch(e){ out.textContent="保存失败："+e.message; }
+    if(!r.ok){ out.textContent="保存失败："+(j.error||"接口没给原因")+"。清单没有写进本机，可以再点一次，或到设置页看保存路径是否可写。"; return; }
+    out.innerHTML=`已保存安装清单 <b>${esc(name)}</b>（${j.total} 项）${skipped?`，另有 ${skipped} 项因缺少安装 ID 未加入`:""}。<a href="/" style="color:var(--green)">去主界面安装 →</a>`;
+  }catch(e){ out.textContent="保存失败："+e.message+"。清单没有写进本机，检查本地服务是否还在运行后重试。"; }
 };
+function isInteractive(el){
+  if(!el) return false;
+  const tag=(el.tagName||"").toLowerCase();
+  if(tag==="button"||tag==="input"||tag==="textarea"||tag==="select"||tag==="a") return true;
+  return el.isContentEditable===true;
+}
 document.addEventListener("keydown",e=>{
+  // 只在焦点不在可交互元素上时接管按键：以前无条件下 preventDefault，
+  // 焦点停在按钮上按 Enter 会被吞掉，键盘用户在这页点不了任何东西。
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(isInteractive(e.target)) return;
   if(e.key==="ArrowLeft"){e.preventDefault();act("keep");}
   else if(e.key==="ArrowRight"){e.preventDefault();act("swap");}
   else if(e.key==="Enter"){e.preventDefault();const c=$(".card.c0");if(c)c.classList.toggle("flipped");}
@@ -226,8 +270,9 @@ document.addEventListener("keydown",e=>{
 load();
 </script>
   <script src="/keys.js"></script>
-<script src="cmdk.js"></script>
+<script src="/cmdk.js"></script>
   <script src="/scroll.js" defer></script>
-  <script src="/nav.js"></script>
+  <script src="/i18n.js"></script>
+<script src="/nav.js"></script>
 </body>
 </html>

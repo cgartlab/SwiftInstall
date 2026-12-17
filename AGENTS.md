@@ -78,10 +78,20 @@ one Go binary, Wails v3 over the **system** webview (WebView2 / WKWebView /
 WebKitGTK — no bundled browser), the same `http.Handler` serving the native
 window and `sis web`, a `gui` build tag keeping the CLI free of GUI
 dependencies, and the UI packed as a zip for release builds. Measured on
-Windows: CLI 9.02 MB, desktop 14.52 MB, ~44 MB resident.
+Windows（2026-12-17 重新测，`go build -trimpath -ldflags "-s -w"`；桌面版再加 `-tags "gui,packedassets"`）: CLI **10.11 MB**, desktop **15.41 MB**。常驻内存约 44 MB 是 0.5.0 时的观测值，本轮没重新测。
 
-Shipped in 0.5.0. Still open: tray, single instance, `sis://` import, a
-WebView2-missing fallback, macOS/Linux desktop artifacts, signing and updates.
+Shipped in 0.5.0, all verified present and wired: system tray (`tray.go`,
+`setupTray` in `run_gui.go`), single instance (`single_windows.go` +
+`claimSingleInstance`), `sis://` import on Windows (`protocol_windows.go`), a
+WebView2-missing fallback (`run_gui.go` 在开窗前先查 `webView2Installed()`，
+缺了就弹框给出微软官方下载页), and `sis update` (`internal/update` +
+`newUpdateCmd`). `go build -tags gui ./...` is part of CI.
+
+Still open: macOS/Linux desktop artifacts — `release.yml` 只编
+`sis-desktop-windows-amd64.exe`，macOS/Linux 拿到的是 CLI 版（macOS 上
+`sis shortcut` 会在本地生成 `~/Applications/SwiftInstall.app`，但发布包里没有
+.dmg）；`sis://` 在 macOS 上未实现（`protocol_other.go` 明说仅 Windows）；
+代码签名。
 
 Earlier waves also shipped `internal/config`, `internal/proxy` and the
 `config`/`mirror` subcommands. They were deleted as dead weight — `sis` is
@@ -148,7 +158,12 @@ defaults (`install.go` resolves this with `cmd.Flags().Changed`).
 - **`scrollbar-width` / `scrollbar-color` 会让 `::-webkit-scrollbar` 整组失效** — 这两个标准属性一旦出现在 CSS 里，Chromium 就改用标准滚动条、忽略 `::-webkit-scrollbar-thumb`。我加过一行 `scrollbar-width: thin` 当回退，结果自绘滚动条与「滚动时才出现」全部没生效，类名加得对、样式一点不响应，很难查。回退要包在 `@supports not selector(::-webkit-scrollbar)` 里。
 - **GUI 子进程不能用 `execx` 启动** — `execx` 为不弹控制台设了 `HideWindow` + `CREATE_NO_WINDOW`，而这个标志对 **GUI 子系统程序**的作用是让它的主窗口以 `SW_HIDE` 创建：进程起来了、窗口也有了，但永远不显示（实测 `sis app` 拉起的窗口 `IsWindowVisible=False`，直接启动同一程序是 True）。这就是用户说的「点了没反应」。拉起 GUI 程序一律用 `ShellExecuteW`。
 - **Windows 退出码要按十六进制显示** — winget 用 HRESULT，直接打印是 `-1978335212`，用户拿去搜什么都搜不到；`0x8A150014` 才能对上 winget 的文档与 `winget error`。`backend.codeText` 统一处理，高位为 1 的 32 位值走十六进制。
-- **非交互执行必须显式 `--yes`** — 安装与卸载保持一致：没有能回答的人（管道、CI、快捷方式）时一律拒绝并退出码 1，而不是「安装可撤销所以直接跑」。一次装 18 个软件不是无感的操作。
+- **非交互执行必须显式 `--yes`** — 安装与卸载保持一致：没有能回答的人（管道、CI、快捷方式）时一律拒绝，退出码 **2**（ExitUsage，含义是「这样调用在当前环境下不成立」），而不是「安装可撤销所以直接跑」。一次装 18 个软件不是无感的操作。实测 sis install -f x < NUL → exit=2 + 「非交互环境下安装需要 --yes」。（这段以前写的是退出码 1，与代码不符，按实测更正。）
+- **退出码是一份契约，不是随便挑的数字** — `internal/cli/exit.go` 定义六个，脚本按它决定下一步：`0` 成功、`1` 运行时失败（可重试）、`2` 用法错误（改命令，别重试）、`3` 环境缺失（先修环境）、`4` 部分失败、`5` 全部失败。**新增码值前先想清楚调用方拿到它要做什么**——没有动作可做的区分不要加。
+  - 归入 `2`（ExitUsage）的都是「换个写法就对了」：未知命令/子命令、未知参数、参数个数不对（文案要分清「缺少参数」与「参数太多」，Cobra 的 `accepts N arg(s), received M` 两个方向共用一句）、`--format` 与 `--port` 等取值非法、`sis llm set` 一个参数都没给、父命令收到未知子命令。
+  - 归入 `3`（ExitEnv）的是「这台机器现在干不了」：找不到清单文件、包管理器不可用。
+  - 实测过：6 个父命令里有 5 个以前对未知子命令返回 `0`——`sis preset sav work`（手滑少个 e）会让脚本以为保存成功。已在 `internal/cli/parent.go` 用 `parentRun` 统一，`completion` 因为是 Cobra 自动生成的命令仍然返回 `0`，改它要动四个能正常工作的 shell 生成器，不值当。
+  - `--port 99999` 以前交给 `net.Listen`，拿到英文的 `listen tcp: address 99999: invalid port` 后按 `1` 结束；端口越界是参数写错，现在在 `guiOptionsFrom` 里先判范围，返回 `2`。
 - **界面不渲染裸包 ID** — 这条以前只写在行内展示上，实际在确认弹层、进度条目、「检查更新」的提示里又犯了一遍（商店 ID `9NBLGGH4R32NV` 尤其不可读）。统一走 `app.js` 的 `displayNameOf()`，清单外的包至少去掉发布者前缀、拆开驼峰。
 - **危险操作的默认焦点放在「取消」上** — 弹层刚出现就按到 Enter 不该卸载任何东西。`askConfirm({danger:true})` 会把焦点给 `#cfCancel`；破坏性提示（如「卸载不能撤销」）也不能因为「有跳过项」被顶掉。
 - **Manifest keys warn, never fail** — unknown or wrongly-typed settings keys are collected into `Manifest.Warnings` and printed by `cli.loadManifest`. Refusing to run over an extra field would be worse than saying it was ignored; ignoring it silently is worse still.

@@ -53,6 +53,9 @@ func run(ctx context.Context, opts gui.Options) error {
 
 	// The window and the browser show the very same handler, so a route or a
 	// payload can never exist in one and be missing from the other.
+	// Embedded 告诉请求守卫：这个 handler 由系统 webview 渲染，页面来源是
+	// http://wails.localhost，只有这一种形态才认那个主机名。
+	opts.Embedded = true
 	h, err := gui.NewHandler(opts)
 	if err != nil {
 		return err
@@ -61,11 +64,19 @@ func run(ctx context.Context, opts gui.Options) error {
 	app := application.New(application.Options{
 		Name:        "SwiftInstall",
 		Description: "把新电脑配成你想要的样子",
-		Assets:      application.AssetOptions{Handler: h},
+		// 内嵌的同一份 app.ico：托盘用它，这里给「关于」对话框用。
+		Icon:   trayIcon,
+		Assets: application.AssetOptions{Handler: h},
 		Windows: application.WindowsOptions{
 			// 有了托盘，关窗只是收起来——进程留着，托盘图标还在。
 			// 真正退出走托盘菜单里的「退出」。
 			DisableQuitOnLastWindowClosed: true,
+			// Windows 上 Wails 的 setIcon 是空实现，标题栏与任务栏拿到的是窗口类
+			// 默认图标（一个通用占位图）。这里借消息循环的钩子拿到 HWND，自己设。
+			WndProcInterceptor: func(hwnd uintptr, _ uint32, _, _ uintptr) (uintptr, bool) {
+				applyWindowIcon(hwnd)
+				return 0, false
+			},
 		},
 	})
 

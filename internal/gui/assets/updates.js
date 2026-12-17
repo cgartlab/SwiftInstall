@@ -1,4 +1,4 @@
-// 检查更新：列出「哪个软件、从什么版本到什么版本」，并且真的能更新。
+// 更新软件：列出「哪个软件、从什么版本到什么版本」，并且真的能更新。
 //
 // 批量选择按 PatternFly 的 bulk selection 与常见的批量操作实践做：
 //  · 表头勾选框三态（空 / 半选 / 全选），**半选时点击变全选**而不是清空；
@@ -35,12 +35,12 @@
     const orig = btn ? btn.innerHTML : "";
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = "检查中…";
+      btn.innerHTML = "正在检查…";
     }
     try {
-      const r = await fetch("/api/outdated").then((r) => r.json());
+      const r = await jsonOK(await fetch("/api/outdated"));
       if (r.error) {
-        toast("检查更新失败：" + r.error);
+        toast("更新检查失败：" + r.error + "。下一步：重试一次；仍然失败就打开「系统自检」，看包管理器是否可用。");
         return;
       }
       const list = (r.entries || []).map((e) => ({
@@ -67,7 +67,7 @@
       $u("updClose").focus();
       bindOnce();
     } catch (e) {
-      toast("检查更新出错：" + errText(e));
+      toast("更新检查出错：" + errText(e) + "。下一步：检查网络后重试。");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -92,10 +92,14 @@
     chips.forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
     // 清单外为 0 时那个筛选点了也没内容，直接禁用。
     chips[2].disabled = outCount === 0;
+    // 禁用必须说原因，否则用户只看到一个灰掉的筛选，不知道是为什么。
+    chips[0].title = `全部 ${entries.length} 项可更新`;
+    chips[1].title = `只看在安装清单里的 ${inCount} 项`;
+    chips[2].title = outCount ? `只看不在安装清单里的 ${outCount} 项` : "没有安装清单外的可更新项";
 
     if (!entries.length) {
       $u("updToolbar").hidden = true;
-      list.innerHTML = `<div class="upd-empty">这台机器上的软件都已是最新版本。</div>`;
+      list.innerHTML = `<div class="upd-empty">所有已装软件都是最新版本，没有要更新的项。下一步：关闭这个面板即可。</div>`;
       $u("updSub").textContent = "没有发现可更新的软件";
       $u("updRun").hidden = true;
       syncSummary();
@@ -104,11 +108,14 @@
     $u("updToolbar").hidden = false;
     $u("updRun").hidden = false;
 
-    $u("updSub").textContent = `共 ${entries.length} 项可更新，其中 ${inCount} 项在你当前清单里`;
+    $u("updSub").textContent = `共 ${entries.length} 项可更新，其中 ${inCount} 项在当前安装清单里`;
 
     const items = visible();
     if (!items.length) {
-      list.innerHTML = `<div class="upd-empty">这个筛选下没有可更新项。</div>`;
+      const hint = filter === "in" && outCount ? `切到「安装清单外」可看到 ${outCount} 项。`
+        : filter === "out" && inCount ? `切到「安装清单内」可看到 ${inCount} 项。`
+          : "切到「全部」看看。";
+      list.innerHTML = `<div class="upd-empty">这个筛选下没有可更新项。${hint}</div>`;
       syncSummary();
       return;
     }
@@ -145,7 +152,8 @@
       const img = document.createElement("img");
       img.alt = "";
       img.loading = "lazy";
-      img.src = `/api/icon?id=${encodeURIComponent(e.id)}&name=${encodeURIComponent(e.name || "")}`;
+      // 走 app.js 的 iconURL：它带图标缓存版本号，设置页清缓存后这里也能换新图。
+      img.src = iconURL(e.id, e.name);
       const fallback = () => {
         img.remove();
         icon.classList.add("mono");
@@ -175,7 +183,7 @@
 
       const tag = document.createElement("span");
       tag.className = "upd-tag" + (e.inManifest ? "" : " out");
-      tag.textContent = e.inManifest ? "清单内" : "清单外";
+      tag.textContent = e.inManifest ? "安装清单内" : "安装清单外";
 
       row.append(cb, icon, name, ver, tag);
       list.appendChild(row);
@@ -206,20 +214,28 @@
 
     // 数字说清楚：选了当前筛选里的几个、总共几个。
     $u("updCount").textContent =
-      selAll === 0 ? `已选 0 / 共 ${entries.length}` : `已选 ${selAll} / 共 ${entries.length}` +
-        (selAll !== selVisible ? `（当前筛选 ${selVisible}）` : "");
+      `已选 ${selAll} / 共 ${entries.length} 项` +
+      (selAll !== selVisible ? `（当前筛选 ${selVisible}）` : "");
 
     const allBtn = $u("updAll");
-    allBtn.textContent = items.length ? `全选 ${items.length}` : "全选";
+    allBtn.textContent = items.length ? `全选 ${items.length} 项` : "全选";
     allBtn.disabled = running || items.length === 0 || selVisible === items.length;
+    allBtn.title = items.length
+      ? `选中当前筛选下的 ${items.length} 项`
+      : "当前筛选下没有可选的项";
 
-    $u("updNone").disabled = running || selAll === 0;
-    $u("updInvert").disabled = running || items.length === 0;
+    const none = $u("updNone");
+    none.disabled = running || selAll === 0;
+    none.title = selAll ? `取消已勾选的 ${selAll} 项（不会动已装的软件）` : "当前没有勾选任何项";
+    const inv = $u("updInvert");
+    inv.disabled = running || items.length === 0;
+    inv.title = items.length ? `反转当前筛选下 ${items.length} 项的勾选` : "当前筛选下没有可反选的项";
 
     const run = $u("updRun");
     run.disabled = running || selAll === 0;
     run.textContent = selAll ? `更新 ${selAll} 项` : "更新所选";
-    $u("updSum").textContent = selAll ? `已选 ${selAll} 项` : "未选择";
+    run.title = selAll ? `更新已勾选的 ${selAll} 项软件` : "先勾选要更新的软件";
+    $u("updSum").textContent = selAll ? `已选 ${selAll} / 共 ${entries.length} 项` : "还没勾选要更新的软件";
   }
 
   function closeUpdates() {
@@ -318,7 +334,7 @@
     const outside = entries.filter((e) => selected.has(e.id) && !e.inManifest).length;
     const ok = await askConfirm({
       title: `更新 ${ids.length} 项软件`,
-      sub: outside ? `其中 ${outside} 项不在你的清单里` : "全部在当前清单内",
+      sub: outside ? `其中 ${outside} 项不在当前安装清单里` : "全部在当前安装清单内",
       body:
         "更新会依次执行，单个软件通常 10–60 秒，期间请不要关闭窗口。" +
         (ids.length > 12 ? `（列表只显示前 12 项，共 ${ids.length} 项）` : ""),
@@ -334,18 +350,30 @@
     stopBtn.className = "mini";
     stopBtn.textContent = "停止";
     stopBtn.title = "中断当前操作，已完成的不回滚";
-    stopBtn.style.cssText = "margin-left:8px;";
     stopBtn.addEventListener("click", () => {
       aborted = true;
       stopBtn.disabled = true;
       stopBtn.textContent = "已停止";
+      // 主动断开：服务端不会为一次被放弃的流再回 done，面板不能停在「运行中」。
+      try { es.close(); } catch (_) {}
+      running = false;
+      $u("updRun").disabled = false;
+      $u("updClose").disabled = false;
+      $u("updClose").title = "";
+      $u("updSub").textContent = "已停止：已完成的项不会回滚。下一步：重新打开面板，看还有哪些没更新。";
     });
-    $u("updSub").appendChild(stopBtn);
+    // 挂在标题行右侧，而不是 updSub 里：updSub 的文案在下面每一行都会被重写，
+    // 一写 textContent 就把追加进去的子元素一起清掉——「停止」以前就是这样消失的。
+    const head = $u("updTitle").parentElement;
+    if (head) head.appendChild(stopBtn);
     const prog = $u("updProgress");
     prog.hidden = false;
     prog.innerHTML = "";
     $u("updRun").disabled = true;
     $u("updClose").disabled = true;
+    // 禁用态的文字提示在 Chromium 里不会弹出（禁用的元素不派发鼠标事件），
+    // 所以原因写在 updSub 上：下面几行会把「正在更新…」写在同一个位置。
+    $u("updClose").title = "更新进行中，完成或中断后才能关闭";
     $u("updSub").textContent = "正在更新…";
     syncSummary();
 
@@ -382,6 +410,7 @@
       stopBtn.remove();
       $u("updRun").disabled = false;
       $u("updClose").disabled = false;
+      $u("updClose").title = "";
       const parts = [];
       if (d.succeeded) parts.push(`${d.succeeded} 项成功`);
       if (d.failed) parts.push(`${d.failed} 项失败`);
@@ -402,9 +431,11 @@
     es.onerror = () => {
       es.close();
       running = false;
+      stopBtn.remove();
       $u("updRun").disabled = false;
       $u("updClose").disabled = false;
-      $u("updSub").textContent = "更新中断：连接已断开";
+      $u("updClose").title = "";
+      $u("updSub").textContent = "更新中断：进度流断开了，已完成的项不会回滚。下一步：关闭面板后重新打开，看还有哪些没更新。";
     };
   }
 
@@ -418,13 +449,13 @@
       btn.textContent = "检查中…";
     }
     try {
-      const r = await fetch("/api/update-check").then((r) => r.json());
-      if (r.error) toast("检查失败：" + r.error);
+      const r = await jsonOK(await fetch("/api/update-check"));
+      if (r.error) toast("更新检查失败：" + r.error + "。下一步：确认网络或代理可用后重试。");
       else if (r.hasUpdate) toast(`有新版本 ${r.latest}，到「设置 → 更新」里下载`);
       else if (r.warning) toast(r.warning);
       else toast("SwiftInstall 已是最新版本");
     } catch (e) {
-      toast("检查失败：" + errText(e));
+      toast("更新检查失败：" + errText(e) + "。下一步：确认网络或代理可用后重试。");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -437,9 +468,9 @@
   // 现在页面加载后按设置决定要不要静默查一次，只有真的更新才提示。
   async function maybeAutoCheck() {
     try {
-      const cfg = await fetch("/api/settings").then((r) => r.json());
+      const cfg = await fetch("/api/settings").then((r) => { if (!r.ok) throw new Error("服务返回 HTTP " + r.status); return r.json(); });
       if (!cfg || !cfg.settings || !cfg.settings.autoCheckUpdate) return;
-      const r = await fetch("/api/update-check").then((r) => r.json());
+      const r = await jsonOK(await fetch("/api/update-check"));
       if (r && r.hasUpdate) {
         toast(`SwiftInstall 有新版本 ${r.latest}，可在「设置 → 更新」里下载`);
       }

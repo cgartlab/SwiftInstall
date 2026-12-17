@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
+	"github.com/cgartlab/SwiftInstall/internal/pkgmeta"
 	"github.com/spf13/cobra"
 )
 
@@ -103,11 +105,18 @@ func listTable(packages []manifest.Package, source string, color bool) error {
 	for _, g := range groups {
 		fmt.Fprintf(os.Stderr, "  %s%s%s\n", bold, g.category, reset)
 		for _, pkg := range g.packages {
-			optional := ""
-			if pkg.Optional {
-				optional = fmt.Sprintf(" %s(可选)%s", dim, reset)
+			// 显示名优先用清单里用户自己写的，其次内置中文表，最后才退回 ID。
+			// 以前这里直接打 ID：商店包会显示成 9pktq5699m62，用户认不出那是
+			// iCloud；而窗口里同一个包显示的是「iCloud」——同一个问题两种答案。
+			name := displayName(pkg)
+			line := "    " + pkg.ID
+			if name != "" && name != pkg.ID {
+				line = fmt.Sprintf("    %s %s%s%s", padDisplay(name, 30), dim, pkg.ID, reset)
 			}
-			fmt.Fprintf(os.Stderr, "    %s%s\n", pkg.ID, optional)
+			if pkg.Optional {
+				line += fmt.Sprintf(" %s(可选)%s", dim, reset)
+			}
+			fmt.Fprintln(os.Stderr, line)
 		}
 		fmt.Fprintln(os.Stderr)
 	}
@@ -135,4 +144,15 @@ func listJSON(packages []manifest.Package, source string) error {
 	}
 	fmt.Println(string(data))
 	return nil
+}
+
+// displayName 决定一行显示什么名字：清单里用户自己写的 name 优先，
+// 其次内置中文表（pkgmeta），最后才退回包 ID。
+//
+// 优先级与 AGENTS.md 里「显示名」的约定一致：用户的语境 > 内置表 > ID。
+func displayName(pkg manifest.Package) string {
+	if n := strings.TrimSpace(pkg.Name); n != "" {
+		return n
+	}
+	return pkgmeta.Display(pkg.ID)
 }

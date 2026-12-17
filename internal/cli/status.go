@@ -38,11 +38,8 @@ func runStatus(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("解析清单文件失败: %w", err)
 	}
 
-	be, err := backend.ForCurrentOS()
+	be, err := currentBackend()
 	if err != nil {
-		return err
-	}
-	if err := be.Detect(); err != nil {
 		return err
 	}
 
@@ -120,7 +117,7 @@ func runStatus(cmd *cobra.Command, args []string) error {
 					icon = "○"
 				}
 			}
-			fmt.Fprintf(os.Stderr, "  [%d/%d] %s %s\n", i+1, len(m.Packages), icon, pkg.ID)
+			fmt.Fprintf(os.Stderr, "  [%d/%d] %s %s\n", i+1, len(m.Packages), icon, displayName(pkg))
 		}
 	}
 
@@ -157,5 +154,10 @@ func runStatus(cmd *cobra.Command, args []string) error {
 			green, installed, reset, red, missing, reset)
 	}
 
+	// --format silent 时退出码就是全部信息（脚本用它判断是不是都装好了）。
+	// 以前这里恒 return nil，于是 status --format silent || install 永远不成立。
+	if silent && missing > 0 {
+		return withCode(ExitPartial, fmt.Errorf("%d 项未安装", missing))
+	}
 	return nil
 }

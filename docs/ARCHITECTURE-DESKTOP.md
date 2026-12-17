@@ -42,7 +42,9 @@
 | 运行时内存 | **44 MB**（含 WebView2 宿主） |
 | CI 守护 | windows job 编译 `-tags gui`、校验 `packedassets`、体积预算 25 MB |
 
-**尚未做（P2/P3）**：托盘、单实例、`sis://` 导入、WebView2 缺失回退、macOS/Linux 桌面构建、代码签名与自动更新。
+**已完成**（0.5.0）：托盘（`tray.go`）、单实例（`single_windows.go`）、Windows 的 `sis://` 导入（`protocol_windows.go`）、WebView2 缺失回退（开窗前检查 + 弹框给下载页）、`sis update` 自动更新（`internal/update`）。
+
+**尚未做**：macOS/Linux 桌面构建（`release.yml` 只编 Windows 桌面版）、macOS 上的 `sis://`、代码签名。
 
 > 实施中修掉一个只有打包形态才有的真实 bug：zip 条目的 `Stat().Name()` 为空，`http.FileServer` 因此拿不到扩展名，`styles.css` 以 `text/plain` 下发，浏览器拒绝应用样式——窗口里是裸 HTML，而所有测试仍然通过。已修复并有专门回归测试（`internal/gui/assets_packed_test.go`）。
 

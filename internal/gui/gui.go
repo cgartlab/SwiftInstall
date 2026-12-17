@@ -8,6 +8,7 @@ package gui
 
 import (
 	"context"
+	"crypto/sha1"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -57,6 +58,15 @@ type Options struct {
 	Open bool
 	// OpenPath is the path opened in the browser (e.g. "/audit"). Default "/".
 	OpenPath string
+	// Embedded marks the desktop window: the same handler is rendered by the
+	// system webview, which loads pages from http://wails.localhost. The request
+	// guard accepts that host only for this mode — a browser-mode server must
+	// not answer to a public-looking name, or any web page could impersonate it.
+	Embedded bool
+	// LanWrite lets devices other than this one drive installs when --lan is in
+	// effect. Off by default: a write-capable port with no authentication hands
+	// this machine's package manager to the whole subnet.
+	LanWrite bool
 }
 
 type server struct {
@@ -121,6 +131,24 @@ func (s *server) loadPreset(name string) (*manifest.Manifest, error) {
 	return m, nil
 }
 
+// newHTTPServer 构造 GUI 的 http.Server。抽成函数是为了能被测试断言——
+// 这几个超时以前一个都没设，Go 文档专门警告过 ReadHeaderTimeout=0 会被
+// Slowloris 拖住（只发一半请求头的连接一直占着，慢速一字节一字节地滴）。
+// 回环模式下危害有限，但 `sis web --lan` 会把端口暴露到局域网。
+func newHTTPServer(mux http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		// 空闲 keep-alive 连接的上限。不设就是「一直挂着」。
+		IdleTimeout: 120 * time.Second,
+		// 请求头总大小。默认 1 MB 对这套页面太宽松了。
+		MaxHeaderBytes: 64 << 10,
+		// **刻意不设 WriteTimeout**：/api/run 与 /api/upgrade 用 SSE 流式推送，
+		// 装一个包可能几分钟，写超时会把正在跑的连接直接掐断。
+		// 请求体大小由各端点自己的 http.MaxBytesReader 控制。
+	}
+}
+
 // routes builds the GUI HTTP mux. Extracted from Run so tests can exercise the
 // real route wiring without binding a network port.
 func (s *server) routes(sub fs.FS) *http.ServeMux {
@@ -151,6 +179,7 @@ func (s *server) routes(sub fs.FS) *http.ServeMux {
 	mux.HandleFunc("/api/info", s.handleInfo)
 	mux.HandleFunc("/api/outdated", s.handleOutdated)
 	mux.HandleFunc("/api/icon", s.handleIcon)
+	mux.HandleFunc("/api/icons", s.handleIcons)
 	mux.HandleFunc("/api/manifest/add", s.handleManifestAdd)
 	mux.HandleFunc("/api/settings", s.handleSettings)
 	mux.HandleFunc("/api/settings/reset", s.handleSettingsReset)
@@ -193,10 +222,16 @@ func Run(ctx context.Context, opts Options) error {
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
+		// 端口被占是最常见的启动失败（上一次的 sis web 还在跑）。原生错误里
+		// 那句 "Only one usage of each socket address" 对用户没有可操作性。
+		low := strings.ToLower(err.Error())
+		if strings.Contains(low, "only one usage") || strings.Contains(low, "address already in use") {
+			return fmt.Errorf("端口 %s 已被占用。下一步：换一个端口（例如 --port 8787），或先关掉已经在运行的那个 SwiftInstall", addr)
+		}
 		return fmt.Errorf("监听端口失败 (%s): %w", addr, err)
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
-	httpSrv := &http.Server{Handler: mux}
+	httpSrv := newHTTPServer(mux)
 
 	go func() { _ = httpSrv.Serve(ln) }()
 
@@ -214,8 +249,15 @@ func Run(ctx context.Context, opts Options) error {
 		fmt.Fprintf(os.Stderr, "    %s\n", u)
 	}
 	if exposed {
-		fmt.Fprintf(os.Stderr, "\n  注意：已监听非回环地址，同一局域网内的设备均可访问；\n"+
-			"  安装/卸载会真实修改本机软件，请仅在可信网络中使用。\n")
+		if opts.LanWrite {
+			fmt.Fprintf(os.Stderr, "\n  注意：已监听非回环地址，且允许局域网写入（--lan-write）。\n"+
+				"  安装/卸载会真实修改本机软件，而这个模式没有身份校验——\n"+
+				"  同一网段的任何设备都能操作，请仅在完全可信的网络中使用。\n")
+		} else {
+			fmt.Fprintf(os.Stderr, "\n  注意：已监听非回环地址（只读预览）。\n"+
+				"  别的设备可以浏览，但不能发起安装/卸载；\n"+
+				"  确实需要远程写入，请加 --lan-write 重启。\n")
+		}
 	}
 	fmt.Fprintf(os.Stderr, "\n  按 Ctrl+C 停止。\n\n")
 	if opts.Open {
@@ -316,6 +358,16 @@ func (s *server) handleStatus(w http.ResponseWriter, r *http.Request) {
 	src := s.currentSource()
 	installed := s.cachedInstalled(ctx, src)
 	if installed == nil {
+		// 这台机器没有可用的包管理器（Linux、或精简版 Windows 没装 winget）：
+		// 界面仍然应该能渲染出来。返回空表 + 原因，而不是 502 让整页变成
+		// 一条红色错误——「看得到但不能装」比「什么都看不到」有用得多。
+		if u, ok := s.opts.Backend.(backend.Unsupported); ok {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"installed": map[string]bool{},
+				"note":      u.Detect().Error(),
+			})
+			return
+		}
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "无法获取已安装状态"})
 		return
 	}
@@ -373,7 +425,7 @@ func (s *server) cachedInstalled(ctx context.Context, src string) map[string]boo
 	return installed
 }
 
-// invalidateStatusCache 在安装/卸载完成后清掉已安装状态缓存，
+// invalidateStatusCache 在安装/卸载/升级完成后清掉已安装状态缓存，
 // 让下一次 /api/status 反映真实变化。best-effort：清缓存本身不会失败。
 func (s *server) invalidateStatusCache() {
 	s.statusMu.Lock()
@@ -606,7 +658,8 @@ func (s *server) handleToollistImport(w http.ResponseWriter, r *http.Request) {
 // handleToollist returns the full catalog (items + equivalences) for one toollist.
 // writeCatalogError maps "toollist not found" to 404 and everything else to 500.
 func writeCatalogError(w http.ResponseWriter, err error) {
-	if errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "未找到") {
+	var nf *toollist.NotFoundError
+	if errors.As(err, &nf) || errors.Is(err, fs.ErrNotExist) || strings.Contains(err.Error(), "未找到") {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
 		return
 	}
@@ -648,6 +701,24 @@ func (s *server) handleToollistExport(w http.ResponseWriter, r *http.Request) {
 // aiDescription returns a cached or freshly-generated description for a
 // package whose source has none (e.g. fonts). It only runs when the user has
 // configured an LLM; otherwise it returns false and the empty desc stays.
+// aiPrompt 构造「让模型描述一个包」的提示词。
+//
+// 两条纪律：
+//  1. 只有 formula / cask 才能说是 Homebrew 的。kind 默认是 "app"，
+//     以前无脑拼出「（Homebrew app）」，模型于是回答「这是 Homebrew 软件包」——
+//     而 Windows 上后端根本是 winget，这是在骗用户。
+//  2. 明说「不确定就说不知道」。这个函数只在没有内置资料时才被调用，也就是
+//     我们本来就不认识这个包；不拦一句，模型会编一个听起来很真的介绍。
+func aiPrompt(name, kind string) string {
+	p := fmt.Sprintf("用一句简体中文（不超过 30 字）介绍软件包 %q", name)
+	switch kind {
+	case "formula", "cask":
+		p += fmt.Sprintf("（Homebrew %s）", kind)
+	}
+	p += "。如果不确定这款软件是什么，只输出「暂无资料」。只输出介绍内容，不要引号或多余说明。"
+	return p
+}
+
 func aiDescription(ctx context.Context, name, kind string) (string, bool) {
 	if desc, ok := readAICache(name); ok {
 		return desc, true
@@ -657,13 +728,12 @@ func aiDescription(ctx context.Context, name, kind string) (string, bool) {
 		return "", false
 	}
 	cl := llm.NewClient(cfg)
-	prompt := fmt.Sprintf("用一句简体中文（不超过 30 字）介绍软件包 %q", name)
-	if kind != "" {
-		prompt += fmt.Sprintf("（Homebrew %s）", kind)
-	}
-	prompt += "。只输出介绍内容，不要引号或多余说明。"
-	out, err := cl.Complete(ctx, prompt)
+	out, err := cl.Complete(ctx, aiPrompt(name, kind))
 	if err != nil || out == "" {
+		return "", false
+	}
+	// 模型按要求承认「不确定」时不要把它当成介绍，交给调用方的兜底文案。
+	if strings.Contains(out, "暂无资料") {
 		return "", false
 	}
 	_ = writeAICache(name, out)
@@ -680,8 +750,11 @@ func aiCacheDir() string {
 	return dir
 }
 
+// aiCacheVersion 见 aiCachePath 的注释：改提示词就换一个值，让旧缓存失效。
+const aiCacheVersion = "v2"
+
 func readAICache(name string) (string, bool) {
-	data, err := os.ReadFile(filepath.Join(aiCacheDir(), strings.ReplaceAll(name, "/", "_")+".txt"))
+	data, err := os.ReadFile(aiCachePath(name))
 	if err != nil {
 		return "", false
 	}
@@ -689,8 +762,21 @@ func readAICache(name string) (string, bool) {
 }
 
 func writeAICache(name, desc string) error {
-	p := filepath.Join(aiCacheDir(), strings.ReplaceAll(name, "/", "_")+".txt")
-	return os.WriteFile(p, []byte(desc), 0o644)
+	return os.WriteFile(aiCachePath(name), []byte(desc), 0o644)
+}
+
+// aiCachePath 把软件名映射成缓存文件路径。
+//
+// 名字直接来自 URL 查询参数。以前只把 "/" 换成 "_" 就拼进路径，而 Windows 上
+// 反斜杠和 ".." 都是合法路径字符：name=..\..\..\Desktop\notes 就能读写用户
+// 桌面上的任意 .txt。用哈希当文件名，既挡住穿越，也不会被包 ID 里的怪字符搞坏。
+// 代价是旧缓存读不到了——那只是 AI 描述，重新生成一次即可。
+func aiCachePath(name string) string {
+	// 版本前缀：提示词改过一次（以前会让模型误以为包来自 Homebrew，
+	// 并且没告诉它「不确定就说不知道」，缓存里可能躺着编出来的介绍）。
+	// 改前缀等于让旧缓存全部失效，重新生成一遍。
+	sum := sha1.Sum([]byte(aiCacheVersion + "|" + strings.ToLower(strings.TrimSpace(name))))
+	return filepath.Join(aiCacheDir(), fmt.Sprintf("%x", sum)+".txt")
 }
 
 // handleOutdated lists installed packages with updates available.
@@ -718,6 +804,12 @@ func (s *server) handleOutdated(w http.ResponseWriter, r *http.Request) {
 		}
 		for i := range entries {
 			entries[i].InManifest = inManifest[strings.ToLower(entries[i].ID)]
+			// 后端没给显示名时用内置中文表补上。前端另有一份 JS 版的名字推导，
+			// 两套规则会给出不同结果（Microsoft.VCRedist.2015+.x64 在 Go 侧是
+			// VCRedist、在 JS 侧是 x64）——能在服务端定的就别留给前端猜。
+			if strings.TrimSpace(entries[i].Name) == "" {
+				entries[i].Name = pkgmeta.Display(entries[i].ID)
+			}
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"entries": entries, "outdated": idsOf(entries)})
 		return
@@ -777,7 +869,10 @@ func (s *server) handleLLM(w http.ResponseWriter, r *http.Request) {
 			APIKey  string `json:"api_key"`
 			Model   string `json:"model"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		// 请求体上限：这两处以前漏了，而其它四处（图标 64KB、清单导入 8KB、
+		// 加入清单 8KB、设置 32KB）都有。没有上限时一个畸形请求能把整段 body
+		// 读进内存。
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "无效 JSON"})
 			return
 		}
@@ -941,6 +1036,7 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 
 	var mu sync.Mutex
 	var allHits []backend.SearchHit
+	var firstErr error
 	var wg sync.WaitGroup
 	mainName := s.opts.Backend.Name()
 	for _, c := range candidates {
@@ -960,6 +1056,13 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		}
 		searcher, ok := c.be.(backend.Searcher)
 		if !ok {
+			// 后端不支持搜索（Unsupported 就是这种）：记下来，
+			// 否则用户搜什么都是空的，看不出是「没有这个软件」还是「搜不了」。
+			mu.Lock()
+			if firstErr == nil {
+				firstErr = fmt.Errorf("当前平台的包管理器不支持搜索")
+			}
+			mu.Unlock()
 			continue
 		}
 		wg.Add(1)
@@ -967,6 +1070,16 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 			defer wg.Done()
 			hits, err := sr.Search(r.Context(), q)
 			if err != nil || len(hits) == 0 {
+				// 搜索失败以前和「没有结果」完全一样：接口回 hits:[]，
+				// 界面说「没找到」。而真实原因可能是后端不可用（winget 没装、
+				// 网络不通）。记下第一条错误，下面放进 note 里说清楚。
+				if err != nil {
+					mu.Lock()
+					if firstErr == nil {
+						firstErr = err
+					}
+					mu.Unlock()
+				}
 				return
 			}
 			mu.Lock()
@@ -1014,6 +1127,15 @@ func (s *server) handleSearch(w http.ResponseWriter, r *http.Request) {
 		"hits":       allHits,
 		"installed":  installed,
 		"inManifest": inManifest,
+	}
+	if len(allHits) == 0 && firstErr != nil {
+		// 空结果 + 有错误：不能说「没找到」，要说清楚是搜索没跑成。
+		// 直接用后端给的说法：它已经带了上下文（"搜索 winget 失败: …" /
+		// "当前平台的包管理器不支持搜索"），再套一层前缀只会重复。
+		payload["note"] = firstErr.Error()
+		// 失败的结果不进缓存：后端恢复后应当立刻能搜到。
+		writeJSON(w, http.StatusOK, payload)
+		return
 	}
 	searchCache.put(q+"|"+r.URL.Query().Get("sources"), payload)
 	writeJSON(w, http.StatusOK, payload)
@@ -1101,7 +1223,14 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 		}
 		m, err := s.loadPreset(name)
 		if err != nil {
-			writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
+			// 名字不合法是「你写错了」（400）；名字合法但没有这个预设才是
+			// 「不存在」（404）。以前两者都回 404，客户端只能去正则匹配中文
+			// 报错文案才能分清，这是它不该承担的事。
+			status := http.StatusNotFound
+			if errors.Is(err, preset.ErrInvalidName) {
+				status = http.StatusBadRequest
+			}
+			writeJSON(w, status, map[string]any{"error": err.Error()})
 			return
 		}
 		pkgs := pkgViews(m)
@@ -1118,7 +1247,8 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 			Packages []map[string]any `json:"packages"`
 			Pkgs     []pkgView        `json:"pkgs"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		// 预设保存要装下一整份清单（几百个包），上限给大一些但仍然有界。
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256<<10)).Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]any{"error": "无效的 JSON"})
 			return
 		}
@@ -1130,7 +1260,12 @@ func (s *server) handlePreset(w http.ResponseWriter, r *http.Request) {
 		switch action {
 		case "delete":
 			if err := preset.Delete(body.Name); err != nil {
-				writeJSON(w, http.StatusNotFound, map[string]any{"error": err.Error()})
+				// 与 GET 同一个区分：名字不合法 → 400，名字合法但没有 → 404。
+				status := http.StatusNotFound
+				if errors.Is(err, preset.ErrInvalidName) {
+					status = http.StatusBadRequest
+				}
+				writeJSON(w, status, map[string]any{"error": err.Error()})
 				return
 			}
 			// 如果当前正在用这个预设当数据源，退回启动时的那份清单。
@@ -1244,21 +1379,34 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	// 同一时刻只允许一批。并发的第二个请求以前会静默排队——实测两个请求
+	// 一个 20 秒、一个 40 秒，第二个界面停在「进行中…」却没有任何反馈。
+	// 现在直接告诉它「有活在跑」，比让它干等强。必须在写 SSE 头之前判断，
+	// 否则只能把 409 塞进已经开头的流里。
+	if !s.mu.TryLock() {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "另一批安装/卸载正在进行，等它结束后再试"})
+		return
+	}
+	defer s.mu.Unlock()
+
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	sse(w, flusher, "start", map[string]any{"action": "upgrade", "total": len(ids)})
+
+	// 与安装/卸载同一个理由：升级不能跟着 HTTP 请求的生命周期走。
+	// 这里原来用的是 r.Context()，用户关掉页面就会把正在跑的 `winget upgrade`
+	// 取消掉，包停在半升级状态——而上面安装路径已经为此改成了 WithoutCancel，
+	// 两条路径对同一件事给出两套语义。页面只是订阅者，不是任务的所有者。
+	runCtx := context.WithoutCancel(r.Context())
 
 	var succeeded, failed, needsReboot int
 	var failedIDs []string
 	start := time.Now()
 	for i, id := range ids {
 		t0 := time.Now()
-		_, err := up.Upgrade(r.Context(), id)
+		_, err := up.Upgrade(runCtx, id)
 		status := "success"
 		errText := ""
 		if err != nil {
@@ -1284,6 +1432,11 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 			"duration_ms": time.Since(t0).Milliseconds(),
 		})
 	}
+	// 升级同样改变了本机已安装状态（版本变了），与安装/卸载一样要清缓存。
+	// 之前漏了这一步：升完级，/api/status 在 60 秒 TTL 内仍回旧数据，
+	// 列表里刚升好的包还挂着「有更新」。
+	s.invalidateStatusCache()
+
 	sse(w, flusher, "done", map[string]any{
 		"total":       len(ids),
 		"succeeded":   succeeded,
@@ -1291,7 +1444,9 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 		"failed":      failed,
 		"needsReboot": needsReboot,
 		"failedIds":   failedIDs,
-		"duration_ms": time.Since(start).Milliseconds(),
+		// 字段名要和安装/卸载那条流一致：前端读的是 d.duration（人类可读），
+		// 这里以前发的是 duration_ms，于是升级完摘要行显示「用时 undefined」。
+		"duration": humanDuration(time.Since(start)),
 	})
 }
 func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
@@ -1337,15 +1492,21 @@ func (s *server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
+	// 同一时刻只允许一批。并发的第二个请求以前会静默排队——实测两个请求
+	// 一个 20 秒、一个 40 秒，第二个界面停在「进行中…」却没有任何反馈。
+	// 现在直接告诉它「有活在跑」，比让它干等强。必须在写 SSE 头之前判断，
+	// 否则只能把 409 塞进已经开头的流里。
+	if !s.mu.TryLock() {
+		writeJSON(w, http.StatusConflict, map[string]any{"error": "另一批安装/卸载正在进行，等它结束后再试"})
+		return
+	}
+	defer s.mu.Unlock()
+
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	eng := engine.New(s.opts.Backend, s.engineOptions(action))
-	eng.SetBackends(backend.ExtraBackends())
+	eng := s.newEngine(action)
 	eng.OnProgress(func(index, total int, res engine.Result) {
 		sse(w, flusher, "progress", map[string]any{
 			"index":       index,

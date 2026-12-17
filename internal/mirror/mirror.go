@@ -48,6 +48,48 @@ func EnvFile() (string, error) {
 	return filepath.Join(dir, "mirror.env"), nil
 }
 
+// EnvVars 读出 mirror.env 里的环境变量（形如 export KEY="VALUE"）。
+//
+// 为什么需要：`sis mirror apply` 的产物是一个 env 文件加 shell rc 里的 source 块。
+// 从终端启动时镜像靠继承生效；但从 Finder、桌面图标、快捷方式启动时 rc 根本
+// 不会被 source，sis 自己调起的 brew 也就拿不到镜像。所以 spawn 子进程前
+// 主动读一遍这个文件——它才是「配置」的唯一来源。
+func EnvVars() []string {
+	p, err := EnvFile()
+	if err != nil {
+		return nil
+	}
+	data, err := os.ReadFile(p)
+	if err != nil {
+		return nil
+	}
+	return parseEnvFile(string(data))
+}
+
+// parseEnvFile 解析 `export KEY="VALUE"` 形式的行；注释、空行、杂行一律跳过。
+// 单独拆出来是为了能直接测（不用碰真实配置目录）。
+func parseEnvFile(s string) []string {
+	var out []string
+	for _, line := range strings.Split(s, "\n") {
+		line = strings.TrimSpace(strings.TrimRight(line, "\r"))
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimSpace(strings.TrimPrefix(line, "export "))
+		key, val, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		val = strings.Trim(strings.TrimSpace(val), `"'`)
+		if key == "" {
+			continue
+		}
+		out = append(out, key+"="+val)
+	}
+	return out
+}
+
 func envContent() string {
 	return strings.Join([]string{
 		"# Managed by `sis mirror apply`. Do not edit; use `sis mirror restore`.",

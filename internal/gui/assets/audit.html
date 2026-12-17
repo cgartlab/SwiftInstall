@@ -3,14 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SwiftInstall — 环境体检</title>
+<title data-i18n="page.audit">SwiftInstall — 环境体检</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="/favicon.ico">
 <style>
-  :root{
-    --paper:#F4EFE6; --card:#FBF8F1; --ink:#1C1B17; --muted:#6E6B60;
-    --line:#DDD6C7; --green:#2F5D46; --green-soft:#E7EEE8;
-    --amber:#A9762A; --amber-soft:#F4EAD8;
+  :root{ --card:#FBF8F1; --green:#2F5D46; --green-soft:#E7EEE8;
+    --amber:#8C5F1E; --amber-soft:#F4EAD8;
     --serif:"Iowan Old Style","Palatino Linotype","Songti SC","Noto Serif SC",Georgia,serif;
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -23,32 +21,38 @@
     -webkit-font-smoothing:antialiased; line-height:1.6; padding:0 0 80px;
   }
   .wrap{max-width:1000px;margin:0 auto;padding:0 32px}
-  header{display:flex;align-items:center;justify-content:space-between;
-    padding:22px 0 16px;border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:11px;font-weight:600;letter-spacing:.2px}
-  .brand .mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--green-hi));
-    display:grid;place-items:center;color:var(--on-accent);font-size:13px;font-weight:700}
-  .nav{display:flex;align-items:center;gap:18px;font-size:13.5px}
-  .nav a{color:var(--muted);text-decoration:none}
-  .nav a:hover{color:var(--ink)}
-  .nav .here{color:var(--green);font-weight:600}
-  .lock{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12.5px}
-  .lock i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+  /* 顶部导航由 nav.js 统一提供，这一行只放本页工具：清单选择 / 导出 / 只读提示。 */
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:16px 0;border-bottom:1px solid var(--line)}
+  /* styles.css 的 .pagebar 会覆盖这里的 padding，显式提高优先级写成 4 的倍数。 */
+  header.pagebar{padding:16px 0;margin:0 0 8px}
+  .lock{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px}
+  header .lock{margin-left:auto}
+  .lock i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
 
-  .kicker{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--green);
-    font-weight:600;margin:54px 0 14px}
+  .kicker{font-size:12px;letter-spacing:.06em;color:var(--green);font-weight:600;margin:48px 0 16px}
+  /* 结果标题比普通 h1 大一号；以前写在内联 style 里，调字号容易漏改。 */
+  #resTitle{font-size:32px}
   h1{font-family:var(--serif);font-size:44px;line-height:1.12;font-weight:600;letter-spacing:-.5px}
-  .lede{font-size:15.5px;color:var(--muted);max-width:560px;margin-top:16px}
-  .btn{display:inline-flex;align-items:center;gap:9px;border:none;cursor:pointer;
-    background:var(--green);color:var(--on-accent);font-size:14.5px;font-weight:600;padding:12px 22px;
-    border-radius:10px;transition:.2s;font-family:inherit;box-shadow:0 6px 16px rgba(47,93,70,.2)}
-  @media (hover:hover) and (pointer:fine){.btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(47,93,70,.28)}}
-  .btn:active{transform:scale(0.97)}
+  .lede{font-size:15.5px;color:var(--muted);max-width:560px;margin-top:16px;line-height:1.7}
+  /* 按钮高度写死 40、圆角 8；过渡只列 transform / 颜色，不用通配写法。 */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 20px;text-decoration:none;
+    border:1px solid var(--green);cursor:pointer;background:var(--green);color:var(--on-accent);
+    font-size:14.5px;font-weight:600;border-radius:8px;font-family:inherit;white-space:nowrap;
+    box-shadow:0 6px 16px rgba(47,93,70,.18);
+    transition:transform .12s var(--ease-out),box-shadow .14s var(--ease-out),background-color .14s var(--ease-out),border-color .14s var(--ease-out),color .14s var(--ease-out)}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5;cursor:default;transform:none}
   .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
-  .btn.ghost:hover{border-color:var(--ink);transform:none}
-  .start-row{margin-top:30px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .btn.danger{background:transparent;color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line));box-shadow:none}
+  @media (hover:hover) and (pointer:fine){
+    .btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(47,93,70,.24)}
+    .btn.ghost:hover{border-color:var(--ink);transform:none;box-shadow:none}
+    .btn.danger:hover{border-color:var(--red);transform:none;box-shadow:none}
+  }
+  .start-row{margin-top:32px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 
-  #scan{padding:90px 0;text-align:center;display:none}
+  #scan{padding:88px 0;text-align:center;display:none}
   .ring{width:96px;height:96px;border-radius:50%;border:2px solid var(--green-soft);margin:0 auto 24px;
     display:grid;place-items:center;position:relative}
   .ring::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid transparent;
@@ -57,110 +61,132 @@
   .ring .n{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums}
   .scan-l{font-size:16px;font-weight:600}
   .scan-s{font-size:13px;color:var(--muted);margin-top:6px;height:18px}
-  .track{width:320px;height:4px;background:var(--line);border-radius:3px;margin:24px auto 0;overflow:hidden}
-  .track i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:var(--green);transition:transform .35s cubic-bezier(0.23,1,0.32,1);will-change:transform}
+  .track{width:320px;height:4px;background:var(--line);border-radius:999px;margin:24px auto 0;overflow:hidden}
+  .track i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:var(--green);
+    transition:transform .24s var(--ease-out);will-change:transform}
 
   #result{display:none}
   /* styles.css 也定义了 .stats/.stat（那是主界面那三条统计的样式，带上下边框和
      flex 布局）。这里是四张卡片组成的网格，显式把那些属性还原掉，否则会多出
      两条分隔线、卡片内部变成 flex。 */
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0 8px;
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:32px 0 8px;
     padding:0;border-top:none;border-bottom:none}
-  .stat{display:block;flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .stat{display:block;flex:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
   .stat .v{font-size:29px;font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
   .stat .l{font-size:12.5px;color:var(--muted);margin-top:4px}
   .stat.hl .v{color:var(--green)}
   .stat.am .v{color:var(--amber)}
 
-  .sect-t{font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);
-    font-weight:600;margin:34px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
+  .sect-t{font-size:12px;letter-spacing:.06em;color:var(--muted);
+    font-weight:600;margin:32px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
   .sect-t .c{color:var(--green)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:10px}
-  .rep{display:flex;align-items:flex-start;gap:14px}
-  .rep .flow{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;flex-shrink:0;min-width:270px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:12px}
+  .rep{display:flex;align-items:flex-start;gap:16px}
+  .rep .flow{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;flex-shrink:0;min-width:272px}
   .rep .flow .a{color:var(--ink)}
   .rep .flow .arw{color:var(--green)}
   .rep .flow .b{color:var(--green)}
-  .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
   .chip.oss{background:var(--green-soft);color:var(--green)}
   .chip.free{background:var(--green-soft);color:var(--green)}
   .chip.freemium{background:var(--amber-soft);color:var(--amber)}
   .chip.warn{background:var(--red-soft);color:var(--red)}
-  .why{font-size:13px;color:var(--muted);flex:1}
+  .why{font-size:13px;color:var(--muted);flex:1;min-width:0;line-height:1.6}
   .src{font-size:11.5px}
   .src a{color:var(--green);text-decoration:none}
-  .copy{border:1px solid var(--line);background:transparent;color:var(--muted);font-size:11.5px;
-    padding:4px 10px;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap}
-  .copy:hover{border-color:var(--green);color:var(--green)}
+  /* 「复制安装命令」是开发者路径：对普通用户降级成最安静的次要按钮（虚线、弱色、无底色），
+     真正的主操作是左边的「查看迁移指导」。 */
+  .copy{height:32px;border:1px dashed var(--line);background:transparent;color:var(--faint);font-size:11.5px;
+    padding:0 12px;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap;
+    transition:border-color .14s var(--ease-out),color .14s var(--ease-out),transform .12s var(--ease-out)}
+  .copy:active{transform:scale(.97)}
 
-  .cat-h{font-size:12.5px;font-weight:600;color:var(--green);letter-spacing:1px;margin:20px 0 8px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-  .item .top{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+  .cat-h{font-size:12.5px;font-weight:600;color:var(--green);letter-spacing:.06em;margin:20px 0 8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+  .item .top{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
   .item .nm{font-weight:600;font-size:14px}
   .item .role{font-size:12px;color:var(--muted)}
   .item .wy{font-size:12.5px;color:var(--muted);margin-top:6px}
   .item .foot{display:flex;justify-content:flex-end;margin-top:8px}
   .keeps{display:flex;flex-wrap:wrap;gap:8px}
-  .keep{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:5px 13px;font-size:13px}
+  .keep{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
   /* styles.css 的 .empty 是居中的空状态（主界面用）；这里是一行说明文字，保持左对齐。 */
-  .empty{color:var(--muted);font-size:13.5px;padding:6px 2px;text-align:left}
-  .legend{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .empty{color:var(--muted);font-size:13.5px;padding:8px 4px;text-align:left;line-height:1.6}
+  .empty .hint{display:block;font-size:12px;color:var(--faint);margin-top:4px}
+  .legend{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
   .err{color:var(--err);font-size:14px;padding:20px 0}
-  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:var(--on-accent);
-    font-size:13px;padding:9px 17px;border-radius:9px;opacity:0;transition:.3s;pointer-events:none}
+  .errbox{background:color-mix(in srgb,var(--red) 6%,var(--card));border:1px solid color-mix(in srgb,var(--red) 28%,var(--line));
+    border-radius:12px;padding:16px 20px;margin-top:16px}
+  .errbox .t{font-weight:600;font-size:14px;color:var(--ink)}
+  .errbox p{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .errbox .acts{display:flex;gap:12px;margin-top:16px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:var(--on-accent);
+    font-size:13px;padding:8px 16px;border-radius:8px;opacity:0;pointer-events:none;
+    transition:opacity .18s var(--ease-out),transform .18s var(--ease-out)}
   .toast.on{opacity:1;transform:translate(-50%,0)}
   @media(max-width:720px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}
-    .rep{flex-direction:column;gap:6px}.rep .flow{min-width:0}}
-  /* migration guide drawer */
-  .scrim{position:fixed;inset:0;background:rgba(28,27,23,.30);opacity:0;pointer-events:none;transition:.3s;z-index:40;backdrop-filter:blur(1px)}
+    .rep{flex-direction:column;gap:8px}.rep .flow{min-width:0}}
+  /* 迁移指导抽屉：从右边缘滑入，240ms；transform-origin 指向右侧的触发方向 */
+  .scrim{position:fixed;inset:0;background:rgba(28,27,23,.30);opacity:0;pointer-events:none;z-index:40;backdrop-filter:blur(1px);
+    transition:opacity .2s var(--ease-out)}
   .scrim.on{opacity:1;pointer-events:auto}
   .gdrawer{position:fixed;top:0;right:0;bottom:0;width:min(450px,94%);background:var(--paper);
     border-left:1px solid var(--line);box-shadow:-20px 0 50px rgba(28,27,23,.16);
-    transform:translateX(104%);transition:transform .4s cubic-bezier(.22,.61,.36,1);z-index:41;
-    overflow-y:auto;padding:26px 28px}
+    transform:translateX(104%);transform-origin:100% 50%;z-index:41;overflow-y:auto;padding:24px 28px;
+    transition:transform .24s var(--ease-out)}
   .gdrawer.on{transform:none}
-  .gclose{position:absolute;top:16px;right:18px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
-    background:var(--card);color:var(--muted);cursor:pointer;font-size:15px}
-  .gdrawer h3{font-family:var(--serif);font-size:23px;margin:6px 0 12px;padding-right:34px}
-  .gsum{font-size:14px;color:var(--ink);margin-bottom:12px}
-  .gfid{background:var(--green-soft);color:var(--on-moss);border-radius:10px;padding:11px 13px;font-size:12.5px;margin-bottom:10px}
-  .gmeta{font-size:12px;color:var(--muted);margin-bottom:14px}
-  .gsteps{margin:0 0 14px 18px;font-size:13px}
+  .gclose{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);
+    background:var(--card);color:var(--muted);cursor:pointer;font-size:15px;
+    transition:border-color .14s var(--ease-out),color .14s var(--ease-out),transform .12s var(--ease-out)}
+  .gclose:active{transform:scale(.97)}
+  .gdrawer h3{font-family:var(--serif);font-size:23px;margin:8px 0 12px;padding-right:40px}
+  .gsum{font-size:14px;color:var(--ink);margin-bottom:12px;line-height:1.6}
+  .gfid{background:var(--green-soft);color:var(--on-moss);border-radius:8px;padding:12px;font-size:12.5px;margin-bottom:12px}
+  .gmeta{font-size:12px;color:var(--muted);margin-bottom:16px}
+  .gsteps{margin:0 0 16px 20px;font-size:13px}
   .gsteps li{margin-bottom:12px}
   .gsteps .gt{font-weight:600;font-size:13.5px}
   .gsteps .gd{color:var(--muted);margin-top:2px}
-  .gsteps .gsrc{font-size:11.5px;color:var(--green);text-decoration:none;display:inline-block;margin-top:3px}
+  .gsteps .gsrc{font-size:11.5px;color:var(--green);text-decoration:none;display:inline-block;margin-top:4px}
   .gnote{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
-  .guidebtn{border:1px solid var(--green);background:transparent;color:var(--green);font-size:11.5px;
-    padding:4px 10px;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap}
-  .guidebtn:hover{background:var(--green-soft)}
-  .rep .repbtns{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0}
-  .blsel{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);
-    font:inherit;font-size:12.5px;padding:4px 10px;border-radius:8px;cursor:pointer}
-  .blsel:hover{border-color:var(--ink)}
+  /* 每条记录的主操作是「查看迁移指导」；「复制安装命令」在它下面，样式更安静。 */
+  .guidebtn{height:32px;border:1px solid var(--green);background:transparent;color:var(--green);font-size:11.5px;
+    padding:0 12px;border-radius:8px;cursor:pointer;font-family:inherit;white-space:nowrap;
+    transition:background-color .14s var(--ease-out),transform .12s var(--ease-out)}
+  .guidebtn:active{transform:scale(.97)}
+  .rep .repbtns{display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex-shrink:0}
+  .blsel{appearance:none;height:32px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font:inherit;font-size:12.5px;padding:0 12px;border-radius:8px;cursor:pointer;max-width:320px}
+  .blsel:active{transform:scale(.97)}
+  @media (hover:hover) and (pointer:fine){
+    .copy:hover{border-color:var(--green);color:var(--green)}
+    .guidebtn:hover{background:var(--green-soft)}
+    .blsel:hover{border-color:var(--ink)}
+  }
+  /* 结果页底部的动作行：主操作在最右，其余依次往左。 */
+  .result-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:24px 0 8px;flex-wrap:wrap}
+  .result-actions .note{margin-right:auto;font-size:12.5px;color:var(--faint)}
   /* scan → report morph */
   #result .stat{opacity:0;transform:translateY(8px)}
-  #result.enter .stat{animation:pop .42s cubic-bezier(.22,.61,.36,1) both}
+  #result.enter .stat{animation:pop .28s var(--ease-out) both}
   #result.enter .stat:nth-child(1){animation-delay:.02s}
   #result.enter .stat:nth-child(2){animation-delay:.06s}
   #result.enter .stat:nth-child(3){animation-delay:.10s}
   #result.enter .stat:nth-child(4){animation-delay:.14s}
-  @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-  .rep-actions{margin:18px 0 2px}
-  .result-actions{margin:24px 0 2px}
-  .rep-actions a{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);
-    color:var(--green);font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:10px;text-decoration:none}
-  .rep-actions a:hover{border-color:var(--green)}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){#result .stat{opacity:1;transform:none;animation:none!important}}
-  #sections.enter > *{animation:rowin .32s cubic-bezier(0.23,1,0.32,1) both}
+  #sections.enter > *{animation:rowin .24s var(--ease-out) both}
   @keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){#sections.enter > *{animation:none!important;opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    #sections.enter > *{animation:none!important;opacity:1;transform:none}
+    .scrim,.gdrawer,.toast,.track i,.btn,.copy,.guidebtn,.blsel,.gclose{transition:none!important}
+  }
 
-  :root{--on-accent:#FFFFFF;--red:#A24B3B;--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c;--green-hi:#4b7d60}
-  @media (prefers-color-scheme:dark){:root{--red:#D97757;--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
+  :root{--red-soft:#F5E3DE;--err:#9a3d30;--on-moss:#2c4d3c;--green-hi:#4b7d60}
+  @media (prefers-color-scheme:dark){:root{--red-soft:#3A2C18;--err:#D97757;--on-moss:#ECE7DC}}
 
-  :focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:3px}
+  :focus-visible{outline:2px solid var(--green);outline-offset:2px}
   :focus:not(:focus-visible){outline:none}
 </style>
 </head>
@@ -168,54 +194,56 @@
 <div class="wrap">
   <!-- 顶部导航由 nav.js 统一提供：这一行只放本页自己的工具，不再重复品牌与页面链接。 -->
   <header class="pagebar">
-    <select id="toollistSel" class="blsel" title="选择软件清单"></select>
-    <a href="/api/toollist/export" id="exportLink" download>导出软件清单</a>
-    <span class="lock"><i></i> 本地扫描 · 数据不外传</span>
+    <select id="toollistSel" class="blsel" title="选择要体检的精选清单" data-i18n-title="audit.selTitle"></select>
+    <a href="/api/toollist/export" id="exportLink" download data-i18n="audit.export">导出精选清单</a>
+    <span class="lock"><i></i> <span data-i18n="audit.lockLocal">本地扫描 · 数据不外传</span></span>
   </header>
 
   <!-- hero -->
   <section id="hero">
-    <div class="kicker">首次启动 · 环境体检</div>
-    <h1>先看看你的电脑<br>装了什么。</h1>
-    <p class="lede">这一步只是「看一眼」你的电脑：<b>不会改动、也不会卸载任何东西</b>。我们扫描你已安装的软件，按可核验的维度给出客观评价，并找出其中更适合你的<b>免费 / 开源平替</b>。全程本地完成，你决定要不要换。</p>
+    <div class="kicker" data-i18n="audit.firstKicker">首次启动 · 环境体检</div>
+    <h1 data-i18n-html="audit.firstTitleHtml">先看看你的电脑<br>装了什么。</h1>
+    <p class="lede" data-i18n-html="audit.firstLedeHtml">这一步只是「看一眼」你的电脑：<b>不会改动、也不会卸载任何东西</b>。我们扫描你已安装的软件，按可核验的维度给出客观评价，并找出其中更适合你的<b>免费 / 开源平替</b>。全程本地完成，你决定要不要换。</p>
     <div class="start-row">
-      <button class="btn" id="startBtn">开始体检 &nbsp;→</button>
-      <span class="lock"><i></i> 安装清单不会离开这台电脑</span>
+      <button class="btn" id="startBtn" type="button" data-i18n="audit.start">开始体检</button>
+      <span class="lock"><i></i> <span data-i18n="audit.lockManifest">安装清单不会离开这台电脑</span></span>
     </div>
+    <div class="errbox" id="auditErr" hidden></div>
   </section>
 
   <!-- scanning -->
   <section id="scan">
     <div class="ring"><div class="n" id="scanN">0</div></div>
-    <div class="scan-l">正在扫描已安装的应用</div>
-    <div class="scan-s" id="scanS">读取本机已安装软件…</div>
+    <div class="scan-l" data-i18n="audit.scanning">正在扫描已安装的应用</div>
+    <div class="scan-s" id="scanS" data-i18n="audit.scanSub">读取本机已安装软件…</div>
     <div class="track"><i id="scanBar"></i></div>
   </section>
 
   <!-- result -->
   <section id="result">
-    <div class="kicker">体检完成</div>
-    <h1 style="font-size:32px" id="resTitle">你的电脑，看清楚了。</h1>
+    <div class="kicker" data-i18n="audit.doneKicker">体检完成</div>
+    <h1 id="resTitle" data-i18n="audit.doneTitle">你的电脑，看清楚了。</h1>
     <div class="stats">
       <div class="stat"><div class="v" id="sInst">—</div><div class="l" title="系统里能识别到的已装记录数：同一个软件可能在 winget 里既有包 ID 又有显示名">已装记录</div></div>
-      <div class="stat hl"><div class="v" id="sRep">—</div><div class="l">可替换（有更优平替）</div></div>
-      <div class="stat am"><div class="v" id="sAdd">—</div><div class="l">建议补充</div></div>
-      <div class="stat"><div class="v" id="sKeep">—</div><div class="l">已装且够用</div></div>
+      <div class="stat hl"><div class="v" id="sRep">—</div><div class="l" data-i18n="audit.sRep">可替换（有更优平替）</div></div>
+      <div class="stat am"><div class="v" id="sAdd">—</div><div class="l" data-i18n="audit.sAdd">建议补充</div></div>
+      <div class="stat"><div class="v" id="sKeep">—</div><div class="l" data-i18n="audit.sKeep">已装且够用</div></div>
     </div>
     <div id="sections" aria-live="polite"></div>
-    <div class="result-actions">
-      <button class="btn ghost" id="againBtn" type="button">↻ 重新体检</button>
+    <div class="result-actions" id="resActions">
+      <button class="btn ghost" id="againBtn" type="button" data-i18n="audit.again">重新体检</button>
     </div>
-    <div class="legend">判断基于可核验维度（授权、免费版范围、维护活跃度、隐私、可导出性），非主观好坏。软件清单：<span id="catName"></span><span id="catUpd"></span></div>
+    <div class="legend"><span data-i18n="audit.legend">判断基于可核验维度（授权、免费版范围、维护活跃度、隐私、可导出性），非主观好坏。精选清单：</span><span id="catName"></span><span id="catUpd"></span></div>
   </section>
 </div>
-<div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="scrim" id="gscrim" onclick="closeGuide()"></div>
 <aside class="gdrawer" id="gdrawer" aria-hidden="true">
   <button class="gclose" onclick="closeGuide()" aria-label="关闭">✕</button>
   <div id="gbody"></div>
 </aside>
 
+<script src="/safe.js"></script>
 <script>
 const LIC = {oss:"开源", free:"免费", freemium:"免费版够用", paid:"付费"};
 const $ = s => document.querySelector(s);
@@ -251,7 +279,7 @@ async function fillCatalogUpdated(id){
   const el = $("#catUpd"); if(!el) return;
   el.textContent = "";
   try{
-    const r = await fetch("/api/toollist" + (id ? "?toollist=" + encodeURIComponent(id) : ""));
+    const r = await fetch("/api/toollist" + (id ? "?toollist=" + encodeURIComponent(id) : "")); if (!r.ok) throw new Error("服务返回 HTTP " + r.status);
     const c = await r.json();
     const upd = (c && c.updated) ? String(c.updated).trim() : "";
     el.textContent = upd ? " · 更新 " + upd : "";
@@ -261,6 +289,7 @@ async function fillCatalogUpdated(id){
 function show(id){ ["hero","scan","result"].forEach(x=> $("#"+x).style.display = x===id?"block":"none"); }
 
 function startAudit(){
+  $("#auditErr").hidden = true;
   const sc=$("#scan"); sc.style.opacity=""; sc.style.transform=""; $("#result").classList.remove("enter");
   show("scan");
   const dur = 1700, t0 = performance.now(), n=$("#scanN"), bar=$("#scanBar"), s=$("#scanS");
@@ -287,16 +316,30 @@ async function fetchAudit(){
     morphToResult();
   }catch(e){
     show("hero");
-    alert("体检失败：" + e.message);
+    showAuditError(e && e.message ? e.message : String(e));
   }
+}
+
+// 体检失败的错误态：发生了什么 / 为什么 / 怎么办，三个都写出来，
+// 不用浏览器原生 alert（弹一次就没了，也没法重试）。
+function showAuditError(msg){
+  const box=$("#auditErr");
+  box.hidden=false;
+  box.innerHTML='<div class="t">体检没能跑完</div>'+
+    '<p>发生了什么：'+esc(msg)+'</p>'+
+    '<p>为什么：可能是包管理器（winget / brew）没响应，或者精选清单读不到。</p>'+
+    '<p>怎么办：点下面重试；还是失败就去「系统自检」看包管理器是否可用。</p>'+
+    '<div class="acts"><a class="btn ghost" href="/health">去系统自检</a><button class="btn" id="retryAudit" type="button">重新体检</button></div>';
+  const r=document.getElementById("retryAudit");
+  if(r) r.onclick=startAudit;
 }
 
 function morphToResult(){
   const sc=$("#scan");
-  sc.style.transition="opacity .38s cubic-bezier(.22,.61,.36,1), transform .38s cubic-bezier(.22,.61,.36,1)";
+  sc.style.transition="opacity .24s var(--ease-out), transform .24s var(--ease-out)";
   sc.style.opacity="0"; sc.style.transform="scale(1.04)";
   setTimeout(()=>{ sc.style.opacity=""; sc.style.transform=""; sc.style.transition="";
-    show("result"); const res=$("#result"); res.classList.remove("enter"); void res.offsetWidth; res.classList.add("enter"); },300);
+    show("result"); const res=$("#result"); res.classList.remove("enter"); void res.offsetWidth; res.classList.add("enter"); },240);
 }
 
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
@@ -310,43 +353,52 @@ function render(j){
   $("#catUpd").textContent = "";
   fillCatalogUpdated(j.catalog_id);
   let h = "";
-  if(j.catalog_id){ h += `<div class="rep-actions"><a href="/swap?toollist=${encodeURIComponent(j.catalog_id)}">逐条决策这些平替 →</a></div>`; }
+  // 主操作放在动作行最右：看完体检结果，下一步就是逐条决定换不换。
+  { const acts=$("#resActions");
+    acts.querySelectorAll(".js-swap").forEach(el=>el.remove());
+    if(j.catalog_id){
+      const a=document.createElement("a");
+      a.className="btn js-swap";
+      a.href="/swap?toollist="+encodeURIComponent(j.catalog_id);
+      a.textContent="逐条决策这些平替 →";
+      acts.appendChild(a);
+    } }
 
   // replaces
   const reps = j.replaces || [];
-  h += `<div class="sect-t"><span class="c">可替换 · ${reps.length}</span>　（已装的付费软件存在更好的免费/开源平替）</div>`;
-  if(!reps.length){ h += `<div class="empty">未发现可替换项。</div>`; }
+  h += `<div class="sect-t"><span class="c">可替换 · ${reps.length} 项</span>（已装的付费软件存在更好的免费 / 开源平替）</div>`;
+  if(!reps.length){ h += `<div class="empty">未发现可替换项。<span class="hint">你装的付费软件里没有找到更合适的免费 / 开源平替，可以继续用。</span></div>`; }
   else{
     h += reps.map((r,i)=>{
-      const src = (r.sources||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
+      const src = (r.sources||[]).map(safeHref).filter(Boolean).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
       const cmd = installCommand(r);
       return `<div class="card rep">
         <div class="flow"><span class="a">${esc(r.from)}</span><span class="arw">→</span>
-          <span class="b">${esc(r.name)}</span> <span class="chip ${esc(r.license)}">${LIC[r.license]||r.license}</span>${r.stale==='stale'?'<span class="chip warn">需复核</span>':''}</div>
+          <span class="b">${esc(r.name)}</span> <span class="chip ${esc(r.license)}">${LIC[r.license]||esc(r.license)}</span>${r.stale==='stale'?'<span class="chip warn">需复核</span>':''}</div>
         <div class="why">${esc(r.why)} <span class="src">${src}</span></div>
-        <div class="repbtns">${r.playbook?`<button class="guidebtn" data-gi="${i}">查看迁移指导</button>`:""}${cmd?`<button class="copy" data-cmd="${esc(cmd)}">复制安装命令</button>`:""}</div>
+        <div class="repbtns">${r.playbook?`<button class="guidebtn" type="button" data-gi="${i}">查看迁移指导</button>`:""}${cmd?`<button class="copy" type="button" data-cmd="${esc(cmd)}" title="复制到剪贴板后需要你自己打开终端执行（开发者用法）">复制安装命令</button>`:""}</div>
       </div>`;
     }).join("");
   }
 
   // adds grouped by category
   const adds = j.adds || [];
-  h += `<div class="sect-t"><span class="c">建议补充 · ${adds.length}</span>　（软件清单推荐，尚未安装）</div>`;
-  if(!adds.length){ h += `<div class="empty">软件清单已全部就绪。</div>`; }
+  h += `<div class="sect-t"><span class="c">建议补充 · ${adds.length} 项</span>（精选清单推荐，尚未安装）</div>`;
+  if(!adds.length){ h += `<div class="empty">这份精选清单里的软件都已经装好了。<span class="hint">不用再补什么，可以直接去用。</span></div>`; }
   else{
     const groups = {};
     adds.forEach(a=>{ const k=a.category||"其他"; (groups[k]=groups[k]||[]).push(a); });
     Object.keys(groups).forEach(cat=>{
       h += `<div class="cat-h">${esc(cat)}</div><div class="grid">`;
       h += groups[cat].map(a=>{
-        const src = (a.sources||[]).slice(0,1).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
+        const src = (a.sources||[]).slice(0,1).map(safeHref).filter(Boolean).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">来源</a>`).join(" ");
         const cmd = installCommand(a);
         return `<div class="item">
           <div class="top"><span class="nm">${esc(a.name)}</span>
-            <span class="chip ${esc(a.license)}">${LIC[a.license]||a.license}</span>
+            <span class="chip ${esc(a.license)}">${LIC[a.license]||esc(a.license)}</span>
             <span class="role">${esc(a.role)}</span></div>
           <div class="wy">${esc(a.why)} ${src}</div>
-          <div class="foot">${cmd?`<button class="copy" data-cmd="${esc(cmd)}">复制安装命令</button>`:""}</div>
+          <div class="foot">${cmd?`<button class="copy" type="button" data-cmd="${esc(cmd)}" title="复制到剪贴板后需要你自己打开终端执行（开发者用法）">复制安装命令</button>`:""}</div>
         </div>`;
       }).join("");
       h += `</div>`;
@@ -355,10 +407,10 @@ function render(j){
 
   // keeps
   const keeps = j.keeps || [];
-  h += `<div class="sect-t"><span class="c">已装且够用 · ${keeps.length}</span></div>`;
+  h += `<div class="sect-t"><span class="c">已装且够用 · ${keeps.length} 项</span></div>`;
   h += keeps.length ? `<div class="keeps">${keeps.map(k=>`<span class="keep">${esc(k)}</span>`).join("")}</div>`
-                    : `<div class="empty">无。</div>`;
-  if(j.unmatched_count){ h += `<div class="sect-t">未收录 · ${j.unmatched_count}</div><div class="why">另有 ${j.unmatched_count} 个已安装应用不在本清单中；可到「软件清单」页用 AI 查它们是什么、有没有免费平替。</div>`; }
+                    : `<div class="empty">没有匹配到「已装且够用」的软件。<span class="hint">这份精选清单里可能还没有你电脑上这些软件的对应条目。</span></div>`;
+  if(j.unmatched_count){ h += `<div class="sect-t">未收录 · ${j.unmatched_count} 项</div><div class="why">另有 ${j.unmatched_count} 个已安装应用不在本清单中；可到「精选清单」页用 AI 查它们是什么、有没有免费平替。</div>`; }
 
   $("#sections").innerHTML = h;
   { const sec=$("#sections"); sec.classList.remove("enter"); void sec.offsetWidth;
@@ -384,7 +436,7 @@ function openGuide(r){
   if(pb.verified_at) h += `<div class="gmeta">核对日期：${esc(pb.verified_at)}</div>`;
   h += `<ol class="gsteps">`;
   (pb.steps||[]).forEach(s=>{
-    h += `<li><div class="gt">${esc(s.title)}</div>${s.detail?`<div class="gd">${esc(s.detail)}</div>`:""}${s.source_url?`<a class="gsrc" href="${esc(s.source_url)}" target="_blank" rel="noopener">来源 ↗</a>`:""}</li>`;
+    h += `<li><div class="gt">${esc(s.title)}</div>${s.detail?`<div class="gd">${esc(s.detail)}</div>`:""}${s.source_url && safeHref(s.source_url) ? `<a class="gsrc" href="${esc(safeHref(s.source_url))}" target="_blank" rel="noopener">来源 ↗</a>` : ""}</li>`;
   });
   h += `</ol>`;
   h += `<div class="gnote">只提供指导，不会自动安装 / 卸载，也不会搬动你的数据。</div>`;
@@ -392,13 +444,15 @@ function openGuide(r){
   $("#gdrawer").classList.add("on"); $("#gdrawer").setAttribute("aria-hidden","false"); $("#gscrim").classList.add("on");
 }
 function closeGuide(){ $("#gdrawer").classList.remove("on"); $("#gdrawer").setAttribute("aria-hidden","true"); $("#gscrim").classList.remove("on"); }
+// 抽屉打开时 Esc 关掉它（和其它弹层一致，键盘用户不必去找右上角的 ✕）。
+document.addEventListener("keydown",(e)=>{ if(e.key==="Escape" && $("#gdrawer").classList.contains("on")) closeGuide(); });
 
 let tt;
 function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on");
   clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),2000); }
 async function initToollists(){
   try{
-    const r = await fetch("/api/toollists");
+    const r = await fetch("/api/toollists"); if (!r.ok) throw new Error("服务返回 HTTP " + r.status);
     const j = await r.json();
     const sel = $("#toollistSel");
     const cur = new URLSearchParams(location.search).get("toollist") || "";
@@ -411,7 +465,14 @@ async function initToollists(){
     if(cur) sel.value = cur;
     sel.onchange = ()=>{ location.href = "/audit?toollist=" + encodeURIComponent(sel.value); };
     updateExport(cur);
-  }catch(e){ /* keep defaults */ }
+  }catch(e){
+    // 读不到清单列表时，别留一个空下拉框让人以为页面坏了。
+    const sel=$("#toollistSel");
+    const o=document.createElement("option");
+    o.value=""; o.textContent="精选清单读取失败";
+    o.disabled=true; o.selected=true;
+    sel.appendChild(o);
+  }
 }
 function updateExport(bid){
   const a = $("#exportLink"); if(!a) return;
@@ -423,6 +484,7 @@ initToollists();
   <script src="/keys.js"></script>
 <script src="cmdk.js"></script>
   <script src="/scroll.js" defer></script>
-  <script src="/nav.js"></script>
+  <script src="/i18n.js"></script>
+<script src="/nav.js"></script>
 </body>
 </html>

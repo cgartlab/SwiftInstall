@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
+	"strings"
 
 	"github.com/cgartlab/SwiftInstall/internal/llm"
 	"github.com/spf13/cobra"
@@ -22,15 +24,26 @@ func newLLMCmd() *cobra.Command {
   sis llm set --base-url https://api.deepseek.com/v1 --api-key sk-... --model deepseek-chat
   sis llm show
   sis llm test "用一句话介绍 git"`,
+		// 只有子命令、自己不能执行：未知子命令要报错，不能静默 exit=0。
+		RunE: parentRun,
 	}
 
 	set := &cobra.Command{
 		Use:   "set",
 		Short: "设置 LLM 配置",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// 一个参数都没给时不能"保存"：那只是把现有配置原样写回磁盘，然后
+			// 报「✓ LLM 配置已保存」，用户以为设置生效了。实测过。
+			if !cmd.Flags().Changed("base-url") && !cmd.Flags().Changed("api-key") && !cmd.Flags().Changed("model") {
+				return usageErrorf("至少要给一个参数：--base-url、--api-key 或 --model\n\n" +
+					"例：sis llm set --base-url https://api.deepseek.com/v1 --api-key sk-... --model deepseek-chat")
+			}
 			cfg, _ := llm.Load()
 			if cmd.Flags().Changed("base-url") {
 				cfg.BaseURL, _ = cmd.Flags().GetString("base-url")
+				if err := validateBaseURL(cfg.BaseURL); err != nil {
+					return err
+				}
 			}
 			if cmd.Flags().Changed("api-key") {
 				cfg.APIKey, _ = cmd.Flags().GetString("api-key")
@@ -129,4 +142,24 @@ func printCfg(cfg *llm.Config) {
 	fmt.Fprintf(os.Stderr, "  model:    %s\n", cfg.Model)
 	fmt.Fprintf(os.Stderr, "  api-key:  %s\n", cfg.MaskedKey())
 	fmt.Fprintln(os.Stderr)
+}
+
+// validateBaseURL 要求 base URL 是个完整的 http(s) 地址。
+//
+// 以前完全不校验：`sis llm set --base-url 不是网址` 会被原样写进 llm.json 并
+// 报「✓ 已保存」，直到下次真的调用 AI 时才抛一个看不懂的网络错误——那时候
+// 用户已经不知道问题出在哪一步了。实测过。
+func validateBaseURL(raw string) error {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return usageErrorf("--base-url 不能为空")
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return usageErrorf("--base-url 不是一个完整的网址（要带 http:// 或 https://）：%q", raw)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return usageErrorf("--base-url 只支持 http / https：%q", raw)
+	}
+	return nil
 }

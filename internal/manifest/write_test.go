@@ -102,3 +102,56 @@ func TestQuoteYAML(t *testing.T) {
 		}
 	}
 }
+
+// ID 里带换行会把一条记录变成两条。
+//
+// 纯文本清单是「一行一个 ID」：追加 `{"id":"git\nevil"}` 会写进两行，等于
+// 注入一个用户没点过的包。以前这条分支没有任何净化——`line := pkg.ID` 直接
+// 拼上去，而且 TXT 清单写之前不重新解析（validateManifestText 只对 YAML 跑），
+// 所以没有任何一层会拦住它。
+func TestAppendPackageRejectsNewlineInID(t *testing.T) {
+	dir := t.TempDir()
+
+	// 纯 TXT 清单
+	txtPath := filepath.Join(dir, "list.txt")
+	const txtOrig = "ripgrep\n"
+	if err := os.WriteFile(txtPath, []byte(txtOrig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := AppendPackage(txtPath, Package{ID: "git\nevil"}); err == nil {
+		t.Error("TXT 清单：带换行的 ID 应当被拒绝，否则会注入一条额外记录")
+	}
+	got, err := os.ReadFile(txtPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != txtOrig {
+		t.Errorf("被拒绝之后文件不该被改动，实际:\n%q", string(got))
+	}
+
+	// YAML 清单同样拒绝：带换行的 ID 在任何格式下都没有意义。
+	yamlPath := filepath.Join(dir, "list.yaml")
+	const yamlOrig = "packages:\n  - id: ripgrep\n"
+	if err := os.WriteFile(yamlPath, []byte(yamlOrig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := AppendPackage(yamlPath, Package{ID: "git\nevil"}); err == nil {
+		t.Error("YAML 清单：带换行的 ID 也应当被拒绝")
+	}
+
+	// 制表符与 NUL 一并拒绝。
+	for _, bad := range []string{"git\tevil", "git\x00evil", "git\revil"} {
+		if err := AppendPackage(txtPath, Package{ID: bad}); err == nil {
+			t.Errorf("ID %q 含有控制字符，应当被拒绝", bad)
+		}
+	}
+
+	// 正常 ID 仍然能追加——别把口子收得过紧。
+	if err := AppendPackage(txtPath, Package{ID: "Git.Git"}); err != nil {
+		t.Fatalf("正常 ID 追加失败: %v", err)
+	}
+	final, _ := os.ReadFile(txtPath)
+	if !strings.Contains(string(final), "Git.Git") {
+		t.Errorf("正常 ID 没有被写进去，实际:\n%q", string(final))
+	}
+}

@@ -1,15 +1,16 @@
 package backend
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/cgartlab/SwiftInstall/internal/execx"
+	"github.com/cgartlab/SwiftInstall/internal/mirror"
 	"net/http"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -39,6 +40,9 @@ type brewInvocation struct {
 	ExecPath string
 	Env      []string
 	Args     []string
+	// OnLine 非空时，brew 每输出一行就回调一次（winget 后端早就是这么做的）。
+	// 没有它，macOS 上的安装要等 brew 跑完才一次性刷出结果。
+	OnLine LineSink
 }
 
 // brewRunner runs a brewInvocation and captures its result. Tests replace this
@@ -59,7 +63,30 @@ func (e *brewExitError) Error() string {
 	if msg == "" {
 		return fmt.Sprintf("brew exited with code %d", e.ExitCode)
 	}
+	// .pkg 类 cask（sfm 之类）内部要 sudo，而子进程没有终端可以问密码。
+	// sudo 的英文报错对用户没有任何可操作性，这里换成能照做的说法。
+	if sudoProblem(msg) {
+		return fmt.Sprintf("这个包需要管理员密码才能装（.pkg 安装器）：%s\n\n"+
+			"下一步：在终端里运行 sis install（能输入密码），或在 Finder 里双击那个安装包。", msg)
+	}
 	return fmt.Sprintf("brew exited with code %d: %s", e.ExitCode, msg)
+}
+
+// sudoProblem 认出「卡在管理员密码上」的输出。
+func sudoProblem(msg string) bool {
+	low := strings.ToLower(msg)
+	for _, needle := range []string{
+		"a terminal is required",
+		"a password is required",
+		"no tty present",
+		"no askpass program specified",
+		"sudo:",
+	} {
+		if strings.Contains(low, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 // homebrewFallbackPaths are the conventional install locations checked when
@@ -168,10 +195,8 @@ func (h *HomebrewBackend) InstalledSet(ctx context.Context) (map[string]bool, er
 			}
 			return nil, fmt.Errorf("获取已安装的 %s 包失败: %w", channel, err)
 		}
-		for _, line := range strings.Split(out.Stdout, "\n") {
-			if name := strings.TrimSpace(line); name != "" {
-				set[name] = true
-			}
+		for _, name := range parseBrewList(out.Stdout) {
+			set[name] = true
 		}
 	}
 	return set, nil
@@ -188,13 +213,7 @@ func (h *HomebrewBackend) Outdated(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("检查可更新版本失败: %w", err)
 	}
-	var names []string
-	for _, line := range strings.Split(out.Stdout, "\n") {
-		if name := strings.TrimSpace(line); name != "" {
-			names = append(names, name)
-		}
-	}
-	return names, nil
+	return parseBrewOutdated(out.Stdout), nil
 }
 
 // Search queries the full Homebrew repository (all taps, formulae and casks)
@@ -220,9 +239,39 @@ func (h *HomebrewBackend) Search(ctx context.Context, query string) ([]SearchHit
 		return nil, fmt.Errorf("搜索 Homebrew 失败: %w", err)
 	}
 
+	return parseBrewSearch(out.Stdout), nil
+}
+
+// brew 输出的解析都抽成纯函数：macOS 上真实的 `brew` 在 Windows 的 CI 里跑不了，
+// 但「这段文本怎么变成一个名字」是纯逻辑，可以在任何平台测。
+
+// splitBrewLines 把 brew 的一行一个名字的输出拆开，丢掉空行与首尾空白。
+func splitBrewLines(out string) []string {
+	var names []string
+	for _, line := range strings.Split(out, "\n") {
+		if name := strings.TrimSpace(line); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// parseBrewList 解析 `brew list --formula -1` / `--cask -1`。
+func parseBrewList(out string) []string { return splitBrewLines(out) }
+
+// parseBrewOutdated 解析 `brew outdated --quiet`。
+func parseBrewOutdated(out string) []string { return splitBrewLines(out) }
+
+// brewSearchCap 限制搜索结果条数，避免界面被几百个候选撑爆。
+const brewSearchCap = 60
+
+// parseBrewSearch 解析 `brew search <q>`：现代输出分成
+// `==> Formulae` 与 `==> Casks` 两节，节内是列对齐的名字。
+// 出现在任何节之前的名字 kind 留空（后端会按 formula 兜底）。
+func parseBrewSearch(out string) []SearchHit {
 	var hits []SearchHit
 	kind := ""
-	for _, line := range strings.Split(out.Stdout, "\n") {
+	for _, line := range strings.Split(out, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -236,20 +285,78 @@ func (h *HomebrewBackend) Search(ctx context.Context, query string) ([]SearchHit
 			}
 			continue
 		}
-		// Result lines are columnar: "git    git-absorb    git-annex".
+		// 结果行是列对齐的："git    git-absorb    git-annex"。
 		for _, name := range strings.Fields(line) {
-			name = strings.TrimSpace(name)
 			if name == "" {
 				continue
 			}
 			hits = append(hits, SearchHit{Name: name, Kind: kind, Source: "brew"})
 		}
 	}
-
-	if len(hits) > 60 {
-		hits = hits[:60]
+	if len(hits) > brewSearchCap {
+		hits = hits[:brewSearchCap]
 	}
-	return hits, nil
+	return hits
+}
+
+// brewInfoJSON 是 `brew info --json=v2` 的返回结构，只取我们用到的字段。
+//
+// formulae 与 casks 是两条互斥的通道：同名包只会出现在其中一条里，
+// 判断顺序就是「先 formula 后 cask」。
+type brewInfoJSON struct {
+	Formulae []struct {
+		Name      string `json:"name"`
+		Desc      string `json:"desc"`
+		Homepage  string `json:"homepage"`
+		SourceURL struct {
+			Stable struct {
+				URL string `json:"url"`
+			} `json:"stable"`
+		} `json:"urls"`
+		Versions struct {
+			Stable string `json:"stable"`
+		} `json:"versions"`
+	} `json:"formulae"`
+	Casks []struct {
+		Token    string `json:"token"`
+		Desc     string `json:"desc"`
+		Homepage string `json:"homepage"`
+		URL      string `json:"url"`
+		Version  string `json:"version"`
+	} `json:"casks"`
+}
+
+// parseBrewInfo 把 `brew info --json=v2` 的输出解析成 PackageInfo，
+// 并返回更新历史要用的仓库名与公式目录（Formula / Casks）。
+//
+// 抽成纯函数是为了能在任何平台测：真实 brew 只在 macOS 上有。
+func parseBrewInfo(stdout, name string) (info *PackageInfo, repo, fileSubdir string, err error) {
+	var raw brewInfoJSON
+	if err := json.Unmarshal([]byte(stdout), &raw); err != nil {
+		return nil, "", "", fmt.Errorf("解析 brew info: %w", err)
+	}
+
+	info = &PackageInfo{Name: name}
+	switch {
+	case len(raw.Formulae) > 0:
+		f := raw.Formulae[0]
+		info.Kind = "formula"
+		info.Desc = f.Desc
+		info.Homepage = f.Homepage
+		info.Version = f.Versions.Stable
+		info.SourceURL = f.SourceURL.Stable.URL
+		return info, "Homebrew/homebrew-core", "Formula", nil
+	case len(raw.Casks) > 0:
+		c := raw.Casks[0]
+		info.Kind = "cask"
+		info.Desc = c.Desc
+		info.Homepage = c.Homepage
+		info.Version = c.Version
+		info.SourceURL = c.URL
+		return info, "Homebrew/homebrew-cask", "Casks", nil
+	default:
+		return nil, "", "", fmt.Errorf("未找到包 %s", name)
+	}
 }
 
 // Info returns detailed metadata for a package: description, version, homepage
@@ -271,54 +378,9 @@ func (h *HomebrewBackend) Info(ctx context.Context, name string) (*PackageInfo, 
 		return nil, fmt.Errorf("获取 %s 的包信息失败: %w", name, err)
 	}
 
-	var raw struct {
-		Formulae []struct {
-			Name      string `json:"name"`
-			Desc      string `json:"desc"`
-			Homepage  string `json:"homepage"`
-			SourceURL struct {
-				Stable struct {
-					URL string `json:"url"`
-				} `json:"stable"`
-			} `json:"urls"`
-			Versions struct {
-				Stable string `json:"stable"`
-			} `json:"versions"`
-		} `json:"formulae"`
-		Casks []struct {
-			Token    string `json:"token"`
-			Desc     string `json:"desc"`
-			Homepage string `json:"homepage"`
-			URL      string `json:"url"`
-			Version  string `json:"version"`
-		} `json:"casks"`
-	}
-	if err := json.Unmarshal([]byte(out.Stdout), &raw); err != nil {
-		return nil, fmt.Errorf("解析 brew info: %w", err)
-	}
-
-	info := &PackageInfo{Name: name}
-	var repo, fileSubdir string
-	if len(raw.Formulae) > 0 {
-		f := raw.Formulae[0]
-		info.Kind = "formula"
-		info.Desc = f.Desc
-		info.Homepage = f.Homepage
-		info.Version = f.Versions.Stable
-		info.SourceURL = f.SourceURL.Stable.URL
-		repo = "Homebrew/homebrew-core"
-		fileSubdir = "Formula"
-	} else if len(raw.Casks) > 0 {
-		c := raw.Casks[0]
-		info.Kind = "cask"
-		info.Desc = c.Desc
-		info.Homepage = c.Homepage
-		info.Version = c.Version
-		info.SourceURL = c.URL
-		repo = "Homebrew/homebrew-cask"
-		fileSubdir = "Casks"
-	} else {
-		return nil, fmt.Errorf("未找到包 %s", name)
+	info, repo, fileSubdir, err := parseBrewInfo(out.Stdout, name)
+	if err != nil {
+		return nil, err
 	}
 
 	// Update history from GitHub: file lives at <fileSubdir>/<first-letter>/<name>.rb
@@ -394,16 +456,16 @@ func (h *HomebrewBackend) Install(ctx context.Context, id string, opts InstallOp
 
 	switch opts.Kind {
 	case "cask":
-		return h.runBrew(ctx, env, "install", "--cask", id)
+		return h.runBrewWith(ctx, env, opts.OnLine, "install", "--cask", id)
 	case "formula":
-		return h.runBrew(ctx, env, "install", id)
+		return h.runBrewWith(ctx, env, opts.OnLine, "install", id)
 	case "":
-		out, err := h.runBrew(ctx, env, "install", id)
+		out, err := h.runBrewWith(ctx, env, opts.OnLine, "install", id)
 		if err == nil {
 			return out, nil
 		}
 		if isFormulaUnavailable(out, err) {
-			return h.runBrew(ctx, env, "install", "--cask", id)
+			return h.runBrewWith(ctx, env, opts.OnLine, "install", "--cask", id)
 		}
 		return out, err
 	default:
@@ -434,32 +496,49 @@ func (h *HomebrewBackend) Uninstall(ctx context.Context, id string) (*Output, er
 // configured.
 func (h *HomebrewBackend) env(proxy string) []string {
 	env := os.Environ()
-	env = append(env,
+	// 这四条也必须走 mergeEnv：CI 的 ubuntu runner 上本来就装着 Homebrew，
+	// 环境里已经有 HOMEBREW_NO_AUTO_UPDATE，直接 append 会变成两条同名变量。
+	env = mergeEnv(env, []string{
 		"HOMEBREW_NO_AUTO_UPDATE=1",
 		"HOMEBREW_NO_ENV_HINTS=1",
 		"HOMEBREW_NO_INSTALL_CLEANUP=1",
 		"HOMEBREW_NO_ANALYTICS=1",
-	)
+	}, envKeysCaseInsensitive())
+	// 让 `sis mirror` 配的镜像对 sis 自己调起的 brew 也生效：从 Finder /
+	// 桌面图标启动时 shell rc 不会被 source，只有 mirror.env 还在。
+	env = mergeEnv(env, mirror.EnvVars(), envKeysCaseInsensitive())
 	if proxy != "" {
-		env = append(env,
-			"ALL_PROXY="+proxy,
-			"HTTPS_PROXY="+proxy,
-			"HTTP_PROXY="+proxy,
-			"all_proxy="+proxy,
-			"https_proxy="+proxy,
-			"http_proxy="+proxy,
-		)
+		vars := []string{
+			"ALL_PROXY=" + proxy,
+			"HTTPS_PROXY=" + proxy,
+			"HTTP_PROXY=" + proxy,
+		}
+		if !envKeysCaseInsensitive() {
+			// Unix 上大小写是两个不同的变量，curl / git 会读小写那套；
+			// Windows 环境变量不区分大小写，加小写只会制造重复。
+			vars = append(vars,
+				"all_proxy="+proxy,
+				"https_proxy="+proxy,
+				"http_proxy="+proxy,
+			)
+		}
+		env = mergeEnv(env, vars, envKeysCaseInsensitive())
 	}
 	return env
 }
 
 // runBrew routes a command through the injectable runner.
 func (h *HomebrewBackend) runBrew(ctx context.Context, env []string, args ...string) (*Output, error) {
+	return h.runBrewWith(ctx, env, nil, args...)
+}
+
+// runBrewWith 与 runBrew 相同，但把 brew 的输出逐行转给 onLine。
+func (h *HomebrewBackend) runBrewWith(ctx context.Context, env []string, onLine LineSink, args ...string) (*Output, error) {
 	run := h.run
 	if run == nil {
 		run = execBrew
 	}
-	return run(ctx, brewInvocation{ExecPath: h.execPath, Env: env, Args: args})
+	return run(ctx, brewInvocation{ExecPath: h.execPath, Env: env, Args: args, OnLine: onLine})
 }
 
 // isFormulaUnavailable reports whether a failed `brew install <id>` failed
@@ -499,11 +578,23 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 		cmd.Env = inv.Env
 	}
 
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	// 用 teeWriter 而不是裸 Buffer：brew 每吐一行就回调一次，进度才能实时刷新。
+	// 以前这里是 bytes.Buffer，装一个包要 5 秒却全程没有任何中间输出。
+	stdout := newTeeWriter(inv.OnLine)
+	stderr := newTeeWriter(inv.OnLine)
+	cmd.Stdout = stdout
+	cmd.Stderr = stderr
+	// brew 装 .pkg 类 cask 时会调用 `sudo installer`，sudo 需要能从终端读密码。
+	// 不接 stdin 的话子进程拿到的是空设备，sudo 直接失败——而且报的是英文。
+	// 只有在真的有终端时才接：GUI 里没有终端，接了也没意义。
+	if stdinIsTerminal() {
+		cmd.Stdin = os.Stdin
+	}
 
 	err := cmd.Run()
+	// 收尾：最后一行可能没有换行符，flush 一次再取全文。
+	stdout.flush()
+	stderr.flush()
 	out := &Output{
 		Stdout:     stdout.String(),
 		Stderr:     stderr.String(),
@@ -523,3 +614,58 @@ func execBrew(ctx context.Context, inv brewInvocation) (*Output, error) {
 
 	return out, fmt.Errorf("执行 brew 失败: %w", err)
 }
+
+// stdinIsTerminal 判断当前进程有没有可交互的终端。
+//
+// 用来决定要不要把 os.Stdin 接给 brew：只有真有终端时接了才有意义，
+// GUI 里（Windows 子系统、WebView2 窗口）接了也是空设备。
+func stdinIsTerminal() bool {
+	fi, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	return fi.Mode()&os.ModeCharDevice != 0
+}
+
+// mergeEnv 把 over 里的键覆盖到 base 上，同名只保留一份。
+//
+// 直接 append 会在 base 里已经有同名键时留下两份，而子进程拿到哪一份取决于
+// 运行时实现——环境变量这种东西不能靠「后写的赢」去赌。
+//
+// foldKeys 表示比较键时忽略大小写：Windows 的环境变量本来就不区分大小写，
+// 父进程里有 `https_proxy` 而我们追加 `HTTPS_PROXY` 时，系统看到的是两个
+// 同名变量，取到哪个说不准。Unix 上必须区分——那里大小写是两个变量。
+func mergeEnv(base, over []string, foldKeys bool) []string {
+	if len(over) == 0 {
+		return base
+	}
+	keyOf := func(k string) string {
+		if foldKeys {
+			return strings.ToUpper(k)
+		}
+		return k
+	}
+	idx := make(map[string]int, len(base))
+	for i, kv := range base {
+		if k, _, ok := strings.Cut(kv, "="); ok {
+			idx[keyOf(k)] = i
+		}
+	}
+	for _, kv := range over {
+		k, _, ok := strings.Cut(kv, "=")
+		if !ok {
+			continue
+		}
+		key := keyOf(k)
+		if i, exists := idx[key]; exists {
+			base[i] = kv
+			continue
+		}
+		idx[key] = len(base)
+		base = append(base, kv)
+	}
+	return base
+}
+
+// envKeysCaseInsensitive 说明这个平台的环境变量是否区分大小写。
+func envKeysCaseInsensitive() bool { return runtime.GOOS == "windows" }

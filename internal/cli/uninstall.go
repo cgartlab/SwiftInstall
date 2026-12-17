@@ -1,11 +1,9 @@
 package cli
 
 import (
-	"context"
 	"fmt"
 	"os"
 
-	"github.com/cgartlab/SwiftInstall/internal/backend"
 	"github.com/cgartlab/SwiftInstall/internal/engine"
 	"github.com/cgartlab/SwiftInstall/internal/log"
 	"github.com/cgartlab/SwiftInstall/internal/manifest"
@@ -52,18 +50,16 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("清单文件校验失败: %w", err)
 	}
 
-	be, err := backend.ForCurrentOS()
+	be, err := currentBackend()
 	if err != nil {
-		return err
-	}
-	if err := be.Detect(); err != nil {
 		return err
 	}
 
 	renderer := newRenderer(cmd)
 	eng := newEngine(be, engine.Options{DryRun: dryRun})
 
-	ctx := context.Background()
+	ctx, stop := interruptContext()
+	defer stop()
 	plan, err := eng.BuildPlan(ctx, m, "uninstall")
 	if err != nil {
 		return err
@@ -85,6 +81,10 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 	if plan.ToDo() == 0 {
 		if !quiet {
 			fmt.Fprintf(os.Stderr, "  没有需要卸载的软件：清单里 %d 项都没安装。\n", plan.Total())
+		} else if format == "json" {
+			// 与 install 一致：「没事可做」也要给出一份 JSON，
+			// 空输出让调用方分不清「没活干」和「进程没跑起来」。
+			renderer.Summary(&engine.Summary{Total: plan.Total(), Skipped: plan.Total()})
 		}
 		return nil
 	}
@@ -101,7 +101,7 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 			// No terminal to type into: refuse rather than guess. Removing
 			// software on an unattended machine without an explicit flag is
 			// exactly the accident this check exists for.
-			return fmt.Errorf("非交互环境下卸载需要 --yes\n\n先用 --dry-run 查看计划，确认无误后加 --yes 执行")
+			return usageErrorf("非交互环境下卸载需要 --yes\n\n先用 --dry-run 查看计划，确认无误后加 --yes 执行")
 		}
 	}
 
@@ -117,7 +117,8 @@ func runUninstall(cmd *cobra.Command, args []string) error {
 	renderer.Summary(summary)
 
 	if summary.Failed > 0 {
-		return fmt.Errorf("%d 个软件包卸载失败（可用 `sis logs` 查看原因）", summary.Failed)
+		return withCode(exitCodeForSummary(summary.Succeeded, summary.Failed),
+			fmt.Errorf("%d 个软件包卸载失败（可用 `sis logs` 查看原因）", summary.Failed))
 	}
 	return nil
 }

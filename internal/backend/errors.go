@@ -34,6 +34,12 @@ func (e *RebootRequiredError) Error() string {
 	if detail == "" {
 		detail = "安装已完成，但需要重启才能生效"
 	}
+	// Code 为 0 表示「退出码是成功，重启这件事是从输出里读出来的」
+	// （winget 把 0x8A150109 折叠成 S_OK，只留一行提示）。
+	// 那种情况下报「退出码 0」只会让用户困惑。
+	if e.Code == 0 {
+		return detail
+	}
 	return fmt.Sprintf("%s（退出码 %s）", detail, codeText(e.Code))
 }
 

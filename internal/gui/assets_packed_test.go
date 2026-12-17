@@ -29,6 +29,7 @@ func TestPackedAssetsServesCSS(t *testing.T) {
 	for _, tc := range []struct{ path, wantType string }{
 		{"/styles.css", "text/css"},
 		{"/app.js", "text/javascript"},
+		{"/safe.js", "text/javascript"},
 		{"/index.html", "text/html"},
 	} {
 		resp, err := http.Get(ts.URL + tc.path)

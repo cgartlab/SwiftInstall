@@ -24,6 +24,7 @@ import (
 func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 	manifestPath, err := manifestPathFrom(cmd)
 	firstRun := false
+	emptyManifest := false
 	var m *manifest.Manifest
 	if err != nil {
 		presetName, _ := cmd.Flags().GetString("preset")
@@ -41,16 +42,31 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 			return gui.Options{}, fmt.Errorf("解析清单文件失败: %w", err)
 		}
 		if err := manifest.Validate(m); err != nil {
-			return gui.Options{}, fmt.Errorf("清单文件校验失败: %w", err)
+			// 空清单等价于「还没有清单」：窗口照开，先做环境体检。
+			// 以前这里直接报错，用户把清单条目删光后 `sis app` 窗口根本不出现，
+			// 只在终端留一行错误——而「清单文件不存在」却能正常进首次启动态。
+			// 真正的校验错误（kind / source 写错）仍然要拦。
+			if len(m.Packages) == 0 {
+				emptyManifest = true
+			} else {
+				return gui.Options{}, fmt.Errorf("清单文件校验失败: %w", err)
+			}
 		}
 	}
 
 	be, err := backend.ForCurrentOS()
 	if err != nil {
-		return gui.Options{}, err
-	}
-	if err := be.Detect(); err != nil {
-		return gui.Options{}, err
+		// 没有包管理器的平台（目前是 Linux）上，界面仍然有用：能看清单、
+		// 能看环境体检、能查某个软件是什么。以前这里直接 return，于是
+		// `sis web` 连页面都打不开——而 README 恰恰把它推荐给 WSL 和服务器，
+		// 发布矩阵里也有 linux/amd64。真正要装东西时后端自己会报清楚原因。
+		be = backend.Unsupported{Reason: err.Error()}
+	} else if err := be.Detect(); err != nil {
+		// 找到了后端却检测不到它（Windows 上 winget 被卸载或不在 PATH）：
+		// 与「这个平台没有后端」同样处理——界面照样能开，看清单、做体检、
+		// 查软件是什么都不需要包管理器，真要装东西时后端自己会报清楚原因。
+		// 以前这里直接返回错误，用户只看到终端一行字，窗口根本不出现。
+		be = backend.Unsupported{Reason: err.Error()}
 	}
 
 	proxy, _ := cmd.Flags().GetString("proxy")
@@ -68,7 +84,14 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 
 	open, _ := cmd.Flags().GetBool("no-open")
 	lan, _ := cmd.Flags().GetBool("lan")
+	lanWrite, _ := cmd.Flags().GetBool("lan-write")
 	port, _ := cmd.Flags().GetInt("port")
+	// 端口范围先在这里挡掉。交给 net.Listen 会拿到一句英文的
+	// "listen tcp: address 99999: invalid port"，然后按「运行时失败」以退出码 1
+	// 结束——可这明明是参数写错了，应该是 ExitUsage(2)，脚本据此就知道该改命令。
+	if port < 0 || port > 65535 {
+		return gui.Options{}, usageErrorf("--port 的值 %d 不合法：端口范围是 1–65535（0 表示让系统挑一个空闲端口）", port)
+	}
 
 	// Loopback by default; --lan binds all interfaces for LAN preview.
 	host := "127.0.0.1"
@@ -80,6 +103,10 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 	openPath := ""
 	if firstRun {
 		source = "首次启动 · 环境体检"
+		openPath = "/audit"
+	} else if emptyManifest {
+		// 文件在、但一条软件都没有：同样先打开体检页，但来源保留真实路径，
+		// 不假装成「首次启动」。
 		openPath = "/audit"
 	}
 
@@ -97,6 +124,7 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 		Addr:         fmt.Sprintf("%s:%d", host, port),
 		Open:         !open,
 		OpenPath:     openPath,
+		LanWrite:     lan && lanWrite,
 	}, nil
 }
 
@@ -104,7 +132,8 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 // open the browser at all (a server has no screen).
 func addServeFlags(cmd *cobra.Command) {
 	cmd.Flags().Bool("no-open", false, "启动后不自动打开浏览器")
-	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备预览/访问")
+	cmd.Flags().Bool("lan", false, "监听所有网卡（0.0.0.0），供同一局域网内的设备浏览（默认只读）")
+	cmd.Flags().Bool("lan-write", false, "允许局域网内的设备发起安装/卸载（配合 --lan；该模式没有身份校验，仅限可信网络）")
 	cmd.Flags().Int("port", 0, "监听端口（默认 0 = 随机端口）")
 }
 
@@ -174,8 +203,10 @@ func newWebCmd() *cobra.Command {
 勾选软件并一键安装或卸载，安装状态与进度实时更新。
 
 界面默认只监听本机回环地址（127.0.0.1），不会暴露到网络。
-使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备预览；
-此时安装/卸载会真实修改本机软件，请仅在可信网络使用。按 Ctrl+C 关闭。`,
+使用 --lan 可监听所有网卡（0.0.0.0），供同一局域网内的设备浏览——默认只读，
+别的设备只能看，装/卸仍要在这台机器上点。确实需要远程写入时再加 --lan-write：
+那个模式没有任何身份校验，同网段的任何设备都能装任意软件，仅限完全可信的网络。
+按 Ctrl+C 关闭。`,
 		RunE: runWeb,
 	}
 	addServeFlags(cmd)
