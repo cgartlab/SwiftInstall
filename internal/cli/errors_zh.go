@@ -2,6 +2,7 @@ package cli
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -50,6 +51,14 @@ func humanizeError(err error) error {
 		return usageErrorf("需要至少 %s 个参数，但只给了 %s 个\n\n用 sis --help 查看用法", m[1], m[2])
 	}
 	if m := reAcceptsArgs.FindStringSubmatch(msg); m != nil {
+		// 这条正则同时匹配「给了太多」和「给得太少」（ExactArgs 两个方向都用
+		// 同一句 accepts N arg(s), received M）。以前不分方向一律说「参数太多」，
+		// 于是 `sis preset show`（少给参数）会被告知「参数太多，给了 0 个」。
+		want, _ := strconv.Atoi(m[1])
+		got, _ := strconv.Atoi(m[2])
+		if got < want {
+			return usageErrorf("缺少参数：这个命令需要 %s 个，只给了 %s 个\n\n用 sis --help 查看用法", m[1], m[2])
+		}
 		return usageErrorf("参数太多：这个命令最多接受 %s 个，给了 %s 个", m[1], m[2])
 	}
 	if strings.HasPrefix(msg, "flag needs an argument") {

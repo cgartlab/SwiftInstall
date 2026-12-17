@@ -86,6 +86,12 @@ func guiOptionsFrom(cmd *cobra.Command) (gui.Options, error) {
 	lan, _ := cmd.Flags().GetBool("lan")
 	lanWrite, _ := cmd.Flags().GetBool("lan-write")
 	port, _ := cmd.Flags().GetInt("port")
+	// 端口范围先在这里挡掉。交给 net.Listen 会拿到一句英文的
+	// "listen tcp: address 99999: invalid port"，然后按「运行时失败」以退出码 1
+	// 结束——可这明明是参数写错了，应该是 ExitUsage(2)，脚本据此就知道该改命令。
+	if port < 0 || port > 65535 {
+		return gui.Options{}, usageErrorf("--port 的值 %d 不合法：端口范围是 1–65535（0 表示让系统挑一个空闲端口）", port)
+	}
 
 	// Loopback by default; --lan binds all interfaces for LAN preview.
 	host := "127.0.0.1"
