@@ -200,18 +200,28 @@ func writeLogBundle() (string, error) {
 		return "", err
 	}
 
+	// README 要把包里**实际有什么**说全。
+	//
+	// 以前只写「版本、系统、运行 id」，但 environment.json 里还有 logPath 和
+	// args——两者都含你的用户名和完整路径。这个包是要发给别人的，用户有权
+	// 知道自己在分享什么，也有权选择不给。
 	note := `SwiftInstall 反馈包
 
 里面有什么：
-  logs/            本次及最近几次运行的日志
-  environment.json 版本、系统、运行 id
+  logs/            本次及最近几次运行的日志（写入时就脱敏，打包时再脱敏一遍，
+                   所以老版本留下的历史行也不会带出凭据）
+  environment.json 版本、系统、Go 版本、运行 id、错误/警告计数、生成时间，
+                   以及**日志路径和命令行**——这两个含你的用户名与完整路径
 
-不含什么：账号密码、LLM API key。日志在写入时就已脱敏，打包时还会再脱敏一遍
-（所以老版本留下的历史行也不会带出凭据）。
+不含什么：账号密码、LLM API key、Cookie、访问令牌。
+
+不想分享路径怎么办：从 zip 里删掉 environment.json 再发。日志本身足够定位
+绝大多数问题；只有在怀疑「装到了哪个目录」「用的是哪份清单」时才需要它。
 
 怎么用：把整个 zip 附在 issue 或发给维护者。
-`
-	if err := addFile("README.txt", note); err != nil {
+	`
+	// 原始字符串末尾会带上闭合反引号前的那个 tab，去掉再写。
+	if err := addFile("README.txt", strings.TrimSpace(note)+"\n"); err != nil {
 		return "", err
 	}
 
