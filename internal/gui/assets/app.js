@@ -370,6 +370,10 @@ async function loadState() {
     state.packages = s.packages || [];
     state.source = s.source || "";
     $("backend").textContent = s.backend || "未识别";
+    // 搜索开关的提示文案要说对平台：Mac 上默认搜的是 brew，不是 winget。
+    const pm = s.backend === "homebrew" ? "brew" : (s.backend || "包管理器");
+    const tg = $("srcToggle");
+    if (tg) tg.title = "默认只搜 " + pm + "；打开后同时搜 npm 与 GitHub（会慢 5-10 秒）";
     $("source").textContent = s.source || "（未指定安装清单）";
     render();
     // 缓存到 sessionStorage：切页时先用它即时渲染，不必等网络

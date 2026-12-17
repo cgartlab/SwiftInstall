@@ -231,7 +231,7 @@
     <div class="st-kicker">软件库</div>
     <h1 class="st-title">想装点什么，先在这里搜</h1>
     <p class="st-lede">
-      搜一次，同时问 winget、npm、GitHub 三个仓库；看中哪一款，点「安装」，确认之后它就开始装。
+      搜一次，同时问 <span id="pmLabel">winget</span>、npm、GitHub 三个仓库；看中哪一款，点「安装」，确认之后它就开始装。
       不知道装什么也不要紧，下面那份精选清单是人工挑过的，每条都写了它替你解决什么问题。
     </p>
 
@@ -397,7 +397,23 @@
   }
   function lower(v) { return String(v == null ? "" : v).toLowerCase(); }
 
-  async function loadJSON(url, init) {
+  // 文案里的包管理器名字。Windows 上是 winget，macOS 上是 brew——以前这两句
+// 文案写死 winget，Mac 用户看到的是「默认只搜 winget」，可那边根本没有 winget。
+let PM_LABEL = "winget";
+
+async function loadPMLabel() {
+  try {
+    const j = await loadJSON("/api/health");
+    const n = String((j.package_manager || {}).name || "").toLowerCase();
+    if (n === "homebrew") PM_LABEL = "brew";
+    else if (n) PM_LABEL = n;
+  } catch (_) {
+    // 拿不到就沿用默认值，不影响搜索。
+  }
+  const el = document.getElementById("pmLabel");
+  if (el) el.textContent = PM_LABEL;
+}
+async function loadJSON(url, init) {
     const r = await fetch(url, init);
     let j = null;
     try { j = await r.json(); } catch (e) { j = null; }
@@ -674,7 +690,7 @@
     st.innerHTML =
       '<div class="row"><span class="st-spin"></span><span>正在搜索 “' + esc(term) + '”…</span>' +
       '<button class="st-b sm" id="cancelSearch" type="button">取消</button></div>' +
-      '<div class="hint" id="elapsed">要问 winget、npm、GitHub 三个仓库，通常 5–15 秒</div>';
+      '<div class="hint" id="elapsed">要问 ' + esc(PM_LABEL) + '、npm、GitHub 三个仓库，通常 5–15 秒</div>';
     const cancelBtn = $("#cancelSearch");
     if (cancelBtn) cancelBtn.onclick = () => ctl.abort();
 
@@ -1385,6 +1401,7 @@
 
   // ---------------------------------------------------------------- 启动
   async function init() {
+  await loadPMLabel();
     loadMarks();
     renderMarks();
     if (location.hash === "#search") setTimeout(() => qInput.focus(), 60);
