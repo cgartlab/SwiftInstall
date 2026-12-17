@@ -96,7 +96,9 @@ func runDoctor(cmd *cobra.Command, args []string) error {
 	if pmErr != nil {
 		fmt.Printf("  包管理器        ✗ %v\n", pmErr)
 	} else {
-		fmt.Printf("  包管理器 %-8s ✓\n", pmName)
+		// 名字放在 ✓ 之后，别放进标签列：标签列固定 16 列宽（8 列文字 + 8 空格），
+		// `%-8s` 把 "winget" 塞进去会让这一行的 ✓ 比其它行右移两列。
+		fmt.Printf("  包管理器        ✓ %s\n", pmName)
 	}
 	if instErr != nil {
 		fmt.Printf("  已装扫描        ✗ %v\n", instErr)
