@@ -473,16 +473,52 @@ func (w *WingetBackend) Install(ctx context.Context, id string, opts InstallOpti
 		return nil, fmt.Errorf("winget backend not initialized: call Detect() first")
 	}
 
-	args := []string{
-		"install", "--id", id, "--exact", "--silent",
-		"--accept-package-agreements", "--accept-source-agreements",
-	}
-	if opts.Proxy != "" {
-		args = append(args, "--proxy", opts.Proxy)
+	buildArgs := func(useID string) []string {
+		args := []string{
+			"install", "--id", useID, "--exact", "--silent",
+			"--accept-package-agreements", "--accept-source-agreements",
+		}
+		if opts.Proxy != "" {
+			args = append(args, "--proxy", opts.Proxy)
+		}
+		return args
 	}
 
-	out, err := w.runWith(ctx, opts.OnLine, args...)
+	out, err := w.runWith(ctx, opts.OnLine, buildArgs(id)...)
+	if err != nil && isWingetEmptyResult(err, out) {
+		// 与 Uninstall 同一个根因：winget 的 --exact 大小写敏感。清单里写
+		// Filosottile.Mkcert，而源目录里是 FiloSottile.mkcert —— 安装会报
+		// 「找不到与输入条件匹配的包」。实测这两个包在源里用清单写法查不到、
+		// 用真实写法查得到。
+		// 失败时按源目录里的真实写法重试一次。
+		if canon := w.canonicalCatalogID(ctx, id); canon != "" && canon != id {
+			if out2, err2 := w.runWith(ctx, opts.OnLine, buildArgs(canon)...); err2 == nil {
+				return out2, classifyWinget(out2, nil)
+			}
+		}
+	}
 	return out, classifyWinget(out, err)
+}
+
+// canonicalCatalogID 在源目录里找出与 id 大小写不同的真实写法。
+//
+// 用 `winget search --id <全小写>`（不带 --exact）——不带 --exact 时匹配是
+// 大小写不敏感的，正好能把真实写法带回来。只在安装/卸载失败后调用一次。
+func (w *WingetBackend) canonicalCatalogID(ctx context.Context, id string) string {
+	want := strings.ToLower(strings.TrimSpace(id))
+	if want == "" {
+		return ""
+	}
+	out, err := w.run(ctx, "search", "--id", want, "--accept-source-agreements", "--disable-interactivity")
+	if err != nil || out == nil {
+		return ""
+	}
+	for _, h := range parseWingetSearch(out.Stdout) {
+		if strings.ToLower(h.Name) == want {
+			return h.Name
+		}
+	}
+	return ""
 }
 
 // Uninstall removes a package using `winget uninstall --id <id> --exact --silent`.

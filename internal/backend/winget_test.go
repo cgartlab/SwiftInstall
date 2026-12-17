@@ -700,3 +700,59 @@ func TestUninstallNoRetryWhenCasingMatches(t *testing.T) {
 		t.Fatalf("成功时只该调用 1 次，实际 %d", len(calls))
 	}
 }
+
+// 安装与卸载是同一个根因：winget 的 --exact 大小写敏感，清单写法常和源目录
+// 不一致。清单 Filosottile.Mkcert、源目录 FiloSottile.mkcert —— 用清单写法
+// 安装会报「找不到与输入条件匹配的包」。
+func TestInstallRetriesWithCanonicalCasing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		joined := strings.Join(inv.Args, " ")
+		switch {
+		case strings.HasPrefix(joined, "install") && strings.Contains(joined, "Filosottile.Mkcert"):
+			return wingetExit(0x8A150014, "找不到与输入条件匹配的包。")
+		case strings.HasPrefix(joined, "search"):
+			return wingetOK("名称    ID                 版本   源\n" +
+				"------  -----------------  ------  ------\n" +
+				"mkcert  FiloSottile.mkcert  1.4.4   winget\n")
+		case strings.HasPrefix(joined, "install") && strings.Contains(joined, "FiloSottile.mkcert"):
+			return wingetOK("已成功安装")
+		}
+		return wingetOK("")
+	}))
+
+	if _, err := w.Install(context.Background(), "Filosottile.Mkcert", InstallOptions{}); err != nil {
+		t.Fatalf("大小写不同也应当安装成功，实际: %v", err)
+	}
+	if len(calls) != 3 {
+		t.Fatalf("winget 调用次数 = %d，want 3（install → search → install 重试）", len(calls))
+	}
+}
+
+// 正常安装不能多跑一次 search。
+func TestInstallNoRetryWhenCasingMatches(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, _ wingetCall) (*Output, error) {
+		return wingetOK("已成功安装")
+	}))
+	if _, err := w.Install(context.Background(), "Git.Git", InstallOptions{}); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("成功时只该调用 1 次，实际 %d", len(calls))
+	}
+}
+
+// 重试也失败时把错误抛回去，不能假装装上了。
+func TestInstallRetryStillFailing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		if strings.HasPrefix(strings.Join(inv.Args, " "), "search") {
+			return wingetOK("名称  ID  版本\n----\nother  Other.Pkg  1.0\n")
+		}
+		return wingetExit(0x8A150014, "找不到与输入条件匹配的包。")
+	}))
+	if _, err := w.Install(context.Background(), "Filosottile.Mkcert", InstallOptions{}); err == nil {
+		t.Fatal("找不到可用的真实写法时应当报错")
+	}
+}
