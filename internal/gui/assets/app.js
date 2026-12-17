@@ -2,6 +2,14 @@
 
 const $ = (id) => document.getElementById(id);
 
+// t / tf 取界面文案。i18n.js 没加载时退回原样返回 key——宁可显示 key 也不要
+// 抛异常把整页搞挂（上一轮 nav.js 就是因为初始化顺序报错，导航整个不渲染）。
+// 注意：这里必须是**调用时查找**，不能把 window.sisI18n.t 捕获成常量。
+// app.js 在 i18n.js 之前加载时，捕获到的是回退函数，之后永远返回 key——
+// 实测就是这个问题：按钮的 title 和「已选 N / 共 M 项」显示成 bar.pickFirstInstall。
+const t = (k) => (window.sisI18n ? window.sisI18n.t(k) : k);
+const tf = (k, v) => (window.sisI18n ? window.sisI18n.tf(k, v) : k);
+
 // esc 把任何要拼进 innerHTML 的外部文本转义掉。
 // 搜索词、后端返回的 error/hint 都是外部输入，直接插进模板串等于把它们当 HTML 执行。
 function esc(s) {
@@ -854,7 +862,7 @@ function updateStats() {
   $("statInstalled").textContent = installed;
   $("statSelected").textContent = state.selected.size;
   // 数字要带范围：只说「已选 3」，用户不知道这是 3/5 还是 3/500。
-  $("selInfo").innerHTML = `已选 <b>${state.selected.size}</b> / 共 ${total} 项`;
+  $("selInfo").innerHTML = tf("bar.selectedOf", { n: `<b>${state.selected.size}</b>`, t: total });
   // 每次选中变化后保存到服务端（best-effort）
   saveSelection();
 }
@@ -875,13 +883,13 @@ function updateActions() {
   $("install").title = state.running
     ? busy
     : n
-      ? `安装已勾选的 ${n} 项软件`
-      : "先勾选要安装的软件";
+      ? tf("bar.installN", { n: n })
+      : t("bar.pickFirstInstall");
   $("uninstall").title = state.running
     ? busy
     : n
-      ? `卸载已勾选的 ${n} 项软件（不能撤销）`
-      : "先勾选要卸载的软件";
+      ? tf("bar.uninstallN", { n: n })
+      : t("bar.pickFirstUninstall");
 }
 
 // 计划是后端问包管理器算出来的：53 项实测 2003ms。这 2 秒里按钮若毫无变化，
@@ -905,9 +913,9 @@ function syncSelectAll(filtered) {
   // 数字要说出来：全选/取消全选在筛选后作用范围会变，用户得看得见。
   const label = $("selectAllLabel");
   if (label) {
-    if (picked) label.textContent = `已选 ${picked} / 共 ${filtered.length} 项`;
-    else if (!filtered.length && state.selected.size) label.textContent = `已选 ${state.selected.size}（筛选 0 项）`;
-    else label.textContent = `全选 ${filtered.length} 项`;
+    if (picked) label.textContent = tf("bar.selectedOf", { n: picked, t: filtered.length });
+    else if (!filtered.length && state.selected.size) label.textContent = tf("bar.selectedFilteredOut", { n: state.selected.size });
+    else label.textContent = tf("bar.allN", { n: filtered.length });
   }
   const inv = $("selInvert");
   if (inv) {

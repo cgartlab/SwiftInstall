@@ -123,7 +123,7 @@
 <body>
   <!-- 跳过重复区块（WCAG 2.4.1）：清单有 53 个包、每个占两个 Tab 位，
        键盘用户从复选框走到「安装所选」要按 100 多次 Tab。 -->
-  <a class="skip-link" href="#actionbar">跳到操作栏</a>
+  <a class="skip-link" href="#actionbar" data-i18n="skip.toActions">跳到操作栏</a>
   <div class="app">
     <aside class="sidebar">
       <div class="mast">
@@ -135,21 +135,21 @@
       </div>
 
       <section class="block">
-        <h2 class="block-h">预设</h2>
+        <h2 class="block-h" data-i18n="side.presets">预设</h2>
         <ul id="presetList" class="presets"></ul>
         <button id="presetSave" class="linkbtn">＋ 另存为预设</button>
       </section>
 
       <section class="block stats">
-        <div class="stat"><span class="stat-n" id="statTotal">0</span><span class="stat-l">总数</span></div>
-        <div class="stat"><span class="stat-n" id="statInstalled">–</span><span class="stat-l">已安装</span></div>
-        <div class="stat"><span class="stat-n" id="statSelected">0</span><span class="stat-l">已选</span></div>
+        <div class="stat"><span class="stat-n" id="statTotal">0</span><span class="stat-l" data-i18n="side.total">总数</span></div>
+        <div class="stat"><span class="stat-n" id="statInstalled">–</span><span class="stat-l" data-i18n="side.installed">已安装</span></div>
+        <div class="stat"><span class="stat-n" id="statSelected">0</span><span class="stat-l" data-i18n="side.selected">已选</span></div>
       </section>
 
       <section class="block">
-        <h2 class="block-h">找软件</h2>
+        <h2 class="block-h" data-i18n="side.find">找软件</h2>
         <a href="/store" class="linkbtn findlib">＋ 打开软件库：搜索并安装新软件</a>
-        <p class="findhint">不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。</p>
+        <p class="findhint" data-i18n="side.findHint">不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。</p>
       </section>
 
       <div class="side-actions">
@@ -180,8 +180,8 @@
         </div>
         <div class="bar-right">
           <div class="selgroup" role="group" aria-label="批量选择">
-            <button class="mini danger" id="selNone" title="取消当前全部勾选">清空选择</button>
-            <button class="mini" id="selInvert" title="把当前筛选下的勾选状态反转">反选</button>
+            <button class="mini danger" id="selNone" title="取消当前全部勾选" data-i18n="bar.clear">清空选择</button>
+            <button class="mini" id="selInvert" title="把当前筛选下的勾选状态反转" data-i18n="bar.invert">反选</button>
             <label class="selectall">
               <input type="checkbox" id="selectAll">
               <span id="selectAllLabel">全选</span>
@@ -204,16 +204,16 @@
   <p id="listStatus" class="sr-only" aria-live="polite"></p>
       <div id="repoResults" class="repo-results" hidden></div>
       <div id="empty" class="empty" hidden>
-        <div class="empty-title">没有匹配的软件</div>
+        <div class="empty-title" data-i18n="empty.noMatch">没有匹配的软件</div>
       </div>
     </main>
 
     <footer class="actionbar" id="actionbar" tabindex="-1">
       <div class="selinfo" id="selInfo">已选 0 / 共 0 项</div>
       <div class="actions">
-        <button id="uninstall" class="btn danger" disabled title="先勾选要卸载的软件">卸载所选</button>
+        <button id="uninstall" class="btn danger" disabled title="先勾选要卸载的软件" data-i18n="bar.uninstall" data-i18n-title="bar.pickFirstUninstall">卸载所选</button>
         <span class="vsep" aria-hidden="true"></span>
-        <button id="install" class="btn primary" disabled title="先勾选要安装的软件">安装所选</button>
+        <button id="install" class="btn primary" disabled title="先勾选要安装的软件" data-i18n="bar.install" data-i18n-title="bar.pickFirstInstall">安装所选</button>
       </div>
     </footer>
   </div>

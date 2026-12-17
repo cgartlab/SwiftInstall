@@ -32,7 +32,32 @@
       "lang.zh": "中文",
       "lang.en": "English",
 
-      "skip.toActions": "跳到操作栏"
+      "skip.toActions": "跳到操作栏",
+
+      "side.presets": "预设",
+      "side.total": "总数",
+      "side.installed": "已安装",
+      "side.selected": "已选",
+      "side.find": "找软件",
+      "side.findHint": "不知道装什么？软件库里有精选清单；「环境体检」会告诉你缺什么。",
+      "side.openStore": "打开软件库：搜索并安装新软件",
+
+      "bar.clear": "清空选择",
+      "bar.invert": "反选",
+      "bar.all": "全选",
+      "bar.uninstall": "卸载所选",
+      "bar.install": "安装所选",
+      "bar.pickFirstUninstall": "先勾选要卸载的软件",
+      "bar.pickFirstInstall": "先勾选要安装的软件",
+
+      "bar.selectedOf": "已选 {n} / 共 {t} 项",
+      "bar.allN": "全选 {n} 项",
+      "bar.selectedFilteredOut": "已选 {n}（筛选 0 项）",
+      "bar.installN": "安装已勾选的 {n} 项软件",
+      "bar.uninstallN": "卸载已勾选的 {n} 项软件（不能撤销）",
+      "bar.selectedOut": "已选 {n} / 共 {t} 项",
+
+      "empty.noMatch": "没有匹配的软件"
     },
     en: {
       "app.name": "SwiftInstall",
@@ -49,7 +74,32 @@
       "lang.zh": "中文",
       "lang.en": "English",
 
-      "skip.toActions": "Skip to actions"
+      "skip.toActions": "Skip to actions",
+
+      "side.presets": "Presets",
+      "side.total": "Total",
+      "side.installed": "Installed",
+      "side.selected": "Selected",
+      "side.find": "Find software",
+      "side.findHint": "Not sure what to install? The catalog has curated lists, and Audit tells you what's missing.",
+      "side.openStore": "Open the catalog: search and install new software",
+
+      "bar.clear": "Clear",
+      "bar.invert": "Invert",
+      "bar.all": "Select all",
+      "bar.uninstall": "Uninstall",
+      "bar.install": "Install",
+      "bar.pickFirstUninstall": "Select software to uninstall first",
+      "bar.pickFirstInstall": "Select software to install first",
+
+      "bar.selectedOf": "{n} of {t} selected",
+      "bar.allN": "Select all {n}",
+      "bar.selectedFilteredOut": "{n} selected (0 match filter)",
+      "bar.installN": "Install the {n} selected",
+      "bar.uninstallN": "Uninstall the {n} selected (cannot be undone)",
+      "bar.selectedOut": "{n} of {t} selected",
+
+      "empty.noMatch": "No matching software"
     }
   };
 
@@ -81,6 +131,16 @@
   }
 
   function getLang() { return lang; }
+
+  // tf 是带占位符的 t：把 {name} 换成 vars.name。
+  //
+  // 数字类文案（「已选 3 / 共 53 项」）的语序在两种语言里不同，不能靠拼接——
+  // 中文是「已选 X / 共 Y 项」，英文是 "X of Y selected"，只能整句替换。
+  function tf(key, vars) {
+    return t(key).replace(/\{(\w+)\}/g, function (m, k) {
+      return (vars && vars[k] !== undefined) ? String(vars[k]) : m;
+    });
+  }
 
   // setLang 切换语言并重绘。写 localStorage 让下一次打开还是这个语言。
   function setLang(next) {
@@ -115,6 +175,7 @@
 
   window.sisI18n = {
     t: t,
+    tf: tf,
     apply: apply,
     getLang: getLang,
     setLang: setLang,
