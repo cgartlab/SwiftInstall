@@ -491,12 +491,37 @@ func (w *WingetBackend) Uninstall(ctx context.Context, id string) (*Output, erro
 		return nil, fmt.Errorf("winget backend not initialized: call Detect() first")
 	}
 
-	args := []string{
-		"uninstall", "--id", id, "--exact", "--silent",
+	out, err := w.run(ctx, "uninstall", "--id", id, "--exact", "--silent")
+	if err != nil && isWingetEmptyResult(err, out) {
+		// winget 的 --exact 匹配是**大小写敏感**的，而清单里的写法常常和 winget
+		// 自己记的不一样：清单写 Filosottile.Mkcert，winget 记 FiloSottile.mkcert。
+		// 于是卸载报「找不到与输入条件匹配的已安装程序包」——用户看到的是
+		// 「明明装着却说没装」。实测一台机器上 5 个包里 5 个都对不上。
+		// 失败时按 winget list 里的真实写法重试一次，仍失败就把原错误抛回去。
+		if canon := w.canonicalInstalledID(ctx, id); canon != "" && canon != id {
+			if out2, err2 := w.run(ctx, "uninstall", "--id", canon, "--exact", "--silent"); err2 == nil {
+				return out2, classifyWinget(out2, nil)
+			}
+		}
 	}
-
-	out, err := w.run(ctx, args...)
 	return out, classifyWinget(out, err)
+}
+
+// canonicalInstalledID 从 `winget list` 里找出与 id 大小写不同的真实写法。
+//
+// 只在卸载失败后调用一次（一次 winget list 约 1–2 秒），正常路径不受影响。
+func (w *WingetBackend) canonicalInstalledID(ctx context.Context, id string) string {
+	out, err := w.run(ctx, "list", "--accept-source-agreements", "--disable-interactivity")
+	if err != nil || out == nil {
+		return ""
+	}
+	want := strings.ToLower(strings.TrimSpace(id))
+	for _, got := range ParseWingetList(out.Stdout) {
+		if strings.ToLower(got) == want {
+			return got
+		}
+	}
+	return ""
 }
 
 // classifyWinget turns a raw winget exit into the product's vocabulary: a

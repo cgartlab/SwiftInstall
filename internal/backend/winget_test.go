@@ -642,3 +642,61 @@ func TestWingetInstalledSetSatisfiesInterface(t *testing.T) {
 		t.Fatal("*WingetBackend does not implement backend.InstalledSetProvider")
 	}
 }
+
+// 清单里的写法常和 winget 自己记的不一样：清单 Filosottile.Mkcert、winget 记
+// FiloSottile.mkcert。--exact 是大小写敏感的，于是卸载报「找不到与输入条件
+// 匹配的已安装程序包」——用户看到「明明装着却说没装」。
+// 实测（一台机器）5 个包里 5 个都对不上大小写。
+func TestUninstallRetriesWithCanonicalCasing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		joined := strings.Join(inv.Args, " ")
+		switch {
+		case strings.HasPrefix(joined, "uninstall") && strings.Contains(joined, "Filosottile.Mkcert"):
+			return wingetExit(0x8A150014, "找不到与输入条件匹配的已安装程序包。")
+		case strings.HasPrefix(joined, "list"):
+			return wingetOK("名称            ID                     版本\n" +
+				"--------------  ---------------------  ------\n" +
+				"mkcert          FiloSottile.mkcert     1.4.4\n")
+		case strings.HasPrefix(joined, "uninstall") && strings.Contains(joined, "FiloSottile.mkcert"):
+			return wingetOK("已成功卸载")
+		}
+		return wingetOK("")
+	}))
+
+	if _, err := w.Uninstall(context.Background(), "Filosottile.Mkcert"); err != nil {
+		t.Fatalf("大小写不同也应当卸载成功，实际: %v", err)
+	}
+	if len(calls) != 3 {
+		t.Fatalf("winget 调用次数 = %d，want 3（uninstall → list → uninstall 重试）", len(calls))
+	}
+}
+
+// 重试也失败时必须把原错误抛回去，不能假装成功。
+func TestUninstallRetryStillFailing(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, inv wingetCall) (*Output, error) {
+		joined := strings.Join(inv.Args, " ")
+		if strings.HasPrefix(joined, "list") {
+			return wingetOK("名称  ID  版本\n----\nother  Other.Pkg  1.0\n")
+		}
+		return wingetExit(0x8A150014, "找不到与输入条件匹配的已安装程序包。")
+	}))
+	if _, err := w.Uninstall(context.Background(), "Filosottile.Mkcert"); err == nil {
+		t.Fatal("找不到可用的真实写法时应当报错")
+	}
+}
+
+// 大小写完全一致时不能多跑一次 winget list（正常路径不该变慢）。
+func TestUninstallNoRetryWhenCasingMatches(t *testing.T) {
+	var calls []wingetCall
+	w := newTestWingetBackend(scriptedWingetRunner(&calls, func(_ int, _ wingetCall) (*Output, error) {
+		return wingetOK("已成功卸载")
+	}))
+	if _, err := w.Uninstall(context.Background(), "Git.Git"); err != nil {
+		t.Fatalf("Uninstall: %v", err)
+	}
+	if len(calls) != 1 {
+		t.Fatalf("成功时只该调用 1 次，实际 %d", len(calls))
+	}
+}
