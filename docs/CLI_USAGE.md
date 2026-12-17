@@ -29,7 +29,7 @@ go install github.com/cgartlab/SwiftInstall/cmd/sis@latest
 | `sis web` | The same UI in a browser on a loopback port (`--lan` for other devices, `--port`, `--no-open`) — for WSL, a server over SSH, or previewing |
 | `sis gui` | Shorthand: opens the window when this build has one, the browser otherwise |
 | `sis tui` | Interactive terminal UI for browsing the manifest and installing |
-| `sis search <q>` | Search the current backend's software repository (Homebrew formulae + casks on macOS; the winget backend does not support repository search) |
+| `sis search <q>` | Search the current backend's software repository — Homebrew formulae + casks on macOS, the winget source on Windows (实测 Windows 上 `sis search ripgrep --format json` 返回 7 条命中) |
 | `sis audit` | First-run environment check: scan installed apps, evaluate on verifiable dimensions, and suggest free/open alternatives. `--catalog <file>` uses a custom toollist YAML |
 | `sis guide [app]` | Read-only migration playbook from an app to its free/open alternative (`--list` to list all; `--catalog` for a custom toollist) |
 | `sis toollist` | `list` / `show [id]` / `export [id] [-o file]` — inspect and export a shareable toollist YAML (others load it with `sis audit --catalog`) |

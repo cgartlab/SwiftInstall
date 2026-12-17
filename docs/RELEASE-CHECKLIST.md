@@ -47,6 +47,6 @@
 - **桌面窗口需要系统内核**：Windows 需 WebView2（Win11 与多数 Win10 已内置）；缺失时 `sis app` 会报错并提示 `sis web`，不会静默失败。Linux 需 WebKitGTK。
 - **桌面产物只随 Windows 发布**：macOS/Linux 的桌面窗口尚未产出（`sis web` 可用）。
 - **LLM 功能可选**：`sis explain` / GUI 的 AI 查询需 `sis llm set` 配置；未配置时有友好提示，不影响其它功能。
-- **`sis search` 仅 macOS/Homebrew**：Windows 的 winget 后端不支持仓库搜索，会明确提示。
+- **`sis search` 两个平台都支持**：macOS 走 Homebrew 全仓库（formula + cask），Windows 走 winget 源。实测 `sis search ripgrep --format json` 在 Windows 上返回 7 条命中。（这段以前写着「Windows 的 winget 后端不支持仓库搜索」，已过时。）
 - **残留检查只报告**：`sis residue` 按目录名匹配，不删除任何文件；同名目录可能属于别的软件。
 - **交互层自动化**：TUI 渲染与 GUI 交互以结构性测试 + 真机冒烟覆盖；GUI 另有一个需要本机浏览器的 CDP 检查（`test/browser/`），发布前手动跑一次，不进 CI。
