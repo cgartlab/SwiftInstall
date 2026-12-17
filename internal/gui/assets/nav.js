@@ -138,6 +138,23 @@
       border-color: color-mix(in srgb, var(--moss, #7fb08f) 35%, transparent);
       box-shadow: 0 1px 2px rgba(0, 0, 0, .55);
     }
+    /* 语言切换：和导航同处一条玻璃条，但视觉上更轻——它是辅助动作，不该和
+       五个一级入口抢注意力。 */
+    .appnav .langsw {
+      margin-left: auto; flex: none;
+      height: 30px; padding: 0 12px;
+      border: 1px solid var(--line, #ddd6c7);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--panel, #fbf8f1) 70%, transparent);
+      color: var(--muted, #6e6b60);
+      font: inherit; font-size: 12.5px; cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+    .appnav .langsw:hover { color: var(--ink, #1c1b17); border-color: var(--moss, #2f5d46); }
+    :root[data-theme="dark"] .appnav .langsw {
+      background: color-mix(in srgb, #fff 6%, transparent);
+      border-color: color-mix(in srgb, #fff 12%, transparent);
+    }
     @media (max-width: 720px) {
       .appnav { gap: 12px; padding: 0 12px; }
       .appnav .brand span { display: none; }
@@ -203,7 +220,34 @@
   slot.className = "slot";
   slot.id = "navSlot";
 
-  header.append(brand, nav, slot);
+  // 语言切换：按钮上显示**另一种**语言的名字（当前是中文就显示 English）。
+  // 不做下拉——只有两种语言，一次点击比一个菜单更直接。
+  const langBtn = document.createElement("button");
+  langBtn.type = "button";
+  langBtn.className = "langsw";
+  function renderLangBtn() {
+    const cur = (window.sisI18n && window.sisI18n.getLang && window.sisI18n.getLang()) || "zh-CN";
+    langBtn.textContent = cur === "en" ? "中文" : "English";
+    langBtn.setAttribute("aria-label", t("lang.switch"));
+    langBtn.title = t("lang.switch");
+  }
+  langBtn.addEventListener("click", () => {
+    if (!window.sisI18n || !window.sisI18n.setLang) return;
+    const cur = window.sisI18n.getLang();
+    window.sisI18n.setLang(cur === "en" ? "zh-CN" : "en");
+  });
+
+  header.append(brand, nav, slot, langBtn);
+  renderLangBtn();
+  // 语言切换后重绘导航文字（setLang 会派发 sis:langchange）。
+  document.addEventListener("sis:langchange", () => {
+    for (const a of nav.children) {
+      const it = items.find((x) => x.href === a.getAttribute("href"));
+      if (it) a.textContent = t(it.label);
+    }
+    nav.setAttribute("aria-label", t("nav.rail"));
+    renderLangBtn();
+  });
   // 插在跳转链接**之后**：跳转链接必须是页面第一个 Tab 停靠点，
   // 否则「跳到操作栏」就没意义了（键盘用户先被导航栏拦一次）。
   const skip = document.querySelector(".skip-link");
