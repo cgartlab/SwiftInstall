@@ -121,3 +121,56 @@ func TestParseWingetUpgradeMatchesDetailed(t *testing.T) {
 		}
 	}
 }
+
+// 对抗性输入：解析器不能 panic，返回的每条都必须有 ID、版本与可用版本。
+// 这三类字段是界面上「当前 → 可用」那一列的唯一来源，空值会让用户看到空白。
+func TestParseWingetUpgradeDetailedHostile(t *testing.T) {
+	inputs := []string{
+		"",
+		"\n\n\n",
+		"名称  ID  版本  可用  源\n",
+		"a b c d winget",     // 五个 token，末尾是源
+		"x y z w v u winget", // 更多 token
+		"名称 ID 版本 可用 winget 多一列 winget", // 源不在最后
+		strings.Repeat("很长很长 ", 500) + "1.0 2.0 winget",
+		"名称\tID\t版本\t可用\twinget", // 制表符
+		"名前 ＩＤ 版 本 可 用 winget",
+		"名称 ID 版本 可用 msstore",
+		"名称 ID 版本 可用 winget\r",
+		"名称 ID 版本 可用",
+	}
+	for _, in := range inputs {
+		got := parseWingetUpgradeDetailed(in)
+		for _, e := range got {
+			if strings.TrimSpace(e.ID) == "" {
+				t.Errorf("输入 %q 产生了空 ID：%+v", in, e)
+			}
+			if strings.TrimSpace(e.Version) == "" || strings.TrimSpace(e.Available) == "" {
+				t.Errorf("输入 %q 产生了缺版本号的条目：%+v", in, e)
+			}
+		}
+	}
+}
+
+// `brew outdated --json=v2` 的坏输入同样不能 panic。
+func TestParseBrewOutdatedDetailedHostile(t *testing.T) {
+	inputs := []string{
+		"", "null", "[]", "{}",
+		`{"formulae":[{"name":""}]}`,
+		`{"formulae":[{"name":"x","installed_versions":null,"current_version":""}]}`,
+		`{"casks":[{"token":"","name":"","installed_versions":123}]}`,
+		`{"casks":[{"token":"t","installed_versions":{}}]}`,
+		`{"formulae":[],"casks":[]}`,
+		strings.Repeat("[", 500),
+	}
+	for _, in := range inputs {
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("输入 %q 触发 panic: %v", in, r)
+				}
+			}()
+			_ = parseBrewOutdatedDetailed(in)
+		}()
+	}
+}
