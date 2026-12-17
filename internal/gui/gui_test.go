@@ -103,3 +103,49 @@ func TestHandleRunRejectsBadInput(t *testing.T) {
 		}
 	}
 }
+
+// upgradingFake 是只实现升级能力的假后端。Upgrade 像真的 winget 一样：
+// 上下文一取消就立刻放弃（半升级状态就是这么来的）。
+type upgradingFake struct {
+	fakeBackend
+	calls chan string
+}
+
+func (u *upgradingFake) Upgrade(ctx context.Context, id string) (*backend.Output, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	u.calls <- id
+	return &backend.Output{}, nil
+}
+
+// 升级和安装一样，不能跟着 HTTP 请求的生命周期走。
+//
+// 用户关掉页面时 r.Context() 会被取消；如果把它的取消一路传给 winget upgrade，
+// 包会停在半升级状态。主安装/卸载路径早就为此改成了 WithoutCancel（注释写着
+// 「页面只是订阅者」），升级路径漏了。这条测试把「上下文已取消，升级仍要执行」
+// 钉住。
+func TestRunUpgradeSurvivesRequestCancellation(t *testing.T) {
+	up := &upgradingFake{calls: make(chan string, 4)}
+	s := &server{opts: Options{
+		Manifest: &manifest.Manifest{Packages: []manifest.Package{{ID: "git"}}},
+		Source:   "test.yaml",
+		Backend:  up,
+	}}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // 模拟页面已经关掉
+
+	req := httptest.NewRequest(http.MethodGet, "/api/run", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	s.runUpgrade(rec, req, []string{"git"})
+
+	select {
+	case got := <-up.calls:
+		if got != "git" {
+			t.Errorf("Upgrade 收到 %q，want git", got)
+		}
+	default:
+		t.Fatal("请求上下文已取消时 Upgrade 没有被调用——关掉页面会打断升级")
+	}
+}

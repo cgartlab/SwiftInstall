@@ -1361,12 +1361,18 @@ func (s *server) runUpgrade(w http.ResponseWriter, r *http.Request, ids []string
 
 	sse(w, flusher, "start", map[string]any{"action": "upgrade", "total": len(ids)})
 
+	// 与安装/卸载同一个理由：升级不能跟着 HTTP 请求的生命周期走。
+	// 这里原来用的是 r.Context()，用户关掉页面就会把正在跑的 `winget upgrade`
+	// 取消掉，包停在半升级状态——而上面安装路径已经为此改成了 WithoutCancel，
+	// 两条路径对同一件事给出两套语义。页面只是订阅者，不是任务的所有者。
+	runCtx := context.WithoutCancel(r.Context())
+
 	var succeeded, failed, needsReboot int
 	var failedIDs []string
 	start := time.Now()
 	for i, id := range ids {
 		t0 := time.Now()
-		_, err := up.Upgrade(r.Context(), id)
+		_, err := up.Upgrade(runCtx, id)
 		status := "success"
 		errText := ""
 		if err != nil {
