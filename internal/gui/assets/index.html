@@ -22,6 +22,19 @@
 
     /* BRIEF 三·1：破坏性动作与其它按钮至少隔 12px（共享层是 8px）。
        本页有「清空选择」「卸载所选」「清除配置」三个危险按钮，都走 .actions。 */
+    /* 跳过重复区块：平时藏起来，第一个 Tab 才出现。 */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      z-index: 100;
+      padding: 8px 14px;
+      background: var(--paper, #fff);
+      color: var(--ink, #111);
+      border: 1px solid var(--moss, #4a6);
+      border-radius: 6px;
+    }
+    .skip-link:focus-visible { left: 8px; top: 8px; outline: 2px solid var(--moss, #4a6); }
     .actions { gap: 12px; }
     .actionbar .actions { gap: 16px; }
     .cf-foot { gap: 12px; }
@@ -108,6 +121,9 @@
   </style>
 </head>
 <body>
+  <!-- 跳过重复区块（WCAG 2.4.1）：清单有 53 个包、每个占两个 Tab 位，
+       键盘用户从复选框走到「安装所选」要按 100 多次 Tab。 -->
+  <a class="skip-link" href="#actionbar">跳到操作栏</a>
   <div class="app">
     <aside class="sidebar">
       <div class="mast">
@@ -192,7 +208,7 @@
       </div>
     </main>
 
-    <footer class="actionbar">
+    <footer class="actionbar" id="actionbar" tabindex="-1">
       <div class="selinfo" id="selInfo">已选 0 / 共 0 项</div>
       <div class="actions">
         <button id="uninstall" class="btn danger" disabled title="先勾选要卸载的软件">卸载所选</button>

@@ -203,7 +203,10 @@
   slot.id = "navSlot";
 
   header.append(brand, nav, slot);
-  document.body.insertBefore(header, document.body.firstChild);
+  // 插在跳转链接**之后**：跳转链接必须是页面第一个 Tab 停靠点，
+  // 否则「跳到操作栏」就没意义了（键盘用户先被导航栏拦一次）。
+  const skip = document.querySelector(".skip-link");
+  document.body.insertBefore(header, skip ? skip.nextSibling : document.body.firstChild);
   document.body.classList.add("appnav-on");
   // 主界面 / 子页面的让位量不同，见样式里 body.appnav-main 与 body.appnav-page 的注释。
   document.body.classList.add(path === "/" ? "appnav-main" : "appnav-page");

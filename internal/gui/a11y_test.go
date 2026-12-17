@@ -104,3 +104,34 @@ func TestInteractiveElementsHaveAccessibleNames(t *testing.T) {
 		}
 	}
 }
+
+// WCAG 2.4.1（跳过重复区块）：主界面的清单有 53 个包、每个占两个 Tab 停靠点，
+// 键盘用户从复选框走到「安装所选」要按 100 多次 Tab。
+//
+// 加了一个「跳到操作栏」链接，并且它必须是页面上**第一个** Tab 停靠点——
+// nav.js 会把导航栏插到 body 最前面，所以那里必须让开。
+func TestSkipLinkIsFirstAndPointsAtActionbar(t *testing.T) {
+	html, err := os.ReadFile(filepath.Join("assets", "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(html)
+	if !strings.Contains(page, `class="skip-link"`) {
+		t.Fatal("index.html 里没有 .skip-link：键盘用户又要按 100 多次 Tab 才能到操作栏")
+	}
+	if !strings.Contains(page, `href="#actionbar"`) {
+		t.Error("跳转链接没有指向 #actionbar")
+	}
+	if !strings.Contains(page, `id="actionbar"`) {
+		t.Error("操作栏没有 id=actionbar，跳转链接会落空")
+	}
+
+	nav, err := os.ReadFile(filepath.Join("assets", "nav.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 导航必须插在跳转链接之后，否则第一个 Tab 会停在品牌链接上。
+	if !strings.Contains(string(nav), `querySelector(".skip-link")`) {
+		t.Error("nav.js 没有为 .skip-link 让位——导航插到 body 最前面会让跳转链接失去意义")
+	}
+}
